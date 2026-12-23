@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trình đọc tài liệu dự án (Markdown Viewer)</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --sidebar-bg: #f0f3f6;
+    --border: #d8dee4;
+    --text: #1f2328;
+    --muted: #59636e;
+    --accent: #0969da;
+    --accent-soft: #ddf4ff;
+    --code-bg: #eff2f5;
+    --pre-bg: #161b22;
+    --pre-text: #e6edf3;
+    --row-alt: #f8fafc;
+    --quote-bg: #f0f6fc;
+    --todo-bg: #fff8c5;
+    --todo-text: #7d4e00;
+    --todo-border: #d4a72c;
+    --ok-bg: #dafbe1;
+    --ok-text: #116329;
+  }
+  [data-theme="dark"] {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --sidebar-bg: #0f141b;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-soft: #1f3350;
+    --code-bg: #262c36;
+    --pre-bg: #0b0f14;
+    --pre-text: #e6edf3;
+    --row-alt: #1b222c;
+    --quote-bg: #152232;
+    --todo-bg: #3b2e08;
+    --todo-text: #f2cc60;
+    --todo-border: #9e6a03;
+    --ok-bg: #122d1a;
+    --ok-text: #56d364;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  .app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+  .sidebar {
+    background: var(--sidebar-bg); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .brand { padding: 16px 16px 12px; border-bottom: 1px solid var(--border); }
+  .brand h1 { font-size: 16px; margin: 0 0 4px; color: var(--text); }
+  .brand p { font-size: 12px; margin: 0; color: var(--muted); }
+  .tools { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--border); }
+  .search-input {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); color: var(--text); font-size: 13px; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .btn-row { display: flex; gap: 6px; }
+  .btn {
+    flex: 1; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface); color: var(--text); font-size: 12px; cursor: pointer; font-weight: 500;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .nav { flex: 1; overflow-y: auto; padding: 8px 10px 16px; }
+  .nav-group { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; margin: 12px 6px 6px; }
+  .nav-item {
+    display: block; width: 100%; text-align: left; border: 1px solid transparent;
+    background: transparent; color: var(--text); padding: 8px 10px; border-radius: 8px;
+    cursor: pointer; margin-bottom: 3px;
+  }
+  .nav-item:hover { background: var(--surface); border-color: var(--border); }
+  .nav-item.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .nav-title { font-size: 13px; font-weight: 600; display: block; line-height: 1.3; }
+  .nav-sub { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
+  .main { display: flex; flex-direction: column; overflow: hidden; }
+  .topbar {
+    height: 52px; padding: 0 24px; border-bottom: 1px solid var(--border); background: var(--surface);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+  }
+  .topbar-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-meta { font-size: 12px; color: var(--muted); }
+  .scroll { flex: 1; overflow-y: auto; padding: 28px 36px 60px; }
+  .doc {
+    max-width: 1080px; margin: 0 auto; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 32px 40px; line-height: 1.65; font-size: 15px;
+  }
+  .doc h1 { font-size: 26px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 2px solid var(--border); }
+  .doc h2 { font-size: 20px; margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); color: var(--accent); }
+  .doc h3 { font-size: 16px; margin: 20px 0 8px; }
+  .doc p { margin: 10px 0; }
+  .doc ul, .doc ol { margin: 8px 0 12px; padding-left: 24px; }
+  .doc li { margin: 4px 0; }
+  .doc blockquote {
+    margin: 14px 0; padding: 10px 16px; border-left: 4px solid var(--accent);
+    background: var(--quote-bg); border-radius: 0 8px 8px 0; color: var(--text);
+  }
+  .doc code {
+    font-family: "Cascadia Code", "Consolas", monospace; font-size: 0.88em;
+    background: var(--code-bg); padding: 2px 6px; border-radius: 5px;
+  }
+  .pre-wrap { position: relative; margin: 14px 0; }
+  .doc pre {
+    background: var(--pre-bg); color: var(--pre-text); padding: 16px 18px; border-radius: 10px;
+    overflow-x: auto; font-size: 13px; line-height: 1.5; margin: 0;
+  }
+  .doc pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
+  .copy-btn {
+    position: absolute; top: 8px; right: 8px; font-size: 11px; padding: 4px 8px;
+    border-radius: 6px; border: 1px solid #444c56; background: #2d333b; color: #e6edf3; cursor: pointer;
+  }
+  .copy-btn:hover { background: #444c56; }
+  .table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--border); border-radius: 9px; }
+  .doc table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .doc th, .doc td { padding: 9px 12px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .doc th:last-child, .doc td:last-child { border-right: none; }
+  .doc tr:last-child td { border-bottom: none; }
+  .doc thead th { background: var(--sidebar-bg); font-weight: 700; position: sticky; top: 0; }
+  .doc tbody tr:nth-child(even) td { background: var(--row-alt); }
+  .badge-todo {
+    display: inline-block; background: var(--todo-bg); color: var(--todo-text);
+    border: 1px solid var(--todo-border); padding: 1px 6px; border-radius: 5px; font-size: 12px; font-weight: 600;
+  }
+  .badge-crud {
+    display: inline-block; background: var(--ok-bg); color: var(--ok-text);
+    padding: 1px 6px; border-radius: 5px; font-size: 12px; font-weight: 600;
+  }
+  .drop-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(9,105,218,.18);
+    border: 4px dashed var(--accent); z-index: 999; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; color: var(--accent); backdrop-filter: blur(2px);
+  }
+  .drop-overlay.show { display: flex; }
+  .search-hit { background: #fff0a6; color: #1f2328; padding: 0 2px; border-radius: 3px; }
+  @media print {
+    .sidebar, .topbar { display: none !important; }
+    .app { display: block; height: auto; }
+    .scroll { overflow: visible; padding: 0; }
+    .doc { border: none; max-width: none; padding: 0; }
+  }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
+    .scroll { padding: 14px; }
+    .doc { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="drop-overlay" id="dropOverlay">Thả file .md vào đây để đọc ngay</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>📚 Tài liệu Luận Văn</h1>
+      <p>Cập nhật: 23/12/2026 20:30</p>
+    </div>
+    <div class="tools">
+      <input type="text" class="search-input" id="searchInput" placeholder="🔎 Tìm nhanh bảng, cột, TODO...">
+      <div class="btn-row">
+        <button class="btn" id="openBtn" title="Mở file .md bất kỳ trên máy">📂 Mở .md</button>
+        <button class="btn" id="themeBtn">🌙 Giao diện</button>
+        <button class="btn" onclick="window.print()">🖨️ In</button>
+      </div>
+      <input type="file" id="fileInput" accept=".md,.markdown,.txt" multiple hidden>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="title-block">
+        <div class="topbar-title" id="topbarTitle">—</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="topbar-meta" id="topbarMeta">Bản chỉ đọc (cổng 5500 / file tĩnh)</span>
+        <a href="http://127.0.0.1:8765" style="text-decoration:none;padding:6px 12px;border-radius:7px;background:var(--accent);color:#fff;font-size:12px;font-weight:600">✏️ Mở bản Sửa & Lưu (cổng 8765)</a>
+      </div>
+    </header>
+    <div class="scroll">
+      <article class="doc" id="doc"></article>
+    </div>
+  </main>
+</div>
+
+<script>
+const DOCS = [{"id": "AGENTS", "title": "AGENTS.md", "subtitle": "Quy ước tổng quan dự án", "group": "Chính", "path": "D:\\Luận Văn\\Cụm Điểm Tham Quan\\Tài Liệu\\AGENTS.md", "content": "# AGENTS.md — Quy ước dự án Sàn TMĐT Du lịch (Cụm Điểm Tham Quan)\n\nTài liệu này là điểm vào đầu tiên cho AI Agent trước khi viết code backend, frontend, migration hoặc test.\n\n## 1. Tài liệu nguồn\n- Mô hình dữ liệu quan niệm (CDM): [cụm điểm tham quan.cdm](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/c%E1%BB%A5m%20%C4%91i%E1%BB%83m%20tham%20quan.cdm) (62 thực thể, 92 quan hệ)\n- Schema PostgreSQL: [schema_postgresql.sql](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/schema_postgresql.sql) (68 bảng, 72 index)\n- Chi tiết nghiệp vụ:\n  - Phân quyền 3 vai trò: `docs/01_actors_permissions.md`\n  - Luồng nghiệp vụ & thông báo: `docs/02_business_flows.md`\n  - Dữ liệu tĩnh, enum & công thức: `docs/03_seed_enums_formulas.md`\n  - Từ điển viết tắt: `docs/04_glossary.md`\n\n## 2. Quy ước kỹ thuật bất di bất dịch\n1. **Khóa mã (`*_ma`)**: Tất cả do hệ thống tự sinh, **KHÔNG cho sửa**, **KHÔNG hiển thị ở bất kỳ giao diện nào**.\n2. **Tiền tệ & phần trăm**: Dùng `NUMERIC(14,2)` cho tiền (VND), `NUMERIC(5,2)` cho phần trăm (`0..100`), `NUMERIC(3,2)` cho điểm đánh giá (`0..5`). Không dùng `float`.\n3. **Ngày & giờ**: Dùng `TIMESTAMPTZ` (múi giờ chuẩn `Asia/Ho_Chi_Minh`), `DATE` cho ngày tồn vé/lịch trình, `TIME` cho khung giờ phục vụ.\n4. **Mật khẩu**: Chỉ lưu hash (`kh_matkhau`, `kdl_hashpass`, `stmdtdl_hashpass`); **không bao giờ trả về API**.\n5. **Đăng nhập**:\n   - Khách hàng (`khachhang`): đăng nhập bằng `kh_sdt` + mật khẩu.\n   - Khu du lịch (`khudulich`): đăng nhập bằng `kdl_email` + mật khẩu (không cho sửa `kdl_ma`, `kdl_email`).\n   - Admin sàn (`santhuongmaidientudulich`): đăng nhập bằng `stmdtdl_email` + mật khẩu (không cho sửa `stmdtdl_ma`, `stmdtdl_email`).\n6. **Cô lập dữ liệu KDL (Tenant Isolation)**: Mọi thao tác CRUD của KDL bắt buộc lọc theo `kdl_ma` của chính tài khoản đăng nhập.\n\n## 3. Quy tắc cấm (Negative Rules)\n- **KHÔNG** tạo giao diện CRUD cho bảng dữ liệu tĩnh (`tinh`, `xa`, `trangthaiduyet`, `trangthaidon`).\n- **KHÔNG** cho KDL chọn `ndv_ma` không phải nút lá (chỉ nút lá mới có phí chiết khấu).\n- **KHÔNG** cho KDL A gán `kdv_ma`, `dmdvkdl_ma`, `dmdtq_ma`, `kgpvkdl_ma`, `mgg_kdl_ma` của KDL B.\n- **KHÔNG** cho thêm/sửa/xóa `lichtrinh` hoặc `chitietlichtrinh_*` khi `lt_dadat = TRUE`.\n- **KHÔNG** cho xóa cứng `khunggiophucvu` đã dùng trong lịch trình; dùng `kgpvkdl_trangthai = FALSE`.\n- **KHÔNG** cho đánh giá khi hóa đơn chưa thanh toán/hoàn thành hoặc dịch vụ/điểm tham quan không thuộc hóa đơn đó.\n- **KHÔNG** tự bịa công thức hay mã enum đang gắn nhãn `[TODO]` trong `docs/03_seed_enums_formulas.md` — hãy hỏi lại chủ dự án.\n\n## 4. An toàn giao dịch (Concurrency)\n- Khi checkout (`lichtrinh` → `hoadonkhudulich` + `hoadonkdltheokdl`), bắt buộc bọc trong **1 DB Transaction** và khóa dòng (`SELECT ... FOR UPDATE`) trên `dvkdl_tonngay`, `dtq_tonngay`, `magiamgiasan`, `magiamgiakhudulich` để tránh oversell/âm mã giảm giá.\n"}, {"id": "01_actors_permissions", "title": "01 — Ma trận vai trò & phân quyền (Actors & Permissions)", "subtitle": "01_actors_permissions.md", "group": "Tài liệu nghiệp vụ (docs/)", "path": "D:\\Luận Văn\\Cụm Điểm Tham Quan\\Tài Liệu\\docs\\01_actors_permissions.md", "content": "# 01 — Ma trận vai trò & phân quyền (Actors & Permissions)\n\nHệ thống có 3 vai trò đăng nhập (**KH**: Khách hàng, **KDL**: Khu du lịch, **SAN**: Admin sàn) và khách vãng lai (**PUBLIC**).\n\n> Quy tắc chung: Mọi thao tác của **KDL** chỉ áp dụng trên dữ liệu thuộc chính `kdl_ma` mình; mọi thao tác của **KH** chỉ áp dụng trên dữ liệu thuộc chính `kh_ma` mình.\n\n## 1. Dữ liệu tĩnh & danh mục sàn quản lý\n| Bảng | PUBLIC | KH | KDL | SAN | Ghi chú |\n|---|---|---|---|---|---|\n| `tinh`, `xa` | R | R | R | R | Dữ liệu tĩnh nạp sẵn, **không có UI CRUD** |\n| `trangthaiduyet`, `trangthaidon` | R | R | R | R | Dữ liệu tĩnh nạp sẵn |\n| `doi_tuong_ve`, `nganhang`, `phuongthucthanhtoan` | R | R | R | CRUD | Admin sàn quản lý |\n| `loaidichvukdl`, `loaidiemthamquan`, `nganhdichvu` | R | R | R | CRUD | KDL muốn thêm mới phải gửi yêu cầu cho Admin sàn |\n| `phichieckhausan` | — | — | R | C, R | Lưu lịch sử theo thời điểm (`pcks_thoidiem`) |\n| `magiamgiasan` | R* | R* | — | CRUD | `*` Chỉ hiện mã khả dụng |\n| `santhuongmaidientudulich` | — | — | — | R, U(self) | Không sửa `stmdtdl_ma`, `stmdtdl_email` |\n| `thongtinnhantien_stmdtdl` | — | — | — | CRUD | Tài khoản nhận tiền của sàn |\n\n## 2. Dữ liệu của Khu du lịch (Tenant KDL)\n| Bảng | PUBLIC | KH | KDL (self) | SAN | Ghi chú |\n|---|---|---|---|---|---|\n| `khudulich`, `dia_chi` | R | R | R, U | R | Không sửa `kdl_ma`, `kdl_email`; tạo kèm >=1 ảnh |\n| `hinhanhgioithieukdl` | R | R | CRUD | R | Bắt buộc >=1 ảnh khi đăng ký |\n| `videogioithieukdl` | R | R | CRUD | R | Không bắt buộc |\n| `thongtinnhantien_kdl` | — | — | CRUD | R | Thông tin ngân hàng đối soát |\n| `danhmucdv_kdl`, `danhmucdiemthamquan`, `khudichvu` | R | R | CRUD | R | Cô lập theo `kdl_ma` |\n| `khunggiophucvu` | R* | R* | CRUD | R | `*` Tắt bằng `kgpvkdl_trangthai=FALSE`, không xóa cứng |\n| `magiamgiakhudulich` | R* | R* | CRUD | R | Tạo/sửa -> gửi `thongbao_kh` cho người theo dõi |\n| `phuphihuydonkdl` | R | R | C, R | R | Lịch sử chính sách phí hủy |\n| `dichvu_kdl`, `diem_tham_quan` | R* | R* | CRUD | R | `*` Chỉ hiện mục đã duyệt |\n| `khunggio_dvkdl`, `khunggio_dtq`, `kdv_dichvu` | R | R | CRUD | R | Cùng `kdl_ma` |\n| `hinhanhdvkdl`, `videodvkdl`, `hinhanhdtq`, `videodtq` | R | R | CRUD | R | Media giới thiệu |\n| `gia_dvkdl`, `giathamquan` | R | R | C, R | R | Lịch sử giá theo đối tượng vé & khung giờ |\n| `dvkdl_tonngay`, `dtq_tonngay` | R | R | R, U | R | Hệ thống tự trừ/hoàn trong transaction |\n| `chitiet_tt_duyet_dvkdl`, `chitiet_ttd_dtq` | — | — | R, C(gửi duyệt) | C, R | SAN duyệt / từ chối / đình chỉ |\n\n## 3. Tương tác Khách hàng, Lịch trình, Hóa đơn, Sự cố & Đánh giá\n| Bảng | PUBLIC | KH (self) | KDL (liên quan) | SAN | Ghi chú |\n|---|---|---|---|---|---|\n| `khachhang` | — | R, U | — | R | Đăng nhập bằng `kh_sdt` |\n| `kho_mggs_kh`, `kh_luu_mgg_kdl` | — | CRUD | R (thống kê KDL) | R | Kho mã đã lưu |\n| `kh_theodoi_kdl` | — | C, D, R | R | R | Theo dõi KDL nhận thông báo |\n| `thich_dvkdl`, `thich_dtq` | — | C, D, R | R | R | Cập nhật `*_luotthich` |\n| `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq` | — | CRUD* | R (sau đặt) | R | `*` Khóa khi `lt_dadat = TRUE` |\n| `hoadonkhudulich` | — | C(checkout), R | R (gián tiếp) | R, U | Hóa đơn tổng 1-1 `lichtrinh` |\n| `hoadonkdltheokdl` | — | R | R | R, U(đối soát) | Phần của từng KDL |\n| `chitiettrangthai_hdkdl` | — | R | R | C, R | Lịch sử trạng thái đơn |\n| `phuphi_hdkdl` | — | R | R | C, R | Phụ phí / phí hủy theo KDL |\n| `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl` | — | C, R | R | R, U | `[TODO: chốt quyền xử lý KDL vs SAN]` |\n| `hoantien_kdl` | — | R | R | C, U | `[TODO: chốt người chuyển tiền hoàn]` |\n| `danhgiakdl`, `danhgiadiemthamquan`, `danhgiaphucvukdl` | R | C | U(phản hồi) | R | Chỉ sau khi hóa đơn đã thanh toán/hoàn thành |\n\n## 4. Cụm thông báo\n| Bảng | KH (self) | KDL (self) | SAN | Ghi chú |\n|---|---|---|---|---|\n| `thongbao_kdl` (+ `_file`, `_hinh_anh`) | — | R, U(`daxem`) | C, R | Tự động khi đặt đơn / trả kết quả duyệt / sàn gửi |\n| `thongbao_kh` (+ `_file`, `_hinh_anh`) | R, U(`daxem`) | C (cho người theo dõi) | C | Tự động về đơn hàng / hoàn tiền / sự cố / KDL / sàn |\n| `thongbao_san` (+ `_file`, `_hinh_anh`) | C (tự động) | C (tự động) | R, U(`daxem`) | Tự động khi gửi duyệt / sự cố / cảnh báo hệ thống |\n"}, {"id": "02_business_flows", "title": "02 — Luồng nghiệp vụ & thông báo tự động", "subtitle": "02_business_flows.md", "group": "Tài liệu nghiệp vụ (docs/)", "path": "D:\\Luận Văn\\Cụm Điểm Tham Quan\\Tài Liệu\\docs\\02_business_flows.md", "content": "# 02 — Luồng nghiệp vụ & thông báo tự động\n\n## Luồng 1: Đăng ký Khu du lịch\n1. Nhập thông tin `khudulich` + `dia_chi` (chọn `xa_ma` từ danh sách tĩnh).\n2. Hệ thống tự sinh `kdl_ma`, băm `kdl_hashpass`, đặt `kdl_danhgia = 0.0`, `kdl_theodoi = 0`.\n3. Bắt buộc thêm **>= 1** bản ghi `hinhanhgioithieukdl` (`videogioithieukdl` không bắt buộc).\n4. Cấu hình `thongtinnhantien_kdl`, `khudichvu`, `khunggiophucvu`, `phuphihuydonkdl`.\n\n## Luồng 2: Tạo & duyệt Dịch vụ / Điểm tham quan\n1. KDL tạo `dichvu_kdl` (hoặc `diem_tham_quan`) — chọn danh mục, `khudichvu` (cùng `kdl_ma`), loại, ngành dịch vụ (**chỉ nút lá**), `khunggiophucvu` (cùng `kdl_ma`), ảnh/video, giá (`gia_*`) và tồn theo khung giờ (`*_tonngay`).\n2. Hệ thống đặt `luotxem = luotthich = luotmua = 0` và tạo log duyệt đầu tiên: **Chưa gửi duyệt**.\n3. KDL bấm gửi duyệt → ghi log **Chưa Duyệt** + tạo `thongbao_san`.\n4. Admin sàn duyệt → ghi log **Đã Duyệt** (hoặc **Đã Từ Chối**) + tạo `thongbao_kdl`.\n5. Nếu vi phạm/khiếu nại/đánh giá thấp nhiều lần → ghi log **Đình Chỉ** + tạo `thongbao_kdl`.\n\n## Luồng 3: Lập lịch trình (Giỏ hàng) → Checkout → Tách hóa đơn theo KDL\n1. KH bắt buộc đăng nhập → tạo `lichtrinh` (`lt_dadat = FALSE`).\n2. KH thêm vé vào `chitietlichtrinh_dvkdl` và/hoặc `chitietlichtrinh_dtq` (chọn `dtv_ma`, `kgpvkdl_ma`, `thoidiemdukien`, `soluong`):\n   - Kiểm tra `(dvkdl_ma/dtq_ma, kgpvkdl_ma)` tồn tại trong `khunggio_dvkdl` / `khunggio_dtq`.\n   - Kiểm tra `TIME(thoidiemdukien)` nằm trong khung giờ `kgpvkdl_ma`.\n   - Lấy đơn giá tạm tính mới nhất từ `gia_dvkdl` / `giathamquan`.\n3. Khi KH bấm **Đặt đơn (Checkout)** — chạy trong **1 DB Transaction**:\n   - Kiểm tra `lt_dadat = FALSE` và tổng số dòng chi tiết >= 1.\n   - `SELECT ... FOR UPDATE` các dòng `dvkdl_tonngay` / `dtq_tonngay` tương ứng `(DATE(thoidiemdukien), kgpvkdl_ma, dtv_ma, dvkdl_ma/dtq_ma)` → đảm bảo `soluongton >= tổng số lượng đặt`.\n   - Chốt snapshot `dongia` & `thanhtien = soluong * dongia`.\n   - Gom nhóm theo từng `kdl_ma` → tạo `hoadonkhudulich` (`lt_ma UNIQUE`, `kh_ma = lichtrinh.kh_ma`) và tạo **1 dòng `hoadonkdltheokdl` cho mỗi KDL**.\n   - Kiểm tra & trừ `magiamgiakhudulich` (theo từng KDL, đúng `kdl_ma`) và `magiamgiasan` (trên hóa đơn tổng) với khóa dòng.\n   - Trừ tồn vé `*_tonngay`, tăng `*_luotmua`.\n   - Đặt `lichtrinh.lt_dadat = TRUE` (từ đây **khóa chỉ đọc** lịch trình và 2 bảng chi tiết).\n   - Ghi dòng đầu tiên vào `chitiettrangthai_hdkdl`.\n   - Gửi `thongbao_kh` (xác nhận đặt đơn) và `thongbao_kdl` (đơn hàng mới cho từng KDL).\n\n## Luồng 4: Hủy đơn & Phí hủy\n1. Kiểm tra `NOW()` chưa vượt quá `thoidiem_da_thanh_toan + pphd_kdl_thoigiandoi (giờ)`.\n2. Tra bản ghi `phuphihuydonkdl` có `pphd_kdl_thoigian` gần nhất **trước thời điểm hủy** của từng KDL.\n3. Tạo `phuphi_hdkdl` (gắn `hoadonkdltheokdl`), hoàn tồn vé `*_tonngay` (trong transaction), cập nhật `chitiettrangthai_hdkdl`, gửi thông báo.\n4. Nếu KH muốn đặt lại đúng lịch trình cũ → **nhân bản (clone) sang `lichtrinh` mới** (`lt_dadat = FALSE`).\n\n## Luồng 5: Sự cố → Minh chứng → Hoàn tiền\n1. KH lập `yeucauxulysuco_dtq` gắn `hoadonkdltheokdl` (`hd_kdl_ma, kdl_ma`) + đính kèm `minhchungsuco_ha_kdl`.\n2. Hệ thống gửi `thongbao_san` (và `thongbao_kdl`).\n3. Admin/KDL xử lý → cập nhật `ycxlsc_kdl_trangthaixuly = TRUE`, `ycxlsc_kdl_thoidiemxuly`.\n4. Nếu có hoàn tiền → tạo/cập nhật `hoantien_kdl` → gửi `thongbao_kh`.\n\n## Luồng 6: Đánh giá & Phản hồi\n- Chỉ cho tạo khi trạng thái mới nhất của `hoadonkhudulich` là **Đã thanh toán / Hoàn thành** (`[TODO: chốt mã enum cụ thể]`).\n- `danhgiakdl`: `dvkdl_ma` phải nằm trong `chitietlichtrinh_dvkdl` của hóa đơn.\n- `danhgiadiemthamquan`: `dtq_ma` phải nằm trong `chitietlichtrinh_dtq` của hóa đơn.\n- `danhgiaphucvukdl`: FK ghép `(hd_kdl_ma, kdl_ma)` trỏ `hoadonkdltheokdl`.\n- Sau khi tạo đánh giá → tính lại `kdl_danhgia`, `ldtq_danhgia`, `ldvkql_danhgia` (`[TODO: chốt công thức]`).\n\n## Bảng tổng hợp thông báo tự động\n| Sự kiện | Bảng đích | Người nhận |\n|---|---|---|\n| KDL đặt/tạo/cập nhật mã giảm giá mới | `thongbao_kh` | KH đang theo dõi KDL (`kh_theodoi_kdl`) |\n| KDL gửi thông báo lọc theo nhóm khách | `thongbao_kh` | Nhóm KH thỏa điều kiện (vd: theo dõi + mua trong 30 ngày) |\n| KH đặt đơn thành công | `thongbao_kh`, `thongbao_kdl` | KH đặt đơn, từng KDL trong đơn |\n| KDL gửi yêu cầu duyệt DV/DTQ | `thongbao_san` | Admin sàn |\n| Sàn trả kết quả duyệt / từ chối / đình chỉ | `thongbao_kdl` | KDL sở hữu DV/DTQ |\n| KH gửi yêu cầu sự cố / khiếu nại / hoàn tiền | `thongbao_san` | Admin sàn (kèm `thongbao_kdl` nếu cần) |\n| Hoàn tất xử lý sự cố / hoàn tiền | `thongbao_kh` | KH lập yêu cầu |\n| Cảnh báo vi phạm / đánh giá thấp bất thường | `thongbao_kdl`, `thongbao_san` | KDL & Admin sàn |\n"}, {"id": "03_seed_enums_formulas", "title": "03 — Dữ liệu tĩnh, Enum & Công thức tính", "subtitle": "03_seed_enums_formulas.md", "group": "Tài liệu nghiệp vụ (docs/)", "path": "D:\\Luận Văn\\Cụm Điểm Tham Quan\\Tài Liệu\\docs\\03_seed_enums_formulas.md", "content": "# 03 — Dữ liệu tĩnh, Enum & Công thức tính\n\n## 1. Dữ liệu tĩnh đã nêu trong schema\n- **`trangthaiduyet`** *(cần chốt `ttduyet_ma` cố định)*:\n  - `CHUA_GUI_DUYET` — \"Chưa gửi duyệt\" (KDL tạo nhưng chưa gửi)\n  - `CHUA_DUYET` — \"Chưa Duyệt\" (đã gửi, chờ Admin sàn)\n  - `DA_DUYET` — \"Đã Duyệt\" (được hiển thị/bán cho KH)\n  - `DA_TU_CHOI` — \"Đã Từ Chối\" (Admin từ chối duyệt)\n  - `DINH_CHI` — \"Đình Chỉ\" (đã duyệt nhưng vi phạm/khiếu nại/đánh giá thấp nhiều lần)\n- **`doi_tuong_ve`**: Người lớn, Trẻ em, Sinh viên, Người cao tuổi, ... *(Admin sàn quản lý)*\n- **`tinh` / `xa`**: Nạp sẵn dữ liệu hành chính Việt Nam, không có UI CRUD.\n- **`santhuongmaidientudulich`**: Nạp sẵn 1 (hoặc nhóm) tài khoản Admin sàn.\n\n## 2. Điều kiện khả dụng mã giảm giá (Runtime)\nÁp dụng cho cả `magiamgiasan` và `magiamgiakhudulich`:\n```sql\ntrangthai = TRUE\nAND NOW() BETWEEN thoidiembatdau AND thoidiemketthuc\nAND soluongconlai > 0\nAND tong_tien_du_dieu_kien >= COALESCE(giatridontoithieu, 0) -- (với mã sàn)\n```\n\n## 3. Công thức tiền cơ bản trên hóa đơn\n- `ctlt_*_thanhtien = ctlt_*_soluong * ctlt_*_dongia`\n- `hdtkdl_tongtiendichvu = SUM(ctlt_dvkdl_thanhtien) + SUM(ctlt_dtq_thanhtien)` *(lọc theo từng `kdl_ma`)*\n- `hdtkdl_tongtienchieckhau`: tính theo `phichieckhausan.pcks_phantram` có `pcks_thoidiem` gần nhất `<= thời điểm đặt` của từng ngành dịch vụ lá cuối.\n- `hd_kdl_tongtiendichvu = SUM(hdtkdl_tongtiendichvu)`\n- `hd_kdl_tongtienchieckhau = SUM(hdtkdl_tongtienchieckhau)`\n- `hd_kdl_tongtienphuphi = SUM(hdtkdl_tongtienphuphi)`\n- `hd_kdl_tongtiengiamkdl = SUM(hdtkdl_tongtiengiamkdl)`\n- Phí hủy đơn: chọn **duy nhất 1** bản ghi `phuphihuydonkdl` có `pphd_kdl_thoigian` gần nhất trước lúc hủy.\n\n## 4. `[TODO]` — Các điểm cần chủ dự án chốt trước khi code\n1. **Công thức đánh giá trung bình**: `khudulich.kdl_danhgia`, `loaidichvukdl.ldvkql_danhgia`, `loaidiemthamquan.ldtq_danhgia` *(lấy trung bình cộng đơn giản hay có trọng số số lượt đánh giá?)*.\n2. **Danh sách mã `trangthaidon`**: chốt đầy đủ mã + tên + trạng thái nào được phép **hủy**, **báo sự cố**, **đánh giá**.\n3. **Phân bổ giảm giá sàn (`hdtkdl_tongtiengiamsan`)**: phân bổ theo tỷ lệ doanh thu từng KDL trong đơn hay giữ toàn bộ ở cấp hóa đơn tổng?\n4. **Đơn vị `magiamgiakhudulich.mgg_kdl_tongthoigian`**: giờ hay ngày (hay số giây)?\n5. **Ca phục vụ qua đêm trong `khunggiophucvu`**: cho phép (`22:00 → 02:00`) hay cấm (`CHECK ketthuc > batdau`)?\n6. **Quy ước `khachhang.kh_gioitinh` (`BOOLEAN`)**: `TRUE` = Nam, `FALSE` = Nữ (hay ngược lại)?\n7. **Quy trình xử lý sự cố & hoàn tiền**: KDL hay Admin sàn là người duyệt yêu cầu sự cố và thực hiện chuyển tiền hoàn?\n8. **Định dạng `*_gps`**: `\"lat,lng\"` (vd: `\"11.9404,108.4583\"`) hay JSON/PostGIS?\n9. **Thời điểm trừ tồn vé**: trừ ngay khi bấm đặt (chờ thanh toán có timeout tự hoàn vé) hay chỉ trừ sau khi thanh toán thành công?\n"}, {"id": "04_glossary", "title": "04 — Từ điển viết tắt (Glossary)", "subtitle": "04_glossary.md", "group": "Tài liệu nghiệp vụ (docs/)", "path": "D:\\Luận Văn\\Cụm Điểm Tham Quan\\Tài Liệu\\docs\\04_glossary.md", "content": "# 04 — Từ điển viết tắt (Glossary)\n\n| Tiền tố / Viết tắt | Nghĩa đầy đủ | Ví dụ |\n|---|---|---|\n| `stmdtdl` | Sàn Thương mại Điện tử Du lịch | `stmdtdl_ma`, `thongtinnhantien_stmdtdl` |\n| `kdl` | Khu du lịch | `kdl_ma`, `khudulich` |\n| `kh` | Khách hàng | `kh_ma`, `khachhang`, `thongbao_kh` |\n| `dvkdl` | Dịch vụ Khu du lịch | `dvkdl_ma`, `dichvu_kdl` |\n| `dtq` | Điểm tham quan | `dtq_ma`, `diem_tham_quan` |\n| `dtv` | Đối tượng vé | `dtv_ma`, `doi_tuong_ve` |\n| `kdv` | Khu dịch vụ (nội bộ KDL) | `kdv_ma`, `khudichvu` |\n| `ndv` | Ngành dịch vụ (cây tính chiết khấu) | `ndv_ma`, `ndv_ma_cha` |\n| `dmdvkdl` / `dmdtq` | Danh mục dịch vụ / điểm tham quan (của KDL) | `dmdvkdl_ma`, `dmdtq_ma` |\n| `ldvkql` / `ldtq` | Loại dịch vụ / loại điểm tham quan (của Sàn) | `ldvkql_ma`, `ldtq_ma` |\n| `kgpvkdl` | Khung giờ phục vụ của KDL | `kgpvkdl_ma`, `khunggiophucvu` |\n| `mgg` | Mã giảm giá | `mgg_san_ma`, `mgg_kdl_ma` |\n| `pcks` | Phí chiết khấu sàn | `pcks_phantram`, `phichieckhausan` |\n| `pphd` / `pphdkdl` | Phụ phí hủy đơn / Phụ phí hóa đơn KDL | `pphd_kdl_ma`, `pphdkdl_ma` |\n| `ttnt` | Thông tin nhận tiền (tài khoản ngân hàng) | `ttnt_kdl_sotaikhoan` |\n| `nhg` | Ngân hàng | `nhg_ma`, `nganhang` |\n| `pttt` | Phương thức thanh toán | `pttt_ma`, `phuongthucthanhtoan` |\n| `lt` | Lịch trình (giỏ hàng chuyến đi) | `lt_ma`, `lt_dadat`, `lichtrinh` |\n| `ctlt` | Chi tiết lịch trình | `ctlt_dvkdl_soluong`, `ctlt_dtq_thoidiemdukien` |\n| `hd_kdl` | Hóa đơn khu du lịch (hóa đơn tổng) | `hd_kdl_ma`, `hoadonkhudulich` |\n| `hdtkdl` | Hóa đơn KDL theo KDL (tách doanh thu từng KDL) | `hdtkdl_tongtienthanhtoan` |\n| `ttd` / `ttduyet` | Trạng thái đơn / Trạng thái duyệt | `ttd_ma`, `ttduyet_ma` |\n| `cttt` / `ct_tt_duyet` / `ctd` | Chi tiết lịch sử trạng thái | `cttt_hdkdl_thoidiem` |\n| `dg` / `dgpgkdl` | Đánh giá / Đánh giá phục vụ KDL | `dgdtq_sao`, `dgdvkdl_sao`, `dgpgkdl_sao` |\n| `ycxlsc` | Yêu cầu xử lý sự cố | `ycxlsc_kdl_ma`, `yeucauxulysuco_dtq` |\n| `mcsc` | Minh chứng sự cố | `mcsc_kdl_ma`, `minhchungsuco_ha_kdl` |\n| `ht_kdl` | Hoàn tiền KDL | `ht_kdl_ma`, `hoantien_kdl` |\n| `tbkdl` / `tbkh` / `tbs` | Thông báo KDL / Khách hàng / Sàn | `tbkdl_ma`, `tbkh_ma`, `tbs_ma` |\n| `tb*f` / `tb*h` | File / Hình ảnh đính kèm thông báo | `tbkdlf_ma`, `tbkhh_ma`, `tbsh_ma` |\n| `hsgtkdl` / `vgtkdl` | Hình ảnh / Video giới thiệu KDL | `hsgtkdl_ma`, `vgtkdl_ma` |\n| `dc` / `th` / `xa` | Địa chỉ / Tỉnh / Xã | `dc_ma`, `th_ma`, `xa_ma` |\n"}];
+
+function escHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function renderInline(text) {
+  // Protect inline code spans so * / _ / links inside `...` are never parsed as Markdown
+  const codeSlots = [];
+  let s = text.replace(/`([^`]+)`/g, (_, c) => {
+    const safe = escHtml(c);
+    const html = c.includes("TODO") ? `<span class="badge-todo">${safe}</span>` : `<code>${safe}</code>`;
+    const idx = codeSlots.push(html) - 1;
+    return `\x00CODE${idx}\x00`;
+  });
+  let out = escHtml(s);
+  // Links
+  out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, `<a href="$2" target="_blank" style="color:var(--accent)">$1</a>`);
+  // Bold + italic
+  out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  // Highlight standalone CRUD badge inside table cells
+  out = out.replace(/(?<![A-Za-z0-9_])CRUD(?![A-Za-z0-9_])/g, `<span class="badge-crud">CRUD</span>`);
+  out = out.replace(/\[TODO([^\]]*)\]/g, `<span class="badge-todo">[TODO$1]</span>`);
+  out = out.replace(/\x00CODE(\d+)\x00/g, (_, i) => codeSlots[Number(i)]);
+  return out;
+}
+
+function parseTableRow(line) {
+  let t = line.trim();
+  if (t.startsWith("|")) t = t.slice(1);
+  if (t.endsWith("|")) t = t.slice(0, -1);
+  return t.split("|").map(c => c.trim());
+}
+
+function isSepRow(line) {
+  return /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?$/.test(line.trim());
+}
+
+function renderMarkdown(md) {
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+  let html = "";
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Fenced code block
+    if (line.trim().startsWith("```")) {
+      const lang = line.trim().slice(3).trim();
+      let code = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+        code.push(lines[i]);
+        i++;
+      }
+      i++;
+      const escaped = escHtml(code.join("\n"));
+      html += `<div class="pre-wrap"><button class="copy-btn" onclick="copyCode(this)">Copy</button><pre><code class="lang-${lang}">${escaped}</code></pre></div>`;
+      continue;
+    }
+
+    // Blank
+    if (!line.trim()) { i++; continue; }
+
+    // Heading
+    const hm = line.match(/^(#{1,4})\s+(.*)$/);
+    if (hm) {
+      const lvl = hm[1].length;
+      html += `<h${lvl}>${renderInline(hm[2].trim())}</h${lvl}>`;
+      i++;
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,})$/.test(line.trim())) {
+      html += `<hr style="border:none;border-top:1px solid var(--border);margin:20px 0">`;
+      i++;
+      continue;
+    }
+
+    // Table
+    if (line.includes("|") && i + 1 < lines.length && isSepRow(lines[i + 1])) {
+      const headers = parseTableRow(line);
+      i += 2;
+      let rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
+        rows.push(parseTableRow(lines[i]));
+        i++;
+      }
+      html += `<div class="table-wrap"><table><thead><tr>`;
+      headers.forEach(h => html += `<th>${renderInline(h)}</th>`);
+      html += `</tr></thead><tbody>`;
+      rows.forEach(r => {
+        html += `<tr>`;
+        headers.forEach((_, ci) => html += `<td>${renderInline(r[ci] ?? "")}</td>`);
+        html += `</tr>`;
+      });
+      html += `</tbody></table></div>`;
+      continue;
+    }
+
+    // Blockquote
+    if (line.trim().startsWith(">")) {
+      let bq = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) {
+        bq.push(lines[i].trim().replace(/^>\s?/, ""));
+        i++;
+      }
+      html += `<blockquote>${renderInline(bq.join(" "))}</blockquote>`;
+      continue;
+    }
+
+    // Unordered list
+    if (/^\s*[-*]\s+/.test(line)) {
+      let items = [];
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+        const indent = lines[i].match(/^\s*/)[0].length;
+        const txt = lines[i].replace(/^\s*[-*]\s+/, "");
+        items.push(`<li style="margin-left:${indent > 0 ? 18 : 0}px">${renderInline(txt)}</li>`);
+        i++;
+      }
+      html += `<ul>${items.join("")}</ul>`;
+      continue;
+    }
+
+    // Ordered list
+    if (/^\s*\d+\.\s+/.test(line)) {
+      let items = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(`<li>${renderInline(lines[i].replace(/^\s*\d+\.\s+/, ""))}</li>`);
+        i++;
+      }
+      html += `<ol>${items.join("")}</ol>`;
+      continue;
+    }
+
+    // Paragraph
+    let para = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !lines[i].trim().startsWith("#") &&
+      !lines[i].trim().startsWith("```") &&
+      !lines[i].trim().startsWith(">") &&
+      !/^\s*[-*]\s+/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !(lines[i].includes("|") && i + 1 < lines.length && isSepRow(lines[i + 1]))
+    ) {
+      para.push(lines[i].trim());
+      i++;
+    }
+    html += `<p>${renderInline(para.join(" "))}</p>`;
+  }
+  return html;
+}
+
+window.copyCode = function(btn) {
+  const txt = btn.nextElementSibling.innerText;
+  navigator.clipboard.writeText(txt).then(() => {
+    btn.textContent = "Đã copy ✓";
+    setTimeout(() => btn.textContent = "Copy", 1200);
+  });
+};
+
+let currentId = DOCS[0]?.id;
+const navEl = document.getElementById("nav");
+const docEl = document.getElementById("doc");
+const titleEl = document.getElementById("topbarTitle");
+const metaEl = document.getElementById("topbarMeta");
+const searchEl = document.getElementById("searchInput");
+
+function renderNav(filter = "") {
+  const q = filter.trim().toLowerCase();
+  const groups = {};
+  DOCS.forEach(d => {
+    if (q && !(d.title.toLowerCase().includes(q) || d.subtitle.toLowerCase().includes(q) || d.content.toLowerCase().includes(q))) return;
+    (groups[d.group] = groups[d.group] || []).push(d);
+  });
+  let html = "";
+  Object.keys(groups).forEach(g => {
+    html += `<div class="nav-group">${escHtml(g)}</div>`;
+    groups[g].forEach(d => {
+      const cls = d.id === currentId ? "nav-item active" : "nav-item";
+      html += `<button class="${cls}" onclick="selectDoc('${d.id}')">
+        <span class="nav-title">${escHtml(d.title)}</span>
+        <span class="nav-sub">${escHtml(d.subtitle)}</span>
+      </button>`;
+    });
+  });
+  navEl.innerHTML = html || `<p style="padding:12px;font-size:13px;color:var(--muted)">Không tìm thấy tài liệu phù hợp.</p>`;
+}
+
+window.selectDoc = function(id) {
+  const d = DOCS.find(x => x.id === id);
+  if (!d) return;
+  currentId = id;
+  titleEl.textContent = d.title;
+  metaEl.textContent = d.subtitle;
+  docEl.innerHTML = renderMarkdown(d.content);
+  renderNav(searchEl.value);
+  document.querySelector(".scroll").scrollTop = 0;
+};
+
+// Search
+searchEl.addEventListener("input", () => renderNav(searchEl.value));
+
+// Theme
+const savedTheme = localStorage.getItem("md_viewer_theme") || "light";
+document.documentElement.setAttribute("data-theme", savedTheme);
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("md_viewer_theme", next);
+});
+
+// Open external .md files
+const fileInput = document.getElementById("fileInput");
+document.getElementById("openBtn").addEventListener("click", () => fileInput.click());
+function loadFiles(files) {
+  [...files].forEach(file => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const id = "ext_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const txt = String(reader.result || "");
+      const firstH = (txt.match(/^#\s+(.+)$/m) || [])[1] || file.name;
+      DOCS.unshift({ id, title: firstH.trim(), subtitle: file.name, group: "Mở từ máy", path: file.name, content: txt });
+      selectDoc(id);
+    };
+    reader.readAsText(file, "utf-8");
+  });
+}
+fileInput.addEventListener("change", e => { if (e.target.files.length) loadFiles(e.target.files); });
+
+// Drag & Drop
+const overlay = document.getElementById("dropOverlay");
+window.addEventListener("dragover", e => { e.preventDefault(); overlay.classList.add("show"); });
+window.addEventListener("dragleave", e => { if (e.relatedTarget === null) overlay.classList.remove("show"); });
+window.addEventListener("drop", e => {
+  e.preventDefault();
+  overlay.classList.remove("show");
+  if (e.dataTransfer.files.length) loadFiles(e.dataTransfer.files);
+});
+
+// Initial render
+if (DOCS.length) selectDoc(DOCS.find(d => d.id === "01_actors_permissions")?.id || DOCS[0].id);
+</script>
+</body>
+</html>
