@@ -86,6 +86,8 @@ CREATE TABLE loaidiemthamquan (
 CREATE TABLE nganhang (
     nhg_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     nhg_ten VARCHAR(100) NOT NULL,
+    nhg_logo TEXT, -- [URL] Đường dẫn logo ngân hàng
+    ngh_bin text, -- mã để xác định ngân hàng khi tạo qr bằng vietqr
     CONSTRAINT pk_nganhang PRIMARY KEY (nhg_ma)
 );
 
@@ -238,6 +240,9 @@ CREATE TABLE xa (
 -- @desc: Kho mã giảm giá sàn mà khách hàng đã lưu/thu thập
 -- @owner: KH (theo kh_ma)
 -- @access: KH=CRUD(self) | SAN=READ
+--@rules: khi khách hàng lưu mã giảm giá Sàn, hệ thống sẽ kiểm tra điều kiện: mgg_san_trangthai = TRUE AND NOW() BETWEEN batdau AND ketthuc AND soluongconlai > 0 AND tongtien >= giatridontoithieu (nếu có). [Cần dùng transaction + khóa dòng khi trừ soluongconlai].
+--@rules: Khi mã giảm giá không còn hiệu lực hoặc hết hạn thì thông báo cho khách hàng rồi xóa khỏi kho_mggs_kh.
+
 CREATE TABLE kho_mggs_kh (
     kh_ma VARCHAR(50) NOT NULL,
     mgg_san_ma VARCHAR(50) NOT NULL,
@@ -247,10 +252,12 @@ CREATE TABLE kho_mggs_kh (
     CONSTRAINT fk_kho_mggs_kh_mgg_san_ma FOREIGN KEY (mgg_san_ma) REFERENCES magiamgiasan (mgg_san_ma) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
+
 -- @table: dia_chi (DIA_CHI)
 -- @desc: Địa chỉ chi tiết (mô tả đường/số nhà + tọa độ GPS + mã xã) gắn 1-1 với KDL
 -- @owner: KDL
 -- @access: PUBLIC=READ | KDL=CRUD(self) | SAN=READ
+-- rules: Bảng địa chỉ dùng chung cho các actor
 CREATE TABLE dia_chi (
     dc_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     dc_mota VARCHAR(255) NOT NULL,
@@ -320,7 +327,7 @@ CREATE TABLE hinhanhgioithieukdl (
     hsgtkdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     hsgtkdl_ten VARCHAR(100) NOT NULL,
     hsgtkdl_link TEXT NOT NULL, -- [URL] Ảnh giới thiệu KDL
-    hsgtkdl_thutu INTEGER NOT NULL, -- Thứ tự hiển thị (>= 0)
+    hsgtkdl_thutu INTEGER NOT NULL, -- Thứ tự hiển thị (>= 0); nếu đặt là ảnh chính thì hsgtkdl_thutu = 0   
     kdl_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_hinhanhgioithieukdl PRIMARY KEY (hsgtkdl_ma),
     CONSTRAINT ck_hinhanhgioithieukdl_hsgtkdl_thutu CHECK (hsgtkdl_thutu >= 0),
@@ -365,6 +372,23 @@ CREATE TABLE magiamgiakhudulich (
     CONSTRAINT ck_magiamgiakhudulich_mgg_kdl_sotiengiamtoidamoilan CHECK (mgg_kdl_sotiengiamtoidamoilan >= 0),
     CONSTRAINT ck_magiamgiakhudulich_mgg_kdl_phantram CHECK (mgg_kdl_phantram BETWEEN 0 AND 100),
     CONSTRAINT fk_magiamgiakhudulich_kdl_ma FOREIGN KEY (kdl_ma) REFERENCES khudulich (kdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+
+-- @table: kho_mggkdl_kh (Kho_MGGKDL_KH)
+-- @desc: Kho mã giảm giá KDL mà khách hàng đã lưu/thu thập
+-- @owner: KH (theo kh_ma)
+-- @access: KH=CRUD(self) | SAN=READ
+--@rules: khi khách hàng lưu mã giảm giá KDL, hệ thống sẽ kiểm tra điều kiện: mgg_kdl_trangthai = TRUE AND NOW() BETWEEN batdau AND ketthuc AND soluongconlai > 0 AND tongtien >= giatridontoithieu (nếu có). [Cần dùng transaction + khóa dòng khi trừ soluongconlai].
+--@rules: Khi mã giảm giá không còn hiệu lực hoặc hết hạn thì thông báo cho khách hàng rồi xóa khỏi kho_mggkdl_kh.
+
+CREATE TABLE kho_mggkdl_kh (
+    kh_ma VARCHAR(50) NOT NULL,
+    mgg_kdl_ma VARCHAR(50) NOT NULL,
+    kmggkh_thoidiem TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT pk_kho_mggkdl_kh PRIMARY KEY (kh_ma, mgg_kdl_ma),
+    CONSTRAINT fk_kho_mggkdl_kh_kh_ma FOREIGN KEY (kh_ma) REFERENCES khachhang (kh_ma) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_kho_mggkdl_kh_mgg_kdl_ma FOREIGN KEY (mgg_kdl_ma) REFERENCES magiamgiakdl (mgg_kdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- @table: phuphihuydonkdl (PhuPhiHuyDonKDL)
@@ -470,13 +494,14 @@ CREATE TABLE khunggiophucvu (
 -- @access: PUBLIC=READ (chỉ trạng thái duyệt='Đã Duyệt') | KDL=CRUD(self) | SAN=READ
 -- @lifecycle: Khi tạo: điền đủ thông tin trừ mã (tự sinh); luotxem/luotthich/luotmua = 0; phải chọn danhmucdv_kdl, nganhdichvu (nút lá), loaidichvukdl (tùy chọn NULL); tạo bản ghi chitiet_tt_duyet_dvkdl đầu tiên ở trạng thái 'Chưa gửi duyệt'.
 -- @rules: Khung giờ phục vụ quản lý linh hoạt qua khunggiophucvu và khunggio_dvkdl. Khi tạo chọn được nhiều khu dịch vụ (kdv_dichvu) nhưng chỉ được chọn khu dịch vụ của chính KDL đang tạo.
+-- @triggers: Khi KH đặt đơn dịch vụ -> tăng dvkdl_luotmua; Khi KH xem chi tiết dịch vụ 30s -> tăng dvkdl_luotxem; Khi KH thích dịch vụ -> tăng dvkdl_luotthich (đồng bộ từ thich_dvkdl).
 CREATE TABLE dichvu_kdl (
     dvkdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     dvkdl_ten VARCHAR(100) NOT NULL,
     dvkdl_mota TEXT,
     dvkdl_sovetoidatrongngay INTEGER NOT NULL,
     dvkdl_luotxem INTEGER, -- [CALC][DEFAULT=0] Tăng khi KH xem chi tiết
-    dvkdl_luotthich INTEGER, -- [CALC][DEFAULT=0] Đồng bộ từ thich_dvkdl
+    dvkdl_luotthich INTEGER, -- [CALC][DEFAULT=0] Đồng bộ từ thich_dvkdl 
     dvkdl_luotmua INTEGER, -- [CALC][DEFAULT=0] Tăng khi đơn được đặt/thanh toán
     dmdvkdl_ma VARCHAR(50) NOT NULL,
     ldvkql_ma VARCHAR(50),
@@ -496,6 +521,7 @@ CREATE TABLE dichvu_kdl (
 -- @owner: KDL
 -- @access: PUBLIC=READ | KDL=CRUD(self) | SAN=READ
 -- @rules: dichvu_kdl và khunggiophucvu phải thuộc cùng một kdl_ma.
+-- @triggers: Khi KDL tạo/cập nhật dịch vụ -> tự động tạo/cập nhật bản ghi khunggio_dvkdl. Khi KDL xóa dịch vụ -> tự động xóa bản ghi khunggio_dvkdl.
 CREATE TABLE khunggio_dvkdl (
     dvkdl_ma VARCHAR(50) NOT NULL,
     kgpvkdl_ma VARCHAR(50) NOT NULL,
@@ -510,6 +536,7 @@ CREATE TABLE khunggio_dvkdl (
 -- @access: PUBLIC=READ (chỉ trạng thái duyệt='Đã Duyệt') | KDL=CRUD(self) | SAN=READ
 -- @lifecycle: Tương tự dichvu_kdl — khi tạo: mã tự sinh; luotxem/luotthich/luotmua = 0; phải chọn danhmucdiemthamquan, khudichvu (của chính KDL mình), loaidiemthamquan, nganhdichvu (nút lá).
 -- @rules: Khung giờ phục vụ quản lý linh hoạt qua khunggiophucvu và khunggio_dtq. Chỉ chọn khudichvu thuộc chính KDL đang tạo điểm tham quan.
+-- @triggers: Khi KH đặt đơn điểm tham quan -> tăng dtq_luotmua; Khi KH xem chi tiết điểm tham quan 30s -> tăng dtq_luotxem; Khi KH thích điểm tham quan -> tăng dtq_luotthich (đồng bộ từ thich_dtq).
 CREATE TABLE diem_tham_quan (
     dtq_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     dtq_ten VARCHAR(100) NOT NULL,
@@ -538,6 +565,7 @@ CREATE TABLE diem_tham_quan (
 -- @owner: KDL
 -- @access: PUBLIC=READ | KDL=CRUD(self) | SAN=READ
 -- @rules: diem_tham_quan và khunggiophucvu phải thuộc cùng một kdl_ma.
+-- @triggers: Khi KDL tạo/cập nhật điểm tham quan -> tự động tạo/cập nhật bản ghi khunggio_dtq. Khi KDL xóa điểm tham quan -> tự động xóa bản ghi khunggio_dtq.
 CREATE TABLE khunggio_dtq (
     dtq_ma VARCHAR(50) NOT NULL,
     kgpvkdl_ma VARCHAR(50) NOT NULL,
@@ -552,16 +580,17 @@ CREATE TABLE khunggio_dtq (
 -- @access: KH=CRUD(self khi lt_dadat=FALSE) | KDL=READ(khi đã đặt có chứa KDL mình) | SAN=READ
 -- @lifecycle: Khi khách đặt thật (sinh hoadonkhudulich gắn 1-1 qua lt_ma), đặt lt_dadat = TRUE và khóa vĩnh viễn lịch trình + 2 bảng chi tiết (muốn đặt lại sau khi hủy đơn phải nhân bản lịch trình mới).
 -- @forbid: Không cho thêm/sửa/xóa lichtrinh hoặc chitietlichtrinh_* khi lt_dadat = TRUE.
+
 CREATE TABLE lichtrinh (
     lt_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     lt_ten VARCHAR(100) NOT NULL,
     lt_mota TEXT,
-    lt_ngaybatdau DATE, -- Ngày dự kiến bắt đầu chuyến đi
-    lt_ngayketthuc DATE, -- Ngày dự kiến kết thúc (>= lt_ngaybatdau)
+    lt_ngaybatdau DATE, -- Ngày dự kiến bắt đầu chuyến đi, do hệ thống tự gán khi khách hàng chọn dịch vụ hoặc điểm tham quan, vì khi chọn thì phải chọn đủ thông tin ngày giờ phục vụ của dịch vụ/điểm tham quan. Nếu khách chọn nhiều dịch vụ/điểm tham quan khác nhau thì lt_ngaybatdau = MIN(ngayphucvu) trong các dịch vụ/điểm tham quan đã chọn.
+    lt_ngayketthuc DATE, -- Ngày dự kiến kết thúc (>= lt_ngaybatdau), do hệ thống tự gán khi khách hàng chọn dịch vụ hoặc điểm tham quan, vì khi chọn thì phải chọn đủ thông tin ngày giờ phục vụ của dịch vụ/điểm tham quan. Nếu khách chọn nhiều dịch vụ/điểm tham quan khác nhau thì lt_ngayketthuc = MAX(ngayphucvu) trong các dịch vụ/điểm tham quan đã chọn.
     lt_thoidiemtao TIMESTAMPTZ NOT NULL,
     lt_thoidiemcapnhat TIMESTAMPTZ,
     lt_dadat BOOLEAN NOT NULL, -- [DEFAULT=FALSE] TRUE = đã lập hóa đơn và khóa chỉ đọc
-    kh_ma VARCHAR(50) NOT NULL,
+    kh_ma VARCHAR(50) NOT NULL, -- 1 khách hàng có thể có tối đa 10 kịch trình đang mở (lt_dadat = FALSE) để chọn dịch vụ/điểm tham quan, nhưng chỉ được đặt 1 lịch trình duy nhất (lt_dadat = TRUE) tại cùng 1 thời điểm; lịch trình nào đặt rồi thì không hiện ở trang lịch trình nữa mà hiện ở trang hóa đơn tổng (hoadonkhudulich) để KH xem lại. Khi KH hủy đơn thì lịch trình vẫn giữ nguyên nhưng lt_dadat = FALSE để KH có thể đặt lại.
     CONSTRAINT pk_lichtrinh PRIMARY KEY (lt_ma),
     CONSTRAINT ck_lichtrinh_ngay CHECK (lt_ngayketthuc IS NULL OR lt_ngaybatdau IS NULL OR lt_ngayketthuc >= lt_ngaybatdau),
     CONSTRAINT fk_lichtrinh_kh_ma FOREIGN KEY (kh_ma) REFERENCES khachhang (kh_ma) ON UPDATE CASCADE ON DELETE RESTRICT
@@ -577,7 +606,9 @@ CREATE TABLE hoadonkhudulich (
     hd_kdl_thoidiemlap TIMESTAMPTZ NOT NULL,
     hd_kdl_ghichu TEXT,
     hd_kdl_tongtiendichvu NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtiendichvu)
-    hd_kdl_tongtienchieckhau NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtienchieckhau)
+    hd_kdl_tongtiendiemthamquan NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtiendiemthamquan)
+    hd_kdl_tongtienchieckhaudv NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtienchieckhaudv)
+    hd_kdl_tongtienchieckhaudtq NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtienchieckhaudtq)
     hd_kdl_tongtienphuphi NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtienphuphi)
     hd_kdl_tongtiengiamkdl NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtiengiamkdl)
     hd_kdl_tongtiengiamsan NUMERIC(14,2), -- [CALC] Tiền giảm bởi mã sàn trên hóa đơn tổng
@@ -588,7 +619,8 @@ CREATE TABLE hoadonkhudulich (
     pttt_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_hoadonkhudulich PRIMARY KEY (hd_kdl_ma),
     CONSTRAINT ck_hoadonkhudulich_hd_kdl_tongtiendichvu CHECK (hd_kdl_tongtiendichvu >= 0),
-    CONSTRAINT ck_hoadonkhudulich_hd_kdl_tongtienchieckhau CHECK (hd_kdl_tongtienchieckhau >= 0),
+    CONSTRAINT ck_hoadonkhudulich_hd_kdl_tongtienchieckhaudv CHECK (hd_kdl_tongtienchieckhaudv >= 0),
+    CONSTRAINT ck_hoadonkhudulich_hd_kdl_tongtienchieckhaudtq CHECK (hd_kdl_tongtienchieckhaudtq >= 0),
     CONSTRAINT ck_hoadonkhudulich_hd_kdl_tongtienphuphi CHECK (hd_kdl_tongtienphuphi >= 0),
     CONSTRAINT ck_hoadonkhudulich_hd_kdl_tongtiengiamkdl CHECK (hd_kdl_tongtiengiamkdl >= 0),
     CONSTRAINT ck_hoadonkhudulich_hd_kdl_tongtiengiamsan CHECK (hd_kdl_tongtiengiamsan >= 0),
@@ -608,7 +640,8 @@ CREATE TABLE hoadonkdltheokdl (
     hd_kdl_ma VARCHAR(50) NOT NULL,
     kdl_ma VARCHAR(50) NOT NULL,
     hdtkdl_tongtiendichvu NUMERIC(14,2) NOT NULL, -- [CALC] Tổng tiền dịch vụ + điểm tham quan của KDL này
-    hdtkdl_tongtienchieckhau NUMERIC(14,2) NOT NULL, -- [CALC] Tiền chiết khấu sàn thu của KDL này
+    hdtkdl_tongtienchieckhaudv NUMERIC(14,2) NOT NULL, -- [CALC] Tiền chiết khấu sàn thu của KDL này
+    hdtkdl_tongtienchieckhaudtq NUMERIC(14,2) NOT NULL, -- [CALC] Tiền chiết khấu dịch vụ của KDL này
     hdtkdl_tongtienphuphi NUMERIC(14,2) NOT NULL, -- [CALC] Tổng phuphi_hdkdl của KDL này
     hdtkdl_tongtiengiamkdl NUMERIC(14,2) NOT NULL, -- [CALC] Tiền giảm bởi mgg_kdl_ma của KDL này
     hdtkdl_tongtiengiamsan NUMERIC(14,2) NOT NULL, -- [CALC] Phần giảm giá sàn phân bổ cho KDL này [TODO: chốt công thức phân bổ]
@@ -618,7 +651,8 @@ CREATE TABLE hoadonkdltheokdl (
     mgg_kdl_ma VARCHAR(50),
     CONSTRAINT pk_hoadonkdltheokdl PRIMARY KEY (hd_kdl_ma, kdl_ma),
     CONSTRAINT ck_hoadonkdltheokdl_tongtiendichvu CHECK (hdtkdl_tongtiendichvu >= 0),
-    CONSTRAINT ck_hoadonkdltheokdl_tongtienchieckhau CHECK (hdtkdl_tongtienchieckhau >= 0),
+    CONSTRAINT ck_hoadonkdltheokdl_tongtienchieckhaudv CHECK (hdtkdl_tongtienchieckhaudv >= 0),
+    CONSTRAINT ck_hoadonkdltheokdl_tongtienchieckhaudtq CHECK (hdtkdl_tongtienchieckhaudtq >= 0),
     CONSTRAINT ck_hoadonkdltheokdl_tongtienphuphi CHECK (hdtkdl_tongtienphuphi >= 0),
     CONSTRAINT ck_hoadonkdltheokdl_tongtiengiamkdl CHECK (hdtkdl_tongtiengiamkdl >= 0),
     CONSTRAINT ck_hoadonkdltheokdl_tongtiengiamsan CHECK (hdtkdl_tongtiengiamsan >= 0),
@@ -629,18 +663,7 @@ CREATE TABLE hoadonkdltheokdl (
     CONSTRAINT fk_hoadonkdltheokdl_mgg_kdl_ma FOREIGN KEY (mgg_kdl_ma) REFERENCES magiamgiakhudulich (mgg_kdl_ma) ON UPDATE CASCADE ON DELETE SET NULL
 );
 
--- @table: kh_luu_mgg_kdl (Relationship_65)
--- @desc: Kho mã giảm giá KDL mà khách hàng đã lưu/thu thập
--- @owner: KH (theo kh_ma)
--- @access: KH=CRUD(self) | KDL=READ(thống kê mã của mình) | SAN=READ
-CREATE TABLE kh_luu_mgg_kdl (
-    kh_ma VARCHAR(50) NOT NULL,
-    mgg_kdl_ma VARCHAR(50) NOT NULL,
-    thoi_diem TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-    CONSTRAINT pk_kh_luu_mgg_kdl PRIMARY KEY (kh_ma, mgg_kdl_ma),
-    CONSTRAINT fk_kh_luu_mgg_kdl_kh_ma FOREIGN KEY (kh_ma) REFERENCES khachhang (kh_ma) ON UPDATE CASCADE ON DELETE CASCADE,
-    CONSTRAINT fk_kh_luu_mgg_kdl_mgg_kdl_ma FOREIGN KEY (mgg_kdl_ma) REFERENCES magiamgiakhudulich (mgg_kdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
-);
+
 
 -- @table: thongbao_kdl_file (ThongBao_KDL_file)
 -- @desc: File đính kèm của thông báo gửi KDL
@@ -674,6 +697,9 @@ CREATE TABLE thongbao_kdl_hinh_anh (
 -- @owner: SAN (duyệt/từ chối/đình chỉ) & KDL (gửi duyệt)
 -- @access: KDL=READ(self)/INSERT(gửi duyệt) | SAN=CREATE/READ
 -- @triggers: Mỗi khi Admin sàn trả kết quả duyệt/từ chối/đình chỉ -> tự động gửi thongbao_kdl cho KDL sở hữu dịch vụ.
+-- @triggers: Khi KDL gửi duyệt dịch vụ -> tự động tạo chitiet_tt_duyet_dvkdl đầu tiên ở trạng thái 'Chưa gửi duyệt'.
+-- @triggers: Khi KDL cập nhật dịch vụ -> tự động tạo chitiet_tt_duyet_dvkdl mới ở trạng thái 'Chưa gửi duyệt' (nếu trạng thái cũ là 'Đã duyệt' hoặc 'Đang đình chỉ') hoặc 'Chưa gửi duyệt' (nếu trạng thái cũ là 'Chưa gửi duyệt' hoặc 'Từ chối').
+-- @triggers: Mỗi lần chuyển qua trạng thái "Chưa duyệt" đều gửi thông báo cho Admin sàn để xem xét duyệt dịch vụ; bấm vào thông báo là link tới trang duyệt của chi tiết đó ngay
 CREATE TABLE chitiet_tt_duyet_dvkdl (
     ct_tt_duyet_dvkdl_thoidiem TIMESTAMPTZ NOT NULL,
     ct_tt_duyet_dvkdl_noidung TEXT,
@@ -742,6 +768,7 @@ CREATE TABLE hinhanhdvkdl (
 -- @owner: KDL
 -- @access: PUBLIC=READ | KDL=CRUD(self) | SAN=READ
 -- @forbid: Chỉ được ghép dichvu_kdl và khudichvu thuộc cùng một kdl_ma.
+-- Bắt buộc chọn khi tạo dichvu_kdl, không chọn thì tạo không được. Khi KDL xóa dichvu_kdl thì tự động xóa bản ghi kdv_dichvu. Khi KDL xóa khudichvu thì tự động xóa bản ghi kdv_dichvu.
 CREATE TABLE kdv_dichvu (
     dvkdl_ma VARCHAR(50) NOT NULL,
     kdv_ma VARCHAR(50) NOT NULL,
@@ -886,6 +913,7 @@ CREATE TABLE chitietlichtrinh_dtq (
     ctlt_dtq_soluong INTEGER NOT NULL,
     ctlt_dtq_dongia NUMERIC(14,2) NOT NULL, -- [SNAPSHOT][LOCKED_AFTER_ORDER] Giá tại thời điểm đặt từ giathamquan
     ctlt_dtq_thanhtien NUMERIC(14,2) NOT NULL, -- [CALC][LOCKED_AFTER_ORDER] soluong * dongia
+    ctlt_dtq_tongtienchieckhau NUMERIC(14,2) NOT NULL,
     ctlt_dtq_ghichu TEXT,
     ctlt_dtq_thoidiemdukien TIMESTAMPTZ NOT NULL, -- [LOCKED_AFTER_ORDER] Ngày giờ đến dự kiến trong khung giờ kgpvkdl_ma
     dtq_ma VARCHAR(50) NOT NULL,
@@ -915,6 +943,17 @@ CREATE TABLE chitiettrangthai_hdkdl (
     CONSTRAINT pk_chitiettrangthai_hdkdl PRIMARY KEY (hd_kdl_ma, ttd_ma, cttt_hdkdl_thoidiem),
     CONSTRAINT fk_chitiettrangthai_hdkdl_hd_kdl_ma FOREIGN KEY (hd_kdl_ma) REFERENCES hoadonkhudulich (hd_kdl_ma) ON UPDATE CASCADE ON DELETE CASCADE,
     CONSTRAINT fk_chitiettrangthai_hdkdl_ttd_ma FOREIGN KEY (ttd_ma) REFERENCES trangthaidon (ttd_ma) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+--?? lấy toàn bộ khóa của bảng HoaDonKDLTheoKDL để tham chiếu vào bảng ChiTietTrangThai_HDKDL_TheoKDL tương tự như bảng phuphi_hdkdl
+CREATE TABLE ChiTietTrangThai_HDKDL_TheoKDL (
+    CTTT_HDKDL_KDL_ThoDiem TIMESTAMPTZ NOT NULL,
+    CTTT_HDKDL_KDL_GhiChu TEXT,
+    hd_kdl_ma VARCHAR(50) NOT NULL,
+    ttd_ma VARCHAR(50) NOT NULL,
+    hd_kdl_ma VARCHAR(50) NOT NULL,
+    kdl_ma VARCHAR(50) NOT NULL,
+    CONSTRAINT pk_phuphi_hdkdl PRIMARY KEY (pphdkdl_ma),
+    CONSTRAINT fk_phuphi_hdkdl_hoadonkdltheokdl FOREIGN KEY (hd_kdl_ma, kdl_ma) REFERENCES hoadonkdltheokdl (hd_kdl_ma, kdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- @table: danhgiadiemthamquan (DanhGiaDiemThamQuan)
@@ -990,6 +1029,7 @@ CREATE TABLE chitietlichtrinh_dvkdl (
     ctlt_dvkdl_dongia NUMERIC(14,2) NOT NULL, -- [SNAPSHOT][LOCKED_AFTER_ORDER] Giá tại thời điểm đặt từ gia_dvkdl
     ctlt_dvkdl_ghichu TEXT,
     ctlt_dvkdl_thanhtien NUMERIC(14,2) NOT NULL, -- [CALC][LOCKED_AFTER_ORDER] soluong * dongia
+    ctlt_dvkdl_tongtienchieckhau NUMERIC(14,2) NOT NULL,
     ctlt_dvkdl_thoidiemdukien TIMESTAMPTZ NOT NULL, -- [LOCKED_AFTER_ORDER] Ngày giờ đến dự kiến trong khung giờ kgpvkdl_ma
     dtv_ma VARCHAR(50) NOT NULL,
     dvkdl_ma VARCHAR(50) NOT NULL,
