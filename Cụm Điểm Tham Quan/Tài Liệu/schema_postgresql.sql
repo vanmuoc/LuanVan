@@ -24,7 +24,8 @@ BEGIN;
 -- @table: doi_tuong_ve (DOI_TUONG_VE)
 -- @desc: Xác định đối tượng vé của dịch vụ / điểm tham quan (người lớn, trẻ em, sinh viên, người cao tuổi, ...)
 -- @owner: SAN (Admin sàn quản lý)
--- @access: PUBLIC=READ | KDL=READ (chọn khi cấu hình giá/tồn) | SAN=CRUD
+-- @access: PUBLIC=READ | KDL=READ (chọn khi cấu hình giá/tồn) | SAN=CRUD 
+-- @rules: Khi KDL muốn thêm đối tượng vé mới, KDL gửi yêu cầu đến Admin sàn để Admin sàn thêm vào danh sách này.
 CREATE TABLE doi_tuong_ve (
     dtv_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     dtv_ten VARCHAR(100) NOT NULL,
@@ -58,7 +59,7 @@ CREATE TABLE loaidichvukdl (
     ldvkql_ten VARCHAR(100) NOT NULL,
     ldvkql_mota TEXT,
     ldvkql_icon TEXT, -- [URL] Đường dẫn icon loại dịch vụ
-    ldvkql_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0] Điểm TB 0..5 [TODO: chốt công thức]
+    ldvkql_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0] Điểm TB 0..5 [TODO: Bằng trung bình các điểm đánh giá của dịch vụ thuộc loại này]
     CONSTRAINT pk_loaidichvukdl PRIMARY KEY (ldvkql_ma),
     CONSTRAINT ck_loaidichvukdl_ldvkql_danhgia CHECK (ldvkql_danhgia BETWEEN 0 AND 5)
 );
@@ -73,7 +74,7 @@ CREATE TABLE loaidiemthamquan (
     ldtq_ten VARCHAR(100) NOT NULL,
     ldtq_mota TEXT,
     ldtq_icon TEXT, -- [URL] Đường dẫn icon loại điểm tham quan
-    ldtq_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0] Điểm TB 0..5 [TODO: chốt công thức]
+    ldtq_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0] Điểm TB 0..5 [TODO: bằng trung bình các điểm đánh giá của điểm tham quan thuộc loại này]
     CONSTRAINT pk_loaidiemthamquan PRIMARY KEY (ldtq_ma),
     CONSTRAINT ck_loaidiemthamquan_ldtq_danhgia CHECK (ldtq_danhgia BETWEEN 0 AND 5)
 );

@@ -5,54 +5,58 @@ Hệ thống có 3 vai trò đăng nhập (**KH**: Khách hàng, **KDL**: Khu du
 > Quy tắc chung: Mọi thao tác của **KDL** chỉ áp dụng trên dữ liệu thuộc chính `kdl_ma` mình; mọi thao tác của **KH** chỉ áp dụng trên dữ liệu thuộc chính `kh_ma` mình.
 
 ## 1. Dữ liệu tĩnh & danh mục sàn quản lý
-| Bảng | PUBLIC | KH | KDL | SAN | Ghi chú |
-|---|---|---|---|---|---|
-| `tinh`, `xa` | R | R | R | R | Dữ liệu tĩnh nạp sẵn, **không có UI CRUD** |
-| `trangthaiduyet`, `trangthaidon` | R | R | R | R | Dữ liệu tĩnh nạp sẵn |
-| `doi_tuong_ve`, `nganhang`, `phuongthucthanhtoan` | R | R | R | CRUD | Admin sàn quản lý |
-| `loaidichvukdl`, `loaidiemthamquan`, `nganhdichvu` | R | R | R | CRUD | KDL muốn thêm mới phải gửi yêu cầu cho Admin sàn |
-| `phichieckhausan` | — | — | R | C, R | Lưu lịch sử theo thời điểm (`pcks_thoidiem`) |
-| `magiamgiasan` | R* | R* | — | CRUD | `*` Chỉ hiện mã khả dụng |
-| `santhuongmaidientudulich` | — | — | — | R, U(self) | Không sửa `stmdtdl_ma`, `stmdtdl_email` |
-| `thongtinnhantien_stmdtdl` | — | — | — | CRUD | Tài khoản nhận tiền của sàn |
+
+| Bảng                                               | PUBLIC | KH  | KDL | SAN        | Ghi chú                                          |
+| -------------------------------------------------- | ------ | --- | --- | ---------- | ------------------------------------------------ |
+| `tinh`, `xa`                                       | R      | R   | R   | R          | Dữ liệu tĩnh nạp sẵn, **không có UI CRUD**       |
+| `trangthaiduyet`, `trangthaidon`                   | R      | R   | R   | R          | Dữ liệu tĩnh nạp sẵn                             |
+| `doi_tuong_ve`, `nganhang`, `phuongthucthanhtoan`  | R      | R   | R   | CRUD       | Admin sàn quản lý                                |
+| `loaidichvukdl`, `loaidiemthamquan`, `nganhdichvu` | R      | R   | R   | CRUD       | KDL muốn thêm mới phải gửi yêu cầu cho Admin sàn |
+| `phichieckhausan`                                  | —      | —   | R   | C, R       | Lưu lịch sử theo thời điểm (`pcks_thoidiem`)     |
+| `magiamgiasan`                                     | R\*    | R\* | —   | CRUD       | `*` Chỉ hiện mã khả dụng                         |
+| `santhuongmaidientudulich`                         | —      | —   | —   | R, U(self) | Không sửa `stmdtdl_ma`, `stmdtdl_email`          |
+| `thongtinnhantien_stmdtdl`                         | —      | —   | —   | CRUD       | Tài khoản nhận tiền của sàn                      |
 
 ## 2. Dữ liệu của Khu du lịch (Tenant KDL)
-| Bảng | PUBLIC | KH | KDL (self) | SAN | Ghi chú |
-|---|---|---|---|---|---|
-| `khudulich`, `dia_chi` | R | R | R, U | R | Không sửa `kdl_ma`, `kdl_email`; tạo kèm >=1 ảnh |
-| `hinhanhgioithieukdl` | R | R | CRUD | R | Bắt buộc >=1 ảnh khi đăng ký |
-| `videogioithieukdl` | R | R | CRUD | R | Không bắt buộc |
-| `thongtinnhantien_kdl` | — | — | CRUD | R | Thông tin ngân hàng đối soát |
-| `danhmucdv_kdl`, `danhmucdiemthamquan`, `khudichvu` | R | R | CRUD | R | Cô lập theo `kdl_ma` |
-| `khunggiophucvu` | R* | R* | CRUD | R | `*` Tắt bằng `kgpvkdl_trangthai=FALSE`, không xóa cứng |
-| `magiamgiakhudulich` | R* | R* | CRUD | R | Tạo/sửa -> gửi `thongbao_kh` cho người theo dõi |
-| `phuphihuydonkdl` | R | R | C, R | R | Lịch sử chính sách phí hủy |
-| `dichvu_kdl`, `diem_tham_quan` | R* | R* | CRUD | R | `*` Chỉ hiện mục đã duyệt |
-| `khunggio_dvkdl`, `khunggio_dtq`, `kdv_dichvu` | R | R | CRUD | R | Cùng `kdl_ma` |
-| `hinhanhdvkdl`, `videodvkdl`, `hinhanhdtq`, `videodtq` | R | R | CRUD | R | Media giới thiệu |
-| `gia_dvkdl`, `giathamquan` | R | R | C, R | R | Lịch sử giá theo đối tượng vé & khung giờ |
-| `dvkdl_tonngay`, `dtq_tonngay` | R | R | R, U | R | Hệ thống tự trừ/hoàn trong transaction |
-| `chitiet_tt_duyet_dvkdl`, `chitiet_ttd_dtq` | — | — | R, C(gửi duyệt) | C, R | SAN duyệt / từ chối / đình chỉ |
+
+| Bảng                                                   | PUBLIC | KH  | KDL (self)      | SAN  | Ghi chú                                                |
+| ------------------------------------------------------ | ------ | --- | --------------- | ---- | ------------------------------------------------------ |
+| `khudulich`, `dia_chi`                                 | R      | R   | R, U            | R    | Không sửa `kdl_ma`, `kdl_email`; tạo kèm >=1 ảnh       |
+| `hinhanhgioithieukdl`                                  | R      | R   | CRUD            | R    | Bắt buộc >=1 ảnh khi đăng ký                           |
+| `videogioithieukdl`                                    | R      | R   | CRUD            | R    | Không bắt buộc                                         |
+| `thongtinnhantien_kdl`                                 | —      | —   | CRUD            | R    | Thông tin ngân hàng đối soát                           |
+| `danhmucdv_kdl`, `danhmucdiemthamquan`, `khudichvu`    | R      | R   | CRUD            | R    | Cô lập theo `kdl_ma`                                   |
+| `khunggiophucvu`                                       | R\*    | R\* | CRUD            | R    | `*` Tắt bằng `kgpvkdl_trangthai=FALSE`, không xóa cứng |
+| `magiamgiakhudulich`                                   | R\*    | R\* | CRUD            | R    | Tạo/sửa -> gửi `thongbao_kh` cho người theo dõi        |
+| `phuphihuydonkdl`                                      | R      | R   | C, R            | R    | Lịch sử chính sách phí hủy                             |
+| `dichvu_kdl`, `diem_tham_quan`                         | R\*    | R\* | CRUD            | R    | `*` Chỉ hiện mục đã duyệt                              |
+| `khunggio_dvkdl`, `khunggio_dtq`, `kdv_dichvu`         | R      | R   | CRUD            | R    | Cùng `kdl_ma`                                          |
+| `hinhanhdvkdl`, `videodvkdl`, `hinhanhdtq`, `videodtq` | R      | R   | CRUD            | R    | Media giới thiệu                                       |
+| `gia_dvkdl`, `giathamquan`                             | R      | R   | C, R            | R    | Lịch sử giá theo đối tượng vé & khung giờ              |
+| `dvkdl_tonngay`, `dtq_tonngay`                         | R      | R   | R, U            | R    | Hệ thống tự trừ/hoàn trong transaction                 |
+| `chitiet_tt_duyet_dvkdl`, `chitiet_ttd_dtq`            | —      | —   | R, C(gửi duyệt) | C, R | SAN duyệt / từ chối / đình chỉ                         |
 
 ## 3. Tương tác Khách hàng, Lịch trình, Hóa đơn, Sự cố & Đánh giá
-| Bảng | PUBLIC | KH (self) | KDL (liên quan) | SAN | Ghi chú |
-|---|---|---|---|---|---|
-| `khachhang` | — | R, U | — | R | Đăng nhập bằng `kh_sdt` |
-| `kho_mggs_kh`, `kh_luu_mgg_kdl` | — | CRUD | R (thống kê KDL) | R | Kho mã đã lưu |
-| `kh_theodoi_kdl` | — | C, D, R | R | R | Theo dõi KDL nhận thông báo |
-| `thich_dvkdl`, `thich_dtq` | — | C, D, R | R | R | Cập nhật `*_luotthich` |
-| `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq` | — | CRUD* | R (sau đặt) | R | `*` Khóa khi `lt_dadat = TRUE` |
-| `hoadonkhudulich` | — | C(checkout), R | R (gián tiếp) | R, U | Hóa đơn tổng 1-1 `lichtrinh` |
-| `hoadonkdltheokdl` | — | R | R | R, U(đối soát) | Phần của từng KDL |
-| `chitiettrangthai_hdkdl` | — | R | R | C, R | Lịch sử trạng thái đơn |
-| `phuphi_hdkdl` | — | R | R | C, R | Phụ phí / phí hủy theo KDL |
-| `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl` | — | C, R | R | R, U | `[TODO: chốt quyền xử lý KDL vs SAN]` |
-| `hoantien_kdl` | — | R | R | C, U | `[TODO: chốt người chuyển tiền hoàn]` |
-| `danhgiakdl`, `danhgiadiemthamquan`, `danhgiaphucvukdl` | R | C | U(phản hồi) | R | Chỉ sau khi hóa đơn đã thanh toán/hoàn thành |
+
+| Bảng                                                          | PUBLIC | KH (self)      | KDL (liên quan)  | SAN            | Ghi chú                                      |
+| ------------------------------------------------------------- | ------ | -------------- | ---------------- | -------------- | -------------------------------------------- |
+| `khachhang`                                                   | —      | R, U           | —                | R              | Đăng nhập bằng `kh_sdt`                      |
+| `kho_mggs_kh`, `kh_luu_mgg_kdl`                               | —      | CRUD           | R (thống kê KDL) | R              | Kho mã đã lưu                                |
+| `kh_theodoi_kdl`                                              | —      | C, D, R        | R                | R              | Theo dõi KDL nhận thông báo                  |
+| `thich_dvkdl`, `thich_dtq`                                    | —      | C, D, R        | R                | R              | Cập nhật `*_luotthich`                       |
+| `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq` | —      | CRUD\*         | R (sau đặt)      | R              | `*` Khóa khi `lt_dadat = TRUE`               |
+| `hoadonkhudulich`                                             | —      | C(checkout), R | R (gián tiếp)    | R, U           | Hóa đơn tổng 1-1 `lichtrinh`                 |
+| `hoadonkdltheokdl`                                            | —      | R              | R                | R, U(đối soát) | Phần của từng KDL                            |
+| `chitiettrangthai_hdkdl`                                      | —      | R              | R                | C, R           | Lịch sử trạng thái đơn                       |
+| `phuphi_hdkdl`                                                | —      | R              | R                | C, R           | Phụ phí / phí hủy theo KDL                   |
+| `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`                  | —      | C, R           | R                | R, U           | `[TODO: chốt quyền xử lý KDL vs SAN]`        |
+| `hoantien_kdl`                                                | —      | R              | R                | C, U           | `[TODO: chốt người chuyển tiền hoàn]`        |
+| `danhgiakdl`, `danhgiadiemthamquan`, `danhgiaphucvukdl`       | R      | C              | U(phản hồi)      | R              | Chỉ sau khi hóa đơn đã thanh toán/hoàn thành |
 
 ## 4. Cụm thông báo
-| Bảng | KH (self) | KDL (self) | SAN | Ghi chú |
-|---|---|---|---|---|
-| `thongbao_kdl` (+ `_file`, `_hinh_anh`) | — | R, U(`daxem`) | C, R | Tự động khi đặt đơn / trả kết quả duyệt / sàn gửi |
-| `thongbao_kh` (+ `_file`, `_hinh_anh`) | R, U(`daxem`) | C (cho người theo dõi) | C | Tự động về đơn hàng / hoàn tiền / sự cố / KDL / sàn |
-| `thongbao_san` (+ `_file`, `_hinh_anh`) | C (tự động) | C (tự động) | R, U(`daxem`) | Tự động khi gửi duyệt / sự cố / cảnh báo hệ thống |
+
+| Bảng                                    | KH (self)     | KDL (self)             | SAN           | Ghi chú                                             |
+| --------------------------------------- | ------------- | ---------------------- | ------------- | --------------------------------------------------- |
+| `thongbao_kdl` (+ `_file`, `_hinh_anh`) | —             | R, U(`daxem`)          | C, R          | Tự động khi đặt đơn / trả kết quả duyệt / sàn gửi   |
+| `thongbao_kh` (+ `_file`, `_hinh_anh`)  | R, U(`daxem`) | C (cho người theo dõi) | C             | Tự động về đơn hàng / hoàn tiền / sự cố / KDL / sàn |
+| `thongbao_san` (+ `_file`, `_hinh_anh`) | C (tự động)   | C (tự động)            | R, U(`daxem`) | Tự động khi gửi duyệt / sự cố / cảnh báo hệ thống   |
