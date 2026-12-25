@@ -23,7 +23,10 @@
 | `ctlt` | Chi tiết lịch trình | `ctlt_dvkdl_soluong`, `ctlt_dtq_tongtienchieckhau` |
 | `ve_dv_kdl` / `ve_dtq_kdl` | Vé dịch vụ / Vé điểm tham quan lẻ (sinh khi `DA_THANH_TOAN`, ngoại lệ hiện mã vé + QR để check-in) | `ve_dv_kdl_ma`, `ve_dtq_kdl_thoidiemcheckin` |
 | `hd_kdl` | Hóa đơn khu du lịch (hóa đơn tổng) | `hd_kdl_ma`, `hoadonkhudulich` |
-| `hdtkdl` | Hóa đơn KDL theo KDL (tách doanh thu từng KDL) | `hdtkdl_tongtiendiemthamquan`, `hdtkdl_tongtienthanhtoan` |
+| `hdtkdl` | Hóa đơn KDL theo KDL (tách doanh thu & mã đối soát từng KDL) | `hdtkdl_madoisoat`, `hdtkdl_tongtienthanhtoan` |
+| `pttps` | Phiếu tất toán phí chiết khấu sàn (KDL quét QR trả Sàn qua SePay) | `pttps_ma`, `phieutattoanphisan` |
+| `pttg` | Phiếu thanh toán trợ giá giảm giá Sàn (Sàn quét QR trả bù cho KDL qua SePay) | `pttg_ma`, `phieutrogiagiamgiasan` |
+| `gdsp` | Giao dịch ngân hàng nhận từ SePay Webhook (đối soát tự động) | `gdsp_sepay_id`, `giaodich_sepay` |
 | `ttd` / `ttduyet` | Trạng thái đơn / Trạng thái duyệt | `ttd_ma`, `ttduyet_ma` |
 | `cttt` / `ct_tt_duyet` / `ctd` | Chi tiết lịch sử trạng thái | `cttt_hdkdl_thoidiem`, `cttt_hdkdl_kdl_thoidiem` |
 | `dg` / `dgpgkdl` | Đánh giá / Đánh giá phục vụ KDL | `dgdtq_sao`, `dgdvkdl_sao`, `dgpgkdl_sao` |

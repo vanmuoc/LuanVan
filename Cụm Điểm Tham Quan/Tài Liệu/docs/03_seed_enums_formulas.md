@@ -1,50 +1,64 @@
-# 03 — Dữ liệu tĩnh, Enum & Công thức tính
+# 03 — Dữ liệu tĩnh, Enum, Công thức Tiền & Quy ước Nghiệp vụ đã chốt
 
 ## 1. Dữ liệu tĩnh đã nêu trong schema
-- **`trangthaiduyet`** *(mã `ttduyet_ma` cố định)*:
-  - `CHUA_GUI_DUYET` — "Chưa gửi duyệt" (KDL tạo nhưng chưa gửi)
+- **`trangthaiduyet`** *(5 mã `ttduyet_ma` cố định)*:
+  - `CHUA_GUI_DUYET` — "Chưa gửi duyệt" (KDL tạo mới hoặc sửa thông tin/ảnh DV-DTQ; lưu ý thêm Giá hoặc chỉnh Tồn vé ngày **không** đẩy về trạng thái này)
   - `CHUA_DUYET` — "Chưa Duyệt" (đã gửi, chờ Admin sàn)
   - `DA_DUYET` — "Đã Duyệt" (được hiển thị/bán cho KH)
   - `DA_TU_CHOI` — "Đã Từ Chối" (Admin từ chối duyệt)
   - `DINH_CHI` — "Đình Chỉ" (đã duyệt nhưng vi phạm/khiếu nại/đánh giá thấp nhiều lần)
-- **`trangthaidon`** *(4 mã `ttd_ma` cố định — dùng chung cho cả đơn tổng `chitiettrangthai_hdkdl` và đơn KDL `chitiettrangthai_hdkdl_theokdl`)*:
-  - `CHO_THANH_TOAN` — "Chờ thanh toán": Khởi tạo khi KH bấm Đặt đơn (đã khóa & trừ tồn vé + voucher, hiện QR VietQR của Sàn, **chưa sinh vé** trong `ve_dv_kdl` / `ve_dtq_kdl`). Cho phép hủy miễn phí (`0đ`) hoặc tự hủy sau `24 giờ` quá hạn thanh toán.
-  - `DA_THANH_TOAN` — "Đã thanh toán": Kích hoạt khi Admin sàn xác nhận nhận tiền VietQR → đồng bộ xuống mọi KDL con và **tự động sinh `ctlt_*_soluong` vé** vào `ve_dv_kdl` / `ve_dtq_kdl`. Giữ nguyên `DA_THANH_TOAN` trong suốt lúc đang check-in từng vé. Mở quyền **Check-in vé** cho KDL (đúng ngày `DATE(thoidiemdukien)`), mở quyền **Báo sự cố** cho KH, và chỉ cho phép **Hủy toàn đơn** khi `0` vé nào được check-in, còn hạn `pphd_kdl_thoigiandoi` & trước `MIN(thoidiemdukien)`.
-  - `HOAN_THANH` — "Đã hoàn thành": Cấp `hoadonkdltheokdl` tự kích hoạt ngay khi **100% vé thuộc KDL đó đã check-in** (hoặc tự động / KDL chốt quá giờ sau khi qua ca phục vụ cuối cùng của KDL đó trong đơn, vé bỏ dở giữ `NULL`). Cấp `hoadonkhudulich` tự kích hoạt khi **100% KDL con đều `HOAN_THANH`**. Mở quyền **Đánh giá** riêng cho từng KDL đã `HOAN_THANH` (chỉ trên DV/DTQ có `>= 1` vé đã check-in), vẫn cho phép **Báo sự cố**, và khi đơn tổng `HOAN_THANH` thì mở khóa cho KH **Đặt đơn mới**.
-  - `DA_HUY` — "Đã hủy": Kích hoạt trên toàn đơn tổng và đồng bộ mọi KDL con khi hủy lúc `CHO_THANH_TOAN` hoặc đủ 3 điều kiện hủy lúc `DA_THANH_TOAN` (hoàn tồn vé, vô hiệu hóa vé đã sinh nếu có, mở khóa cho KH **Đặt đơn mới**).
+- **`trangthaidon`** *(4 mã `ttd_ma` cố định — dùng chung cho đơn tổng `chitiettrangthai_hdkdl` và đơn KDL `chitiettrangthai_hdkdl_theokdl`)*:
+  - `CHO_THANH_TOAN` — "Chờ thanh toán": Khởi tạo khi KH bấm Đặt đơn (đã khóa & trừ tồn vé + voucher, hiện mã VietQR chuyển thẳng vào `thongtinnhantien_kdl` mặc định của từng KDL kèm `hdtkdl_madoisoat`, **chưa sinh vé**). Cho phép hủy miễn phí (`0đ`) hoặc tự động hủy sau `24 giờ` quá hạn thanh toán.
+  - `DA_THANH_TOAN` — "Đã thanh toán": Kích hoạt **tự động qua SePay Webhook** ngay khi KDL nhận được tiền chuyển khoản khớp `hdtkdl_madoisoat` → **tự động sinh `ctlt_*_soluong` vé** vào `ve_dv_kdl` / `ve_dtq_kdl` cho phần đơn KDL đó (khi mọi KDL con đều `DA_THANH_TOAN` thì đơn tổng tự lên `DA_THANH_TOAN`). Giữ nguyên `DA_THANH_TOAN` trong lúc đang check-in từng vé. Mở quyền **Check-in vé** cho KDL (đúng ngày `DATE(thoidiemdukien)`), mở quyền **Báo sự cố** cho KH, và chỉ cho phép **Hủy toàn đơn** khi `0` vé nào check-in, còn hạn `pphd_kdl_thoigiandoi` & trước `MIN(thoidiemdukien)`.
+  - `HOAN_THANH` — "Đã hoàn thành": Cấp `hoadonkdltheokdl` tự kích hoạt khi **100% vé thuộc KDL đó đã check-in** (hoặc sau khi qua giờ kết thúc ca phục vụ cuối cùng của KDL đó trong đơn, vé bỏ dở giữ `NULL`). Cấp `hoadonkhudulich` tự kích hoạt khi **100% KDL con đều `HOAN_THANH`**. Mở quyền **Đánh giá** riêng cho từng KDL đã `HOAN_THANH` (chỉ trên DV/DTQ có `>= 1` vé đã check-in), mở quyền lập **Phiếu tất toán phí sàn (`phieutattoanphisan`)** & **Phiếu trả trợ giá giảm giá Sàn (`phieutrogiagiamgiasan`)**, và khi đơn tổng `HOAN_THANH` thì mở khóa cho KH **Đặt đơn mới**.
+  - `DA_HUY` — "Đã hủy": Kích hoạt khi hủy lúc `CHO_THANH_TOAN` hoặc đủ 3 điều kiện hủy lúc `DA_THANH_TOAN` (hoàn tồn vé, vô hiệu hóa vé đã sinh nếu có, mở khóa cho KH **Đặt đơn mới**).
 - **`doi_tuong_ve`**: Người lớn, Trẻ em, Sinh viên, Người cao tuổi, ... *(Admin sàn quản lý)*
 - **`tinh` / `xa`**: Nạp sẵn dữ liệu hành chính Việt Nam, không có UI CRUD.
 - **`santhuongmaidientudulich`**: Nạp sẵn 1 (hoặc nhóm) tài khoản Admin sàn.
 
 ## 2. Điều kiện khả dụng mã giảm giá (Runtime)
-Áp dụng cho cả `magiamgiasan` và `magiamgiakhudulich`:
+Áp dụng cho cả `magiamgiasan` và `magiamgiakhudulich` (kiểm tra trên tổng thành tiền gốc các chi tiết):
 ```sql
 trangthai = TRUE
 AND NOW() BETWEEN thoidiembatdau AND thoidiemketthuc
 AND soluongconlai > 0
-AND tong_tien_du_dieu_kien >= COALESCE(giatridontoithieu, 0) -- (với mã sàn)
+AND tong_thanh_tien_goc_toan_don >= COALESCE(mgg_san_giatridontoithieu, 0) -- (với mã sàn)
 ```
 
-## 3. Công thức tiền cơ bản trên hóa đơn
+## 3. Công thức tiền chuẩn trên hóa đơn & Quyết toán 2 chiều SePay
+Gọi $G_i = \text{hdtkdl\_tongtiendichvu}_i + \text{hdtkdl\_tongtiendiemthamquan}_i$ là **tổng thành tiền gốc các chi tiết thuộc KDL $i$**, và $G_{\text{tổng}} = \sum_i G_i$ là **tổng thành tiền gốc toàn đơn** (tính bằng đơn vị xu nguyên `BigInt`, không dùng `float`):
 - `ctlt_*_thanhtien = ctlt_*_soluong * ctlt_*_dongia`
-- `ctlt_*_tongtienchieckhau`: tính theo `ctlt_*_thanhtien * phichieckhausan.pcks_phantram / 100` (lấy `pcks_thoidiem` gần nhất `<= thời điểm tính/đặt` của ngành dịch vụ lá cuối `ndv_ma`)
-- `hdtkdl_tongtiendichvu = SUM(ctlt_dvkdl_thanhtien)` *(lọc theo từng `kdl_ma`)*
-- `hdtkdl_tongtiendiemthamquan = SUM(ctlt_dtq_thanhtien)` *(lọc theo từng `kdl_ma`)*
-- `hdtkdl_tongtienchieckhaudv = SUM(ctlt_dvkdl_tongtienchieckhau)` *(lọc theo từng `kdl_ma`)*
-- `hdtkdl_tongtienchieckhaudtq = SUM(ctlt_dtq_tongtienchieckhau)` *(lọc theo từng `kdl_ma`)*
-- `hd_kdl_tongtiendichvu = SUM(hdtkdl_tongtiendichvu)`
-- `hd_kdl_tongtiendiemthamquan = SUM(hdtkdl_tongtiendiemthamquan)`
-- `hd_kdl_tongtienchieckhaudv = SUM(hdtkdl_tongtienchieckhaudv)`
-- `hd_kdl_tongtienchieckhaudtq = SUM(hdtkdl_tongtienchieckhaudtq)`
-- `hd_kdl_tongtienphuphi = SUM(hdtkdl_tongtienphuphi)`
-- `hd_kdl_tongtiengiamkdl = SUM(hdtkdl_tongtiengiamkdl)`
-- Phí hủy đơn: chọn **duy nhất 1** bản ghi `phuphihuydonkdl` có `pphd_kdl_thoigian` gần nhất trước lúc hủy.
+- `ctlt_*_tongtienchieckhau = ctlt_*_thanhtien * phichieckhausan.pcks_phantram / 100` *(lấy `pcks_thoidiem` gần nhất `<= thời điểm đặt` của ngành lá `ndv_ma`)*
+- `hdtkdl_tongtiendichvu = SUM(ctlt_dvkdl_thanhtien)` *(theo `kdl_ma`)* · `hdtkdl_tongtiendiemthamquan = SUM(ctlt_dtq_thanhtien)` *(theo `kdl_ma`)*
+- `hdtkdl_tongtienchieckhaudv = SUM(ctlt_dvkdl_tongtienchieckhau)` · `hdtkdl_tongtienchieckhaudtq = SUM(ctlt_dtq_tongtienchieckhau)`
+- **Tất cả mã giảm giá đều tính `%` trên tổng thành tiền gốc các chi tiết:**
+  - **Giảm giá KDL (`mgg_kdl_ma`):** `hdtkdl_tongtiengiamkdl = MIN(G_i, G_i * mgg_kdl_phantram / 100, COALESCE(mgg_kdl_sotiengiamtoidamoilan, G_i))`
+  - **Giảm giá Sàn (`mgg_san_ma`) & phân bổ về từng KDL:** Tổng giảm sàn chuẩn = `G_tong * mgg_san_phantramgiam / 100`; phân bổ về từng KDL $i$: `hdtkdl_tongtiengiamsan = MIN(G_i - hdtkdl_tongtiengiamkdl, G_i * mgg_san_phantramgiam / 100)` *(phần lẻ xu làm tròn dồn vào dòng KDL cuối; `hd_kdl_tongtiengiamsan = SUM(hdtkdl_tongtiengiamsan)`)*.
+- **Số tiền Khách quét VietQR chuyển thẳng cho KDL $i$:**
+  - `hdtkdl_tongtienthanhtoan = MAX(0, G_i - hdtkdl_tongtiengiamkdl - hdtkdl_tongtiengiamsan)`
+- **Doanh thu ròng thuộc về KDL $i$ (Sàn tự chịu chi phí Voucher Sàn):**
+  - `hdtkdl_tienkdlthucnhan = MAX(0, G_i - hdtkdl_tongtiengiamkdl - (hdtkdl_tongtienchieckhaudv + hdtkdl_tongtienchieckhaudtq))`
+  - Khi thống kê doanh thu thực nhận sau hoàn tiền sự cố: lấy `MAX(0, hdtkdl_tienkdlthucnhan - SUM(ht_kdl_sotienhoan đã hoàn của phần đơn KDL đó))` *(giữ nguyên giá trị `hdtkdl_tienkdlthucnhan` gốc trên dòng hóa đơn để bảo toàn lịch sử đối chiếu)*.
+- **Quyết toán 2 chiều qua SePay sau khi phần đơn KDL đạt `HOAN_THANH`:**
+  - **Sàn chuyển trả tiền đã giảm (Voucher Sàn) cho KDL (`phieutrogiagiamgiasan`):** `pttg_tongtien = SUM(hdtkdl_tongtiengiamsan)` của các đơn gom trong phiếu.
+  - **KDL tất toán phí chiết khấu Sàn cho Sàn (`phieutattoanphisan`):** `pttps_tongtien = SUM(hdtkdl_tongtienchieckhaudv + hdtkdl_tongtienchieckhaudtq)` của các đơn `HOAN_THANH` gom trong phiếu.
+- **Phí hủy đơn khi hủy đơn đã thanh toán (`DA_HUY`):**
+  - Chọn **1** bản ghi `phuphihuydonkdl` có `pphd_kdl_thoigian` gần nhất trước lúc hủy: `pphdkdl_sotien = MIN(hdtkdl_tongtienthanhtoan, G_i * pphd_kdl_phantram / 100)`.
+  - Giữ nguyên `hdtkdl_tongtienthanhtoan` ban đầu để lưu vết giao dịch SePay, cập nhật `hdtkdl_tongtienphuphi = pphdkdl_sotien` (tiền KDL hoàn lại khách = `hdtkdl_tongtienthanhtoan - hdtkdl_tongtienphuphi`), và cập nhật `hdtkdl_tienkdlthucnhan` của đơn hủy = phí hủy sau trừ `%` chiết khấu Sàn (phần phí sàn trên phí hủy được đưa vào `phieutattoanphisan`; đơn hủy không thanh toán trợ giá Voucher Sàn).
+- Các cột tổng cấp `hoadonkhudulich` luôn bằng `SUM(...)` tương ứng của các dòng `hoadonkdltheokdl` con.
 
-## 4. `[TODO]` — Các điểm cần chủ dự án chốt trước khi code
-1. **Công thức đánh giá trung bình**: `khudulich.kdl_danhgia`, `loaidichvukdl.ldvkql_danhgia`, `loaidiemthamquan.ldtq_danhgia` *(lấy trung bình cộng đơn giản hay có trọng số số lượt đánh giá?)*.
-2. **Phân bổ giảm giá sàn (`hdtkdl_tongtiengiamsan`)**: phân bổ theo tỷ lệ doanh thu từng KDL trong đơn hay giữ toàn bộ ở cấp hóa đơn tổng?
-3. **Đơn vị `magiamgiakhudulich.mgg_kdl_tongthoigian`**: giờ hay ngày (hay số giây)?
-4. **Ca phục vụ qua đêm trong `khunggiophucvu`**: cho phép (`22:00 → 02:00`) hay cấm (`CHECK ketthuc > batdau`)?
-5. **Quy ước `khachhang.kh_gioitinh` (`BOOLEAN`)**: `TRUE` = Nam, `FALSE` = Nữ (hay ngược lại)?
-6. **Quy trình xử lý sự cố & hoàn tiền**: KDL hay Admin sàn là người duyệt yêu cầu sự cố và thực hiện chuyển tiền hoàn?
-7. **Định dạng `*_gps`**: `"lat,lng"` (vd: `"11.9404,108.4583"`) hay JSON/PostGIS?
+## 4. Công thức Đánh giá & Toàn bộ Quy ước Dữ liệu đã chốt
+1. **Công thức đánh giá trung bình (`NUMERIC(3,2)`, mặc định `0.00` khi chưa có đánh giá):**
+   - `khudulich.kdl_danhgia = ROUND(AVG(sao), 2)` tính trung bình cộng đơn giản gộp toàn bộ đánh giá thuộc KDL đó từ **cả 3 bảng** (`danhgiaphucvukdl` + `danhgiakdl` + `danhgiadiemthamquan`).
+   - `loaidichvukdl.ldvkql_danhgia = ROUND(AVG(dgdvkdl_sao), 2)` của mọi dịch vụ thuộc loại đó.
+   - `loaidiemthamquan.ldtq_danhgia = ROUND(AVG(dgdtq_sao), 2)` của mọi điểm tham quan thuộc loại đó.
+2. **Đơn vị `magiamgiakhudulich.mgg_kdl_tongthoigian`:** Lưu tổng số **GIỜ** hiệu lực (số nguyên tự động tính từ `thoigianketthuc - thoigianbatdau`).
+3. **Khung giờ phục vụ (`khunggiophucvu`) & Mở bán tồn vé (`*_tonngay`):**
+   - **Cấm ca qua đêm:** Bắt buộc `kgpvkdl_ketthuc > kgpvkdl_batdau` trong cùng một ngày.
+   - **Điều kiện mở bán ngày:** Chỉ những ngày KDL đã tạo dòng `dvkdl_tonngay` / `dtq_tonngay` và `soluongton > 0` mới mở cho khách chọn; kiểm tra tồn sơ bộ ngay lúc thêm vào lịch trình nháp và khóa dòng `FOR UPDATE` trừ thật lúc Đặt đơn.
+4. **Giới tính, Bản đồ GPS, Validate Tài khoản & Sắp xếp:**
+   - `khachhang.kh_gioitinh`: `TRUE` = Nam, `FALSE` = Nữ, `NULL` = Chưa chọn.
+   - `*_gps`: Chuỗi `"lat,lng"` (vd: `"10.0452,105.7469"`), tích hợp bản đồ tương tác **Leaflet / OpenStreetMap** để chấm chọn tọa độ & xem vị trí.
+   - SĐT Việt Nam `10 chữ số` bắt đầu bằng `0` (`/^0\d{9}$/`); mật khẩu `>= 8 ký tự` gồm cả chữ và số; đăng nhập sai `5 lần` liên tiếp bị khóa tạm `15 phút` trên bộ nhớ server (`429 RATE_LIMITED`).
+   - Tài khoản KDL đăng ký xong dùng được ngay (kiểm soát hiển thị qua duyệt từng DV/DTQ).
+   - Sắp xếp trang Khám phá: Phổ biến (`*_luotmua DESC`), Điểm đánh giá cao, Giá tăng dần, Giá giảm dần, Yêu thích nhiều (`*_luotthich DESC`).

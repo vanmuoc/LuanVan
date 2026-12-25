@@ -35,8 +35,8 @@
 - **Vị trí giao diện:** Trang xác thực (`/dang-ky`)
 - **Bảng đọc (`READ`):** `khachhang` _(kiểm tra trùng SĐT / email)_
 - **Bảng ghi (`WRITE`):** `khachhang` (`INSERT`)
-- **Giao diện / Đầu vào:** Nhập `kh_ten`, `kh_sdt`, mật khẩu _(tùy chọn: `kh_gioitinh`, `kh_ngaysinh`, `kh_email`)_.
-- **Điều kiện chặn (Validate):** Trùng `kh_sdt` (hoặc `kh_email` nếu nhập); sai định dạng SĐT / độ dài mật khẩu `[TODO: chốt quy tắc SĐT & mật khẩu]`.
+- **Giao diện / Đầu vào:** Nhập `kh_ten`, `kh_sdt`, mật khẩu _(tùy chọn: `kh_gioitinh` với `TRUE`=Nam / `FALSE`=Nữ / `NULL`=Chưa chọn, `kh_ngaysinh`, `kh_email`)_.
+- **Điều kiện chặn (Validate):** Trùng `kh_sdt` (hoặc `kh_email` nếu nhập); `kh_sdt` bắt buộc `10 chữ số` bắt đầu bằng `0` (`/^0\d{9}$/`); mật khẩu tối thiểu `8 ký tự` gồm cả chữ và số.
 - **Xử lý chính:** Tự sinh `kh_ma`, băm mật khẩu (`bcryptjs`) lưu vào `kh_matkhau`, tạo bản ghi `khachhang`.
 - **Hệ quả kéo theo:** Không có.
 
@@ -47,7 +47,7 @@
 - **Bảng đọc (`READ`):** `khachhang`
 - **Bảng ghi (`WRITE`):** Không ghi
 - **Giao diện / Đầu vào:** Nhập `kh_sdt` và mật khẩu.
-- **Điều kiện chặn (Validate):** Sai SĐT hoặc mật khẩu (trả chung 1 thông báo lỗi); `[TODO: khóa tạm khi đăng nhập sai nhiều lần]`.
+- **Điều kiện chặn (Validate):** Sai SĐT hoặc mật khẩu (trả chung 1 thông báo lỗi); đăng nhập sai `5 lần` liên tiếp bị khóa tạm `15 phút` trên bộ nhớ server (`429 RATE_LIMITED`).
 - **Xử lý chính:** Đối chiếu `bcrypt.compare` với `kh_matkhau`, ký JWT với `role: 'KH'` và `kh_ma` (ẩn `kh_ma` trên UI, không trả `kh_matkhau`).
 - **Hệ quả kéo theo:** Không có.
 
@@ -72,7 +72,7 @@
 - **Vị trí giao diện:** `Header > Khám phá (/, /khu-du-lich, /dich-vu, /diem-tham-quan)`
 - **Bảng đọc (`READ`):** `khudulich`, `dia_chi`, `xa`, `tinh`, `dichvu_kdl`, `diem_tham_quan`, `loaidichvukdl`, `loaidiemthamquan`, `nganhdichvu`, `danhmucdv_kdl`, `danhmucdiemthamquan`, `chitiet_tt_duyet_dvkdl`, `chitiet_ttd_dtq`, `gia_dvkdl`, `giathamquan`, `hinhanhgioithieukdl`, `hinhanhdvkdl`, `hinhanhdtq`
 - **Bảng ghi (`WRITE`):** Không ghi
-- **Giao diện / Đầu vào:** Từ khóa tìm kiếm, lọc theo tỉnh/xã, loại DV/DTQ, ngành dịch vụ, khoảng giá, tìm theo ngày đi, ngày về, thấy mã giảm giá, phân trang (`page`, `pageSize`) `[TODO: chốt tiêu chí sắp xếp]`.
+- **Giao diện / Đầu vào:** Từ khóa tìm kiếm, lọc theo tỉnh/xã, loại DV/DTQ, ngành dịch vụ, khoảng giá, tìm theo ngày đi, ngày về, thấy mã giảm giá, sắp xếp theo **Lượt mua phổ biến (`*_luotmua DESC`) · Điểm đánh giá cao · Giá tăng dần · Giá giảm dần · Lượt thích nhiều (`*_luotthich DESC`)**, xem vị trí KDL trên bản đồ **Leaflet / OpenStreetMap** (`*_gps`), phân trang (`page`, `pageSize`).
 - **Điều kiện chặn (Validate):** Chỉ lấy DV/DTQ có trạng thái duyệt mới nhất là **`DA_DUYET`**.
 - **Xử lý chính:** Truy vấn phân trang phía server kèm ảnh đại diện, giá hiệu lực thấp nhất và điểm đánh giá.
 - **Hệ quả kéo theo:** Không có.
@@ -158,28 +158,28 @@
   - Lịch trình thuộc `req.auth.kh_ma` và `lt_dadat = FALSE`
   - DV/DTQ đang `DA_DUYET`, khung giờ đang bật (`kgpvkdl_trangthai = TRUE`) và cặp `(dvkdl_ma/dtq_ma, kgpvkdl_ma)` tồn tại trong `khunggio_dvkdl` / `khunggio_dtq`
   - `TIME(thoidiemdukien)` nằm trong khoảng `[kgpvkdl_batdau, kgpvkdl_ketthuc]`
-  - `[TODO: có kiểm tra tồn vé sơ bộ ngay lúc thêm vào lịch trình không]`
+  - Ngày `DATE(thoidiemdukien)` đã được KDL khởi tạo dòng mở bán trong `dvkdl_tonngay` / `dtq_tonngay` và kiểm tra sơ bộ `soluongton >= soluong` ngay lúc thêm/sửa trong lịch trình (chưa khóa trừ tồn; khóa dòng `FOR UPDATE` trừ thật lúc bấm Đặt đơn).
 - **Xử lý chính:** Lấy đơn giá hiệu lực mới nhất từ `gia_dvkdl` / `giathamquan` và tỷ lệ chiết khấu hiệu lực từ `phichieckhausan` của ngành lá `ndv_ma`, tính tạm `thanhtien = soluong * dongia` và `ctlt_*_tongtienchieckhau`, ghi vào bảng chi tiết.
 - **Hệ quả kéo theo:** Tự động tính lại `lichtrinh.lt_ngaybatdau = MIN(DATE(thoidiemdukien))`, `lichtrinh.lt_ngayketthuc = MAX(DATE(thoidiemdukien))` (về `NULL` nếu lịch trình không còn dòng vé nào) và `lt_thoidiemcapnhat = NOW()`.
 
-### [KH-11] Đặt đơn từ Lịch trình
+### [KH-11] Đặt đơn từ Lịch trình & Quét VietQR chuyển thẳng cho KDL (SePay tự đối soát)
 
 - **Actor:** KH (đã đăng nhập)
 - **Vị trí giao diện:** `Lịch trình của tôi (/lich-trinh/:id)` → Nút **Đặt đơn** → Trang thanh toán (`/dat-don/:ltMa`)
-- **Bảng đọc (`READ`):** `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `hoadonkhudulich`, `chitiettrangthai_hdkdl`, `dichvu_kdl`, `diem_tham_quan`, `danhmucdv_kdl`, `danhmucdiemthamquan`, `nganhdichvu`, `phichieckhausan`, `gia_dvkdl`, `giathamquan`, `phuongthucthanhtoan`, `thongtinnhantien_stmdtdl`, `nganhang`, `trangthaidon`
-- **Bảng ghi (`WRITE`):** `dvkdl_tonngay` (`UPDATE` khóa dòng), `dtq_tonngay` (`UPDATE` khóa dòng), `magiamgiasan` (`UPDATE` khóa dòng), `magiamgiakhudulich` (`UPDATE` khóa dòng), `chitietlichtrinh_dvkdl` (`UPDATE` chốt giá & chiết khấu), `chitietlichtrinh_dtq` (`UPDATE` chốt giá & chiết khấu), `hoadonkhudulich` (`INSERT`), `hoadonkdltheokdl` (`INSERT`), `chitiettrangthai_hdkdl` (`INSERT`), `chitiettrangthai_hdkdl_theokdl` (`INSERT`), `lichtrinh` (`UPDATE lt_dadat = TRUE`), `dichvu_kdl` / `diem_tham_quan` (`UPDATE *_luotmua`), `thongbao_kh` (`INSERT`), `thongbao_kdl` (`INSERT`)
+- **Bảng đọc (`READ`):** `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `hoadonkhudulich`, `chitiettrangthai_hdkdl`, `dichvu_kdl`, `diem_tham_quan`, `danhmucdv_kdl`, `danhmucdiemthamquan`, `nganhdichvu`, `phichieckhausan`, `gia_dvkdl`, `giathamquan`, `phuongthucthanhtoan`, `thongtinnhantien_kdl`, `nganhang`, `trangthaidon`
+- **Bảng ghi (`WRITE`):** `dvkdl_tonngay` (`UPDATE` khóa dòng), `dtq_tonngay` (`UPDATE` khóa dòng), `magiamgiasan` (`UPDATE` khóa dòng), `magiamgiakhudulich` (`UPDATE` khóa dòng), `chitietlichtrinh_dvkdl` (`UPDATE` chốt giá & chiết khấu), `chitietlichtrinh_dtq` (`UPDATE` chốt giá & chiết khấu), `hoadonkhudulich` (`INSERT`), `hoadonkdltheokdl` (`INSERT` kèm `hdtkdl_madoisoat`), `chitiettrangthai_hdkdl` (`INSERT`), `chitiettrangthai_hdkdl_theokdl` (`INSERT`), `lichtrinh` (`UPDATE lt_dadat = TRUE`), `dichvu_kdl` / `diem_tham_quan` (`UPDATE *_luotmua`), `thongbao_kh` (`INSERT`), `thongbao_kdl` (`INSERT`)
 - **Giao diện / Đầu vào:** Chọn lịch trình cần đặt, phương thức thanh toán, mã giảm giá sàn _(tùy chọn)_, mã giảm giá riêng cho từng KDL có trong lịch trình _(tùy chọn)_, ghi chú hóa đơn.
 - **Điều kiện chặn (Validate):**
   - Khách hàng **đang có 1 đơn hàng khác ở trạng thái `CHO_THANH_TOAN` hoặc `DA_THANH_TOAN`** (`409 CONFLICT` — chỉ mở khóa đặt đơn mới khi đơn trước đó đã đạt `HOAN_THANH` hoặc `DA_HUY`)
-  - Lịch trình rỗng (0 dòng chi tiết), `lt_dadat = TRUE`, tồn vé `(DATE(thoidiemdukien), kgpvkdl_ma, dtv_ma)` không đủ, mã giảm giá hết hạn/hết lượt/chưa đủ giá trị đơn tối thiểu/sai `kdl_ma`.
+  - Lịch trình rỗng (0 dòng chi tiết), `lt_dadat = TRUE`, tồn vé `(DATE(thoidiemdukien), kgpvkdl_ma, dtv_ma)` không đủ, KDL chưa cấu hình tài khoản ngân hàng mặc định `thongtinnhantien_kdl`, mã giảm giá hết hạn/hết lượt/chưa đủ tổng thành tiền gốc tối thiểu/sai `kdl_ma`.
 - **Xử lý chính:** Chạy trong **1 DB Transaction**, sắp xếp khóa tăng dần trước khi `SELECT ... FOR UPDATE`:
   1. Khóa & trừ tồn vé ở `dtq_tonngay` và `dvkdl_tonngay`.
   2. Chốt snapshot `dongia`, `thanhtien` và `ctlt_*_tongtienchieckhau` (theo `phichieckhausan` mới nhất của ngành lá) trên 2 bảng chi tiết.
-  3. Gom nhóm các dòng chi tiết theo `kdl_ma`, tính tách riêng doanh thu Dịch vụ (`hdtkdl_tongtiendichvu`), doanh thu Điểm tham quan (`hdtkdl_tongtiendiemthamquan`), chiết khấu DV (`hdtkdl_tongtienchieckhaudv`) và chiết khấu DTQ (`hdtkdl_tongtienchieckhaudtq`).
+  3. Gom nhóm các dòng chi tiết theo `kdl_ma`, tính tổng gốc $G_i$, cả Giảm giá KDL (`hdtkdl_tongtiengiamkdl`) và Giảm giá Sàn phân bổ (`hdtkdl_tongtiengiamsan`) đều tính `%` trên thành tiền gốc $G_i$; `hdtkdl_tongtienthanhtoan = MAX(0, G_i - giam_kdl - giam_san)` và `hdtkdl_tienkdlthucnhan = MAX(0, G_i - giam_kdl - chieckhau_san)`.
   4. Khóa & trừ `magiamgiakhudulich` (theo từng KDL) và `magiamgiasan` (trên đơn tổng).
-  5. Tạo `hoadonkhudulich` (`lt_ma UNIQUE`, tổng hợp đủ các cột tiền & chiết khấu `dv`/`dtq`) + các dòng `hoadonkdltheokdl` + dòng trạng thái khởi tạo **`CHO_THANH_TOAN`** ở cả **`chitiettrangthai_hdkdl`** (đơn tổng) và **`chitiettrangthai_hdkdl_theokdl`** (từng KDL con) — **chưa sinh bản ghi vé** cho tới khi Admin sàn xác nhận `DA_THANH_TOAN`.
+  5. Tạo `hoadonkhudulich` (`lt_ma UNIQUE`) + các dòng `hoadonkdltheokdl` (mỗi KDL có `hdtkdl_madoisoat` duy nhất) + dòng trạng thái khởi tạo **`CHO_THANH_TOAN`** ở cả **`chitiettrangthai_hdkdl`** và **`chitiettrangthai_hdkdl_theokdl`** (**chưa sinh bản ghi vé** cho tới khi SePay Webhook xác nhận nhận tiền).
   6. Đặt `lichtrinh.lt_dadat = TRUE` (ẩn khỏi giỏ lịch trình mở và khóa chỉ đọc vĩnh viễn 100% lịch trình + 2 bảng chi tiết).
-- **Hệ quả kéo theo:** Tăng `dvkdl_luotmua` / `dtq_luotmua`; sinh mã **QR thanh toán VietQR** từ `(nganhang.nhg_bin, thongtinnhantien_stmdtdl, hd_kdl_tongtienthanhtoan)` để khách quét thanh toán cho Sàn; tự động gửi `thongbao_kh` cho khách và `thongbao_kdl` cho từng KDL có mặt trong đơn.
+- **Hệ quả kéo theo:** Tăng `dvkdl_luotmua` / `dtq_luotmua`; sinh mã **QR thanh toán VietQR chuyển thẳng vào tài khoản ngân hàng mặc định của từng KDL** `(nganhang.nhg_bin, thongtinnhantien_kdl, hdtkdl_tongtienthanhtoan, hdtkdl_madoisoat)` — ngay khi khách quét chuyển tiền, **SePay Webhook tự động chuyển phần đơn KDL đó sang `DA_THANH_TOAN` và tự động phát hành vé điện tử** (không cần duyệt tay); gửi `thongbao_kh` & `thongbao_kdl`.
 
 ### [KH-12] Nhân bản (Clone) Lịch trình cũ để đặt lại
 
@@ -200,11 +200,11 @@
 
 - **Actor:** KH (đã đăng nhập)
 - **Vị trí giao diện:** `Sidebar Cá nhân > Đơn hàng của tôi (/tai-khoan/don-hang)`
-- **Bảng đọc (`READ`):** `hoadonkhudulich`, `hoadonkdltheokdl`, `khudulich`, `chitiettrangthai_hdkdl`, `chitiettrangthai_hdkdl_theokdl`, `trangthaidon`, `phuphi_hdkdl`, `phuongthucthanhtoan`, `thongtinnhantien_stmdtdl`, `nganhang`, `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `ve_dv_kdl`, `ve_dtq_kdl`, `dichvu_kdl`, `diem_tham_quan`, `khunggiophucvu`, `doi_tuong_ve`
+- **Bảng đọc (`READ`):** `hoadonkhudulich`, `hoadonkdltheokdl`, `khudulich`, `chitiettrangthai_hdkdl`, `chitiettrangthai_hdkdl_theokdl`, `trangthaidon`, `phuphi_hdkdl`, `phuongthucthanhtoan`, `thongtinnhantien_kdl`, `nganhang`, `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `ve_dv_kdl`, `ve_dtq_kdl`, `dichvu_kdl`, `diem_tham_quan`, `khunggiophucvu`, `doi_tuong_ve`
 - **Bảng ghi (`WRITE`):** Không ghi
 - **Giao diện / Đầu vào:** Lọc theo trạng thái đơn (`CHO_THANH_TOAN`, `DA_THANH_TOAN`, `HOAN_THANH`, `DA_HUY`), khoảng ngày, phân trang; mở xem chi tiết 1 hóa đơn và danh sách vé điện tử của từng mục.
 - **Điều kiện chặn (Validate):** Chỉ được xem hóa đơn có `kh_ma = req.auth.kh_ma`.
-- **Xử lý chính:** Hiển thị tổng tiền dịch vụ, tổng tiền điểm tham quan, giảm giá, phụ phí, phần tách theo từng KDL kèm **trạng thái & tiến độ check-in vé của từng KDL (`Đã check-in X/Y vé`)**, lịch sử trạng thái đơn tổng (`chitiettrangthai_hdkdl`); mọi tên KDL, DV, DTQ bấm vào đều mở trang chi tiết ở **tab mới**. Nếu đơn đang `CHO_THANH_TOAN` thì hiện mã **QR VietQR** (kèm logo `nhg_logo`); nếu đơn đã `DA_THANH_TOAN` hoặc `HOAN_THANH` thì hiển thị danh sách **Mã vé điện tử (`ve_dv_kdl_ma`, `ve_dtq_kdl_ma`) kèm QR từng vé** và có nút nổi bật **"Xuất trình vé"** mở thẳng chế độ thẻ vé toàn màn hình `[KH-19]`.
+- **Xử lý chính:** Hiển thị tổng tiền dịch vụ, tổng tiền điểm tham quan, giảm giá, phụ phí, phần tách theo từng KDL kèm **trạng thái & tiến độ check-in vé của từng KDL (`Đã check-in X/Y vé`)**, lịch sử trạng thái đơn tổng (`chitiettrangthai_hdkdl`); mọi tên KDL, DV, DTQ bấm vào đều mở trang chi tiết ở **tab mới**. Phần KDL nào đang `CHO_THANH_TOAN` thì hiện mã **QR VietQR của chính KDL đó** (`thongtinnhantien_kdl` + `hdtkdl_madoisoat`, tự động cập nhật sang `DA_THANH_TOAN` ngay khi SePay nhận tiền); phần KDL nào đã `DA_THANH_TOAN` hoặc `HOAN_THANH` thì hiển thị danh sách **Mã vé điện tử (`ve_dv_kdl_ma`, `ve_dtq_kdl_ma`) kèm QR từng vé** và nút nổi bật **"Xuất trình vé"** mở thẳng chế độ thẻ vé toàn màn hình `[KH-19]`.
 - **Hệ quả kéo theo:** Không có.
 
 ### [KH-19] Xuất trình vé điện tử tại cổng Khu du lịch
@@ -227,20 +227,20 @@
 - **Vị trí giao diện:** `Sidebar Cá nhân > Đơn hàng của tôi (/tai-khoan/don-hang/:id)` → Nút **Hủy đơn**
 - **Bảng đọc (`READ`):** `hoadonkhudulich`, `hoadonkdltheokdl`, `chitiettrangthai_hdkdl`, `chitiettrangthai_hdkdl_theokdl`, `phuphihuydonkdl`, `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `ve_dv_kdl`, `ve_dtq_kdl`, `gia_dvkdl`, `giathamquan`, `phichieckhausan`
 - **Bảng ghi (`WRITE`):** `phuphi_hdkdl` (`INSERT` nếu đã thanh toán), `hoadonkdltheokdl` (`UPDATE`), `hoadonkhudulich` (`UPDATE`), `dvkdl_tonngay` (`UPDATE` hoàn vé), `dtq_tonngay` (`UPDATE` hoàn vé), `magiamgiasan` / `magiamgiakhudulich` (`UPDATE` hoàn lượt khi hủy lúc `CHO_THANH_TOAN`), `chitiettrangthai_hdkdl` (`INSERT`), `chitiettrangthai_hdkdl_theokdl` (`INSERT`), `lichtrinh` (`INSERT` bản clone mở mới), `chitietlichtrinh_dvkdl` (`INSERT` bản clone), `chitietlichtrinh_dtq` (`INSERT` bản clone), `thongbao_kh` (`INSERT`), `thongbao_kdl` (`INSERT`)
-- **Giao diện / Đầu vào:** Chọn hóa đơn muốn hủy (hủy nguyên đơn tổng), nhập lý do hủy.
+- **Giao diện / Đầu vào:** Chọn hóa đơn muốn hủy (hủy nguyên đơn tổng), nhập lý do hủy _(nếu đơn đã thanh toán thì chọn thêm Ngân hàng + nhập STK + Tên chủ TK nhận tiền hoàn dư sau phí hủy để lưu chuẩn hóa vào ghi chú hủy)_.
 - **Điều kiện chặn (Validate):**
   - Hóa đơn thuộc `req.auth.kh_ma` và đang ở `CHO_THANH_TOAN` hoặc `DA_THANH_TOAN`.
   - Nếu đang `DA_THANH_TOAN`, bắt buộc thỏa **đồng thời 3 điều kiện**: (1) **0 vé nào** trong toàn bộ hóa đơn đã check-in (`ve_*_thoidiemcheckin IS NULL` 100%), (2) `NOW() <= thoidiem_da_thanh_toan + pphd_kdl_thoigiandoi (giờ)` của mọi KDL trong đơn, (3) `NOW() < MIN(ctlt_*_thoidiemdukien)`.
-- **Xử lý chính:** Trong transaction: nếu đơn đang `CHO_THANH_TOAN` thì hủy miễn phí (`0đ` phụ phí, hoàn tồn vé & lượt voucher); nếu đơn đang `DA_THANH_TOAN` thì tra `phuphihuydonkdl` có `pphd_kdl_thoigian` gần nhất trước lúc hủy của từng KDL, ghi `phuphi_hdkdl` và hoàn tồn vé `*_tonngay` (vô hiệu hóa toàn bộ vé đã sinh của đơn hủy). Ghi trạng thái **`DA_HUY`** vào cả `chitiettrangthai_hdkdl` và mọi **`chitiettrangthai_hdkdl_theokdl`** trong đơn. Giữ nguyên khóa chỉ đọc `lt_dadat = TRUE` trên lịch trình gốc, đồng thời **tự động Clone sẵn 1 lịch trình mở mới (`lt_dadat = FALSE`)** (nếu số lịch trình mở `< 10`) để KH sửa và đặt lại ngay.
+- **Xử lý chính:** Trong transaction: nếu đơn đang `CHO_THANH_TOAN` thì hủy miễn phí (`0đ` phụ phí, hoàn tồn vé & lượt voucher); nếu đơn đang `DA_THANH_TOAN` thì tính phí hủy `MIN(hdtkdl_tongtienthanhtoan, G_i * pphd_kdl_phantram / 100)` từ mốc `phuphihuydonkdl` gần nhất của từng KDL, ghi `phuphi_hdkdl`, cập nhật `hdtkdl_tongtienphuphi` và `hdtkdl_tienkdlthucnhan` = phí hủy sau trừ `%` chiết khấu Sàn (giữ nguyên `hdtkdl_tongtienthanhtoan` ban đầu để lưu vết SePay, tiền KDL hoàn lại khách = `tongtienthanhtoan - tongtienphuphi`), hoàn tồn vé `*_tonngay` (vô hiệu hóa toàn bộ vé đã sinh). Ghi **`DA_HUY`** vào cả `chitiettrangthai_hdkdl` và mọi **`chitiettrangthai_hdkdl_theokdl`**, đồng thời **tự động Clone sẵn 1 lịch trình mở mới (`lt_dadat = FALSE`)** (nếu số lịch trình mở `< 10`) để KH sửa và đặt lại ngay.
 - **Hệ quả kéo theo:** Gửi `thongbao_kh` xác nhận hủy (kèm link sang lịch trình nháp vừa được nhân bản) và `thongbao_kdl` báo cho các KDL liên quan; mở khóa cho KH đặt đơn mới.
 
 ### [KH-15] Gửi yêu cầu xử lý sự cố & Theo dõi hoàn tiền
 
 - **Actor:** KH (đã đăng nhập)
 - **Vị trí giao diện:** `Sidebar Cá nhân > Đơn hàng của tôi (/tai-khoan/don-hang/:id)` → Nút **Báo sự cố / Khiếu nại** (theo từng KDL)
-- **Bảng đọc (`READ`):** `hoadonkhudulich`, `hoadonkdltheokdl`, `chitiettrangthai_hdkdl_theokdl`, `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`, `hoantien_kdl`
+- **Bảng đọc (`READ`):** `hoadonkhudulich`, `hoadonkdltheokdl`, `chitiettrangthai_hdkdl_theokdl`, `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`, `hoantien_kdl`, `nganhang`
 - **Bảng ghi (`WRITE`):** `yeucauxulysuco_dtq` (`INSERT`), `minhchungsuco_ha_kdl` (`INSERT`), `thongbao_san` (`INSERT`), `thongbao_kdl` (`INSERT`)
-- **Giao diện / Đầu vào:** Chọn KDL cần khiếu nại trong hóa đơn của mình, nhập tiêu đề (`ycxlsc_kdl_ten`), mô tả sự cố, tải lên các hình ảnh minh chứng.
+- **Giao diện / Đầu vào:** Chọn KDL cần khiếu nại trong hóa đơn của mình, nhập tiêu đề (`ycxlsc_kdl_ten`), mô tả sự cố, chọn Ngân hàng + nhập STK + Tên chủ TK nhận hoàn tiền (lưu chuẩn hóa vào `ycxlsc_kdl_mota` phục vụ tạo mã VietQR hoàn tiền), tải lên các hình ảnh minh chứng.
 - **Điều kiện chặn (Validate):** Cặp `(hd_kdl_ma, kdl_ma)` tồn tại trong `hoadonkdltheokdl`, hóa đơn thuộc `req.auth.kh_ma`, trạng thái mới nhất của `hoadonkdltheokdl` là **`DA_THANH_TOAN` hoặc `HOAN_THANH`**, file ảnh hợp lệ.
 - **Xử lý chính:** Trong transaction: tạo `yeucauxulysuco_dtq` (`ycxlsc_kdl_trangthaixuly = FALSE`, `ycxlsc_kdl_thoidiemlap = NOW()`) và lưu danh sách ảnh vào `minhchungsuco_ha_kdl`.
 - **Hệ quả kéo theo:** Tự động gửi `thongbao_san` cho Admin sàn và `thongbao_kdl` cho KDL bị phản ánh.
@@ -257,7 +257,7 @@
   - Với `danhgiakdl` / `danhgiadiemthamquan`: mục `dvkdl_ma` / `dtq_ma` phải thuộc phần đơn KDL đó **và có ít nhất 1 vé đã check-in** (`ve_dv_kdl_thoidiemcheckin IS NOT NULL` / `ve_dtq_kdl_thoidiemcheckin IS NOT NULL`)
   - Khóa chính `(dvkdl_ma, hd_kdl_ma)`, `(dtq_ma, hd_kdl_ma)` và `(hd_kdl_ma, kdl_ma)` chặn cứng việc đánh giá trùng 2 lần cho cùng 1 mục trong cùng 1 hóa đơn (`409 DUPLICATE_RESOURCE`).
 - **Xử lý chính:** Lưu nhận xét vào bảng đánh giá tương ứng trong transaction.
-- **Hệ quả kéo theo:** Tính lại điểm trung bình `kdl_danhgia`, `ldvkql_danhgia`, `ldtq_danhgia` `[TODO: chốt công thức tính trung bình]`.
+- **Hệ quả kéo theo:** Tính lại điểm trung bình cộng `ROUND(AVG(sao), 2)`: `kdl_danhgia` tính gộp cả 3 bảng đánh giá thuộc KDL đó (`danhgiaphucvukdl` + `danhgiakdl` + `danhgiadiemthamquan`), `ldvkql_danhgia` theo các dịch vụ cùng loại và `ldtq_danhgia` theo các điểm tham quan cùng loại.
 
 ---
 

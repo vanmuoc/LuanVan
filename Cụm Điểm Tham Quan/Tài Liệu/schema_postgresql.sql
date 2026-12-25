@@ -1,22 +1,22 @@
 -- =============================================================================
 -- CSDL PostgreSQL: Cụm Điểm Tham Quan (Sàn TMĐT Du lịch)
--- Nguồn: cụm điểm tham quan.cdm (66 thực thể + 5 bảng trung gian n-n = 71 bảng)
+-- Nguồn: cụm điểm tham quan.cdm + cụm đối soát SePay (69 thực thể + 5 bảng trung gian n-n = 74 bảng)
 -- Thống kê mô hình:
---   * 97 mối kết hợp: 42 (1-n thường), 46 (1-n định danh), 3 (1-1), 1 (đệ quy), 5 (n-n)
+--   * 103 mối kết hợp: 48 (1-n thường), 46 (1-n định danh), 3 (1-1), 1 (đệ quy), 5 (n-n)
 --   * 25 bảng có khóa chính ghép (bảng định danh + bảng trung gian n-n)
---   * 75 index hỗ trợ khóa ngoại
+--   * 82 index hỗ trợ khóa ngoại & tra cứu đối soát SePay
 -- Quy ước kỹ thuật:
 --   * Kiểu ngày giờ: TIMESTAMPTZ (múi giờ khuyến nghị: Asia/Ho_Chi_Minh)
 --   * Kiểu ngày: DATE | Giờ: TIME | Chuỗi: VARCHAR(n)/TEXT | Số tiền/tỷ lệ: NUMERIC(s,p)
---   * FK cho phép NULL (chỉ 4 cột): nganhdichvu.ndv_ma_cha, dichvu_kdl.ldvkql_ma,
---     hoadonkhudulich.mgg_san_ma, hoadonkdltheokdl.mgg_kdl_ma
+--   * FK cho phép NULL (6 cột): nganhdichvu.ndv_ma_cha, dichvu_kdl.ldvkql_ma,
+--     hoadonkhudulich.mgg_san_ma, hoadonkdltheokdl.mgg_kdl_ma, hoadonkdltheokdl.pttps_ma, hoadonkdltheokdl.pttg_ma
 --   * ON DELETE: SET NULL (FK nullable), CASCADE (đính kèm/tồn/lịch trình con/bảng nối), RESTRICT (còn lại)
 -- Quy ước toàn cục cho AI Agent & Developer:
---   * Tất cả khóa mã (*_ma) do hệ thống tự sinh, KHÔNG được sửa, KHÔNG được hiển thị ở bất kỳ giao diện nào — NGOẠI LỆ DUY NHẤT: ve_dv_kdl_ma và ve_dtq_kdl_ma được hiển thị (kèm mã QR) làm Mã vé điện tử để xuất trình & quét check-in.
---   * Xem thêm tài liệu nghiệp vụ tại: AGENTS.md và thư mục docs/ (01..04).
+--   * Tất cả khóa mã (*_ma) do hệ thống tự sinh, KHÔNG được sửa, KHÔNG được hiển thị ở bất kỳ giao diện nào — NGOẠI LỆ: ve_dv_kdl_ma, ve_dtq_kdl_ma (hiển thị làm Mã vé điện tử + QR) và các mã nội dung chuyển khoản đối soát tự động SePay (hdtkdl_madoisoat, pttps_ma, pttg_ma, ht_kdl_ma).
+--   * Xem thêm tài liệu nghiệp vụ tại: AGENTS.md và thư mục docs/ (01..08).
 -- Từ điển tag trong file này:
 --   * @table / @desc / @owner / @access / @ui / @rules / @forbid / @lifecycle / @triggers
---   * Cột: [AUTO] [DEFAULT=...] [SNAPSHOT] [CALC] [HASH] [URL] [SCOPE] [RUNTIME_CHECK] [LOCKED_AFTER_ORDER] [TODO]
+--   * Cột: [AUTO] [DEFAULT=...] [SNAPSHOT] [CALC] [HASH] [URL] [SCOPE] [RUNTIME_CHECK] [LOCKED_AFTER_ORDER]
 -- =============================================================================
 
 BEGIN;
@@ -36,14 +36,14 @@ CREATE TABLE doi_tuong_ve (
 -- @table: khachhang (KhachHang)
 -- @desc: Tài khoản khách hàng trên sàn TMĐT du lịch
 -- @owner: KH (mỗi khách hàng sở hữu hồ sơ của mình theo kh_ma)
--- @access: KH=READ/UPDATE(self) | SAN=READ [TODO: chính sách khóa tài khoản]
--- @rules: Khách hàng đăng nhập bằng số điện thoại (kh_sdt) và mật khẩu (kh_matkhau).
+-- @access: KH=READ/UPDATE(self) | SAN=READ (đăng nhập sai 5 lần liên tiếp khóa tạm 15 phút trên RAM server — 429 RATE_LIMITED)
+-- @rules: Khách hàng đăng nhập bằng số điện thoại (kh_sdt, 10 chữ số đầu 0) và mật khẩu (kh_matkhau, >= 8 ký tự gồm chữ & số).
 CREATE TABLE khachhang (
     kh_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     kh_ten VARCHAR(100) NOT NULL,
-    kh_gioitinh boolean, -- [TODO: quy ước TRUE/FALSE = Nam/Nữ]
+    kh_gioitinh boolean, -- TRUE = Nam, FALSE = Nữ, NULL = Chưa chọn
     kh_ngaysinh DATE,
-    kh_sdt VARCHAR(20), -- Khách hàng đăng nhập bằng số điện thoại
+    kh_sdt VARCHAR(20), -- Khách hàng đăng nhập bằng số điện thoại (10 chữ số bắt đầu bằng 0)
     kh_email VARCHAR(254),
     kh_matkhau TEXT, -- [HASH] Mật khẩu đã băm; không trả về API
     CONSTRAINT pk_khachhang PRIMARY KEY (kh_ma)
@@ -59,7 +59,7 @@ CREATE TABLE loaidichvukdl (
     ldvkql_ten VARCHAR(100) NOT NULL,
     ldvkql_mota TEXT,
     ldvkql_icon TEXT, -- [URL] Đường dẫn icon loại dịch vụ
-    ldvkql_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0] Điểm TB 0..5 [TODO: Bằng trung bình các điểm đánh giá của dịch vụ thuộc loại này]
+    ldvkql_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0.00] ROUND(AVG(dgdvkdl_sao), 2) của mọi đánh giá dịch vụ thuộc loại này (chưa có = 0.00)
     CONSTRAINT pk_loaidichvukdl PRIMARY KEY (ldvkql_ma),
     CONSTRAINT ck_loaidichvukdl_ldvkql_danhgia CHECK (ldvkql_danhgia BETWEEN 0 AND 5)
 );
@@ -74,7 +74,7 @@ CREATE TABLE loaidiemthamquan (
     ldtq_ten VARCHAR(100) NOT NULL,
     ldtq_mota TEXT,
     ldtq_icon TEXT, -- [URL] Đường dẫn icon loại điểm tham quan
-    ldtq_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0] Điểm TB 0..5 [TODO: bằng trung bình các điểm đánh giá của điểm tham quan thuộc loại này]
+    ldtq_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0.00] ROUND(AVG(dgdtq_sao), 2) của mọi đánh giá điểm tham quan thuộc loại này (chưa có = 0.00)
     CONSTRAINT pk_loaidiemthamquan PRIMARY KEY (ldtq_ma),
     CONSTRAINT ck_loaidiemthamquan_ldtq_danhgia CHECK (ldtq_danhgia BETWEEN 0 AND 5)
 );
@@ -145,10 +145,10 @@ CREATE TABLE tinh (
 );
 
 -- @table: trangthaiduyet (TrangThaiDuyet)
--- @desc: Danh mục trạng thái duyệt dùng chung cho dịch vụ (dichvu_kdl) và điểm tham quan (diem_tham_quan)
+-- @desc: Danh mục 5 trạng thái duyệt cố định dùng chung cho dịch vụ (dichvu_kdl) và điểm tham quan (diem_tham_quan)
 -- @owner: STATIC_SEED
 -- @access: ALL=READ
--- @rules: Dữ liệu tĩnh gồm: 'Chưa gửi duyệt' (KDL tạo nhưng chưa gửi), 'Chưa Duyệt' (đã gửi nhưng Admin sàn chưa duyệt), 'Đã Duyệt' (Admin duyệt), 'Đã Từ Chối' (Admin từ chối), 'Đình Chỉ' (đã duyệt nhưng vi phạm quy định sàn, bị khiếu nại/đánh giá thấp nhiều lần, ...). [TODO: chốt mã enum chính thức trong docs/03_seed_enums_formulas.md]
+-- @rules: Gồm đúng 5 mã cố định: 'CHUA_GUI_DUYET' (Chưa gửi duyệt — KDL tạo mới hoặc sửa thông tin/ảnh; lưu ý thêm Giá hoặc chỉnh Tồn vé ngày KHÔNG đẩy về trạng thái này), 'CHUA_DUYET' (Chưa Duyệt — KDL đã gửi chờ Admin sàn), 'DA_DUYET' (Đã Duyệt — hiển thị bán công khai), 'DA_TU_CHOI' (Đã Từ Chối), 'DINH_CHI' (Đình Chỉ — vi phạm quy định/khiếu nại/đánh giá thấp nhiều lần).
 CREATE TABLE trangthaiduyet (
     ttduyet_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     ttduyet_ten VARCHAR(100) NOT NULL,
@@ -159,7 +159,7 @@ CREATE TABLE trangthaiduyet (
 -- @desc: Danh mục 4 trạng thái vòng đời dùng chung cho hóa đơn tổng (hoadonkhudulich) và phần hóa đơn từng KDL (hoadonkdltheokdl)
 -- @owner: STATIC_SEED
 -- @access: ALL=READ
--- @rules: Gồm đúng 4 mã cố định: 'CHO_THANH_TOAN' (Chờ thanh toán — khởi tạo khi KH đặt đơn, chưa sinh vé), 'DA_THANH_TOAN' (Đã thanh toán — Admin sàn xác nhận nhận tiền VietQR, tự động sinh vé vào ve_dv_kdl/ve_dtq_kdl và mở quyền check-in; giữ nguyên trạng thái này khi đang check-in dở), 'HOAN_THANH' (Đã hoàn thành — tự động cho hoadonkdltheokdl khi 100% vé thuộc KDL đã check-in hoặc chốt sau khi qua hết ca phục vụ cuối; đơn tổng tự lên HOAN_THANH khi mọi KDL con đều HOAN_THANH), 'DA_HUY' (Đã hủy — hủy toàn đơn tổng khi CHO_THANH_TOAN hoặc khi DA_THANH_TOAN nhưng 0 vé nào được check-in, còn hạn pphd_kdl_thoigiandoi và NOW() < MIN(thoidiemdukien)).
+-- @rules: Gồm đúng 4 mã cố định: 'CHO_THANH_TOAN' (Chờ thanh toán — khởi tạo khi KH đặt đơn, hiện VietQR chuyển thẳng vào STK từng KDL, chưa sinh vé), 'DA_THANH_TOAN' (Đã thanh toán — SePay Webhook tự động đối soát tiền vào STK KDL khớp hdtkdl_madoisoat -> tự chuyển phần đơn KDL sang DA_THANH_TOAN, tự sinh vé vào ve_dv_kdl/ve_dtq_kdl và mở quyền check-in; khi mọi KDL con đều DA_THANH_TOAN thì đơn tổng tự lên DA_THANH_TOAN), 'HOAN_THANH' (Đã hoàn thành — tự động cho hoadonkdltheokdl khi 100% vé thuộc KDL đã check-in hoặc chốt sau khi qua hết ca phục vụ cuối; đơn tổng tự lên HOAN_THANH khi mọi KDL con đều HOAN_THANH), 'DA_HUY' (Đã hủy — hủy khi CHO_THANH_TOAN miễn phí hoặc tự hủy sau 24h; hủy khi DA_THANH_TOAN nếu 0 vé nào check-in, còn hạn pphd_kdl_thoigiandoi và NOW() < MIN(thoidiemdukien)).
 CREATE TABLE trangthaidon (
     ttd_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     ttd_ten VARCHAR(100) NOT NULL,
@@ -209,12 +209,13 @@ CREATE TABLE phichieckhausan (
 );
 
 -- @table: thongtinnhantien_stmdtdl (ThongTinNhanTien_STMDTDL)
--- @desc: Tài khoản ngân hàng nhận tiền của sàn
+-- @desc: Tài khoản ngân hàng nhận tiền tất toán phí chiết khấu của Sàn (kết nối đối soát tự động qua SePay Webhook)
 -- @owner: SAN
--- @access: SAN=CRUD
+-- @access: KDL=READ(tài khoản mặc định để sinh VietQR tất toán phí sàn) | SAN=CRUD
 CREATE TABLE thongtinnhantien_stmdtdl (
     ttnt_stmdtdl_sotaikhoan VARCHAR(50) NOT NULL,
     ttnt_stmdtdl_tentaikhoan VARCHAR(100) NOT NULL,
+    ttnt_stmdtdl_macdinh BOOLEAN DEFAULT TRUE NOT NULL, -- Cờ chọn tài khoản mặc định của Sàn để sinh VietQR nhận phí sàn qua SePay
     nhg_ma VARCHAR(50) NOT NULL,
     stmdtdl_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_thongtinnhantien_stmdtdl PRIMARY KEY (nhg_ma, stmdtdl_ma, ttnt_stmdtdl_sotaikhoan),
@@ -258,7 +259,7 @@ CREATE TABLE kho_mggs_kh (
 CREATE TABLE dia_chi (
     dc_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     dc_mota VARCHAR(255) NOT NULL,
-    dc_gps TEXT, -- Tọa độ GPS [TODO: chốt format 'lat,lng']
+    dc_gps TEXT, -- Tọa độ GPS định dạng 'lat,lng' (vd: '10.0452,105.7469', hiển thị & chấm chọn trên bản đồ Leaflet/OpenStreetMap)
     xa_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_dia_chi PRIMARY KEY (dc_ma),
     CONSTRAINT fk_dia_chi_xa_ma FOREIGN KEY (xa_ma) REFERENCES xa (xa_ma) ON UPDATE CASCADE ON DELETE RESTRICT
@@ -267,8 +268,8 @@ CREATE TABLE dia_chi (
 -- @table: khudulich (KhuDuLich)
 -- @desc: Tài khoản & hồ sơ đối tác Khu du lịch (tenant chính của hệ thống)
 -- @owner: KDL (mỗi KDL tự quản lý theo kdl_ma)
--- @access: PUBLIC=READ | KDL=READ/UPDATE(self) | SAN=READ [TODO: duyệt/khóa KDL]
--- @lifecycle: Đăng nhập bằng email & mật khẩu; được sửa thông tin ngoại trừ mã (kdl_ma) và email (kdl_email). Khi đăng ký: nhập đủ thông tin ngoại trừ mã/đánh giá/theo dõi — mã tự sinh, kdl_danhgia = 0.0, kdl_theodoi = 0; bắt buộc tạo ít nhất 1 hinhanhgioithieukdl.
+-- @access: PUBLIC=READ | KDL=READ/UPDATE(self) | SAN=READ (đăng ký xong đăng nhập cấu hình được ngay; kiểm soát hiển thị trên sàn thông qua duyệt từng DV/DTQ; sai mật khẩu 5 lần khóa tạm 15 phút trên RAM — 429)
+-- @lifecycle: Đăng nhập bằng email & mật khẩu; được sửa thông tin ngoại trừ mã (kdl_ma) và email (kdl_email). Khi đăng ký: nhập đủ thông tin ngoại trừ mã/đánh giá/theo dõi — mã tự sinh, kdl_danhgia = 0.00, kdl_theodoi = 0; bắt buộc tạo ít nhất 1 hinhanhgioithieukdl.
 CREATE TABLE khudulich (
     kdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     kdl_ten VARCHAR(100) NOT NULL,
@@ -276,7 +277,7 @@ CREATE TABLE khudulich (
     kdl_hinhanh TEXT, -- [URL] Ảnh đại diện/bìa KDL
     kdl_email VARCHAR(254) NOT NULL, -- Đăng nhập KDL; KHÔNG cho sửa
     kdl_hashpass TEXT NOT NULL, -- [HASH] Mật khẩu đã băm; không trả về API
-    kdl_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0.0] Điểm TB 0..5 khi KH đánh giá [TODO: cung cấp công thức]
+    kdl_danhgia NUMERIC(3,2), -- [CALC][DEFAULT=0.00] ROUND(AVG(sao), 2) gộp cả 3 bảng đánh giá thuộc KDL này (danhgiaphucvukdl + danhgiakdl + danhgiadiemthamquan; chưa có = 0.00)
     kdl_theodoi INTEGER, -- [CALC][DEFAULT=0] Tổng số KH đang theo dõi (đồng bộ từ kh_theodoi_kdl)
     dc_ma VARCHAR(50) NOT NULL UNIQUE, -- 1-1 UNIQUE với dia_chi
     CONSTRAINT pk_khudulich PRIMARY KEY (kdl_ma),
@@ -360,7 +361,7 @@ CREATE TABLE magiamgiakhudulich (
     mgg_kdl_thoigianbatdau TIMESTAMPTZ NOT NULL,
     mgg_kdl_thoigianketthuc TIMESTAMPTZ NOT NULL,
     mgg_kdl_soluongconlai INTEGER NOT NULL, -- Số lượng mã còn lại; trừ trong transaction
-    mgg_kdl_tongthoigian INTEGER, -- [TODO: làm rõ đơn vị (giờ/ngày)]
+    mgg_kdl_tongthoigian INTEGER, -- [CALC] Tổng số GIỜ hiệu lực của voucher, hệ thống tự động tính từ (mgg_kdl_thoigianketthuc - mgg_kdl_thoigianbatdau)
     mgg_kdl_sotiengiamtoidamoilan NUMERIC(14,2), -- Trần tiền giảm tối đa mỗi lần áp dụng
     mgg_kdl_phantram NUMERIC(5,2), -- Phần trăm giảm giá (0..100)
     kdl_ma VARCHAR(50) NOT NULL,
@@ -437,12 +438,13 @@ CREATE TABLE thongbao_kdl (
 );
 
 -- @table: thongtinnhantien_kdl (ThongTinNhanTien_KDL)
--- @desc: Tài khoản ngân hàng nhận tiền đối soát của từng KDL
+-- @desc: Tài khoản ngân hàng nhận tiền thanh toán đơn từ Khách hàng & nhận tiền trợ giá giảm giá từ Sàn của từng KDL (kết nối đối soát tự động qua SePay Webhook)
 -- @owner: KDL (theo kdl_ma)
--- @access: KDL=CRUD(self) | SAN=READ
+-- @access: KH=READ(tài khoản mặc định khi quét VietQR đơn của mình) | KDL=CRUD(self) | SAN=READ
 CREATE TABLE thongtinnhantien_kdl (
     ttnt_kdl_sotaikhoan VARCHAR(50) NOT NULL,
     ttnt_kdl_tenchutaikhoan VARCHAR(100) NOT NULL,
+    ttnt_kdl_macdinh BOOLEAN DEFAULT TRUE NOT NULL, -- Cờ chọn tài khoản mặc định của KDL để sinh VietQR cho Khách thanh toán & Sàn chuyển trợ giá qua SePay
     kdl_ma VARCHAR(50) NOT NULL,
     nhg_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_thongtinnhantien_kdl PRIMARY KEY (kdl_ma, nhg_ma, ttnt_kdl_sotaikhoan),
@@ -467,20 +469,21 @@ CREATE TABLE videogioithieukdl (
 );
 
 -- @table: khunggiophucvu (KhungGioPhucVu)
--- @desc: Các ca/suất phục vụ linh hoạt của từng KDL (vd: Ca sáng, Ca chiều, Suất tối, Cả ngày)
+-- @desc: Các ca/suất phục vụ linh hoạt trong ngày của từng KDL (vd: Ca sáng, Ca chiều, Suất tối, Cả ngày)
 -- @owner: KDL (mỗi KDL tự quản lý riêng theo kdl_ma)
 -- @access: PUBLIC=READ (ưu tiên kgpvkdl_trangthai=TRUE) | KDL=CRUD(self) | SAN=READ
--- @rules: Khung giờ gắn cho dịch vụ, điểm tham quan, bảng giá, tồn ngày và chi tiết lịch trình phải thuộc cùng kdl_ma. Nếu KHÔNG cho phép ca qua đêm (vd: 22:00 -> 02:00) thì kiểm tra kgpvkdl_ketthuc > kgpvkdl_batdau.
+-- @rules: Khung giờ gắn cho dịch vụ, điểm tham quan, bảng giá, tồn ngày và chi tiết lịch trình phải thuộc cùng kdl_ma. CẤM ca phục vụ qua đêm (bắt buộc kgpvkdl_ketthuc > kgpvkdl_batdau trong cùng 1 ngày).
 -- @forbid: Không xóa cứng khi đã phát sinh lịch sử trong chitietlichtrinh_*; dùng kgpvkdl_trangthai = FALSE để tạm ngừng.
 CREATE TABLE khunggiophucvu (
     kgpvkdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     kgpvkdl_ten VARCHAR(100) NOT NULL,
     kgpvkdl_batdau TIME NOT NULL, -- Giờ bắt đầu phục vụ (giờ địa phương VN)
-    kgpvkdl_ketthuc TIME NOT NULL, -- Giờ kết thúc phục vụ
+    kgpvkdl_ketthuc TIME NOT NULL, -- Giờ kết thúc phục vụ (> kgpvkdl_batdau)
     kgpvkdl_mota TEXT,
     kgpvkdl_trangthai BOOLEAN NOT NULL, -- [DEFAULT=TRUE] Cờ bật/tắt ca phục vụ (không xóa cứng khi đã có đơn)
     kdl_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_khunggiophucvu PRIMARY KEY (kgpvkdl_ma),
+    CONSTRAINT ck_khunggiophucvu_ketthuc_gt_batdau CHECK (kgpvkdl_ketthuc > kgpvkdl_batdau),
     CONSTRAINT fk_khunggiophucvu_kdl_ma FOREIGN KEY (kdl_ma) REFERENCES khudulich (kdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
@@ -594,9 +597,9 @@ CREATE TABLE lichtrinh (
 
 -- @table: hoadonkhudulich (HoaDonKhuDuLich)
 -- @desc: Hóa đơn tổng tương ứng 1-1 với 1 lịch trình đã đặt (lt_ma UNIQUE NOT NULL)
--- @owner: KH (người đặt) & SAN (quản lý thanh toán tổng)
--- @access: KH=READ(self)/CREATE(đặt đơn) | SAN=READ/UPDATE_TRANGTHAI | KDL=READ(phần liên quan qua hoadonkdltheokdl)
--- @rules: (1) Mã giảm giá sàn (mgg_san_ma) áp ở hóa đơn tổng; mã giảm giá riêng từng KDL nằm ở hoadonkdltheokdl. (2) hoadonkhudulich.kh_ma phải trùng lichtrinh.kh_ma. (3) Các cột tổng tiền & chiết khấu tách riêng DV/DTQ và khớp SUM từ hoadonkdltheokdl [TODO: chốt công thức phân bổ giảm giá sàn]. (4) Sinh mã QR thanh toán VietQR từ nganhang.nhg_bin + thongtinnhantien_stmdtdl. (5) Chỉ mở khóa cho KH đặt đơn mới khi đơn hiện tại đã ở trạng thái HOAN_THANH hoặc DA_HUY.
+-- @owner: KH (người đặt) & SYSTEM/SEPAY (tự động đồng bộ trạng thái từ các KDL con)
+-- @access: KH=READ(self)/CREATE(đặt đơn) | SAN=READ | KDL=READ(phần liên quan qua hoadonkdltheokdl)
+-- @rules: (1) Tất cả mã giảm giá (Sàn & KDL) và chiết khấu Sàn đều tính % trên tổng thành tiền gốc các chi tiết (G = tongtiendv + tongtiendtq). (2) hoadonkhudulich.kh_ma phải trùng lichtrinh.kh_ma. (3) Các cột tổng tiền & chiết khấu tách riêng DV/DTQ và khớp SUM từ hoadonkdltheokdl. (4) Khách thanh toán bằng cách quét mã VietQR chuyển thẳng vào tài khoản ngân hàng mặc định của từng KDL (thongtinnhantien_kdl) theo từng dòng hoadonkdltheokdl, đối soát tự động 100% qua SePay Webhook. (5) Chỉ mở khóa cho KH đặt đơn mới khi đơn tổng hiện tại đã đạt HOAN_THANH hoặc DA_HUY.
 CREATE TABLE hoadonkhudulich (
     hd_kdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     hd_kdl_thoidiemlap TIMESTAMPTZ NOT NULL,
@@ -607,8 +610,8 @@ CREATE TABLE hoadonkhudulich (
     hd_kdl_tongtienchieckhaudtq NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtienchieckhaudtq)
     hd_kdl_tongtienphuphi NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtienphuphi)
     hd_kdl_tongtiengiamkdl NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtiengiamkdl)
-    hd_kdl_tongtiengiamsan NUMERIC(14,2), -- [CALC] Tiền giảm bởi mã sàn trên hóa đơn tổng
-    hd_kdl_tongtienthanhtoan NUMERIC(14,2) NOT NULL, -- [CALC] Tổng tiền khách phải thanh toán cuối cùng
+    hd_kdl_tongtiengiamsan NUMERIC(14,2), -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtiengiamsan) — tính mgg_san_phantramgiam % trên tổng thành tiền gốc toàn đơn
+    hd_kdl_tongtienthanhtoan NUMERIC(14,2) NOT NULL, -- [CALC] SUM(hoadonkdltheokdl.hdtkdl_tongtienthanhtoan)
     lt_ma VARCHAR(50) NOT NULL UNIQUE, -- 1-1 UNIQUE với lichtrinh đã đặt
     kh_ma VARCHAR(50) NOT NULL,
     mgg_san_ma VARCHAR(50),
@@ -628,25 +631,72 @@ CREATE TABLE hoadonkhudulich (
     CONSTRAINT fk_hoadonkhudulich_pttt_ma FOREIGN KEY (pttt_ma) REFERENCES phuongthucthanhtoan (pttt_ma) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
+-- @table: phieutattoanphisan (PhieuTatToanPhiSan)
+-- @desc: Phiếu gom 1 hoặc nhiều phần đơn KDL (hoadonkdltheokdl) đã HOAN_THANH (hoặc DA_HUY có thu phí hủy) để KDL quét 1 mã VietQR tất toán tổng phí chiết khấu sàn về tài khoản Sàn, đối soát tự động qua SePay Webhook
+-- @owner: KDL (lập phiếu & quét VietQR chuyển tiền) & SYSTEM/SEPAY (tự động xác nhận)
+-- @access: KDL=CREATE/READ/DELETE_UNPAID(self) | SAN=READ
+-- @rules: (1) pttps_ma đồng thời là mã nội dung chuyển khoản VietQR (NGOẠI LỆ: được hiển thị trên QR & nội dung chuyển khoản để SePay tự bóc tách, cấm sửa). (2) Chỉ gom các dòng hoadonkdltheokdl thuộc cùng kdl_ma đã đạt HOAN_THANH (hoặc DA_HUY có hdtkdl_tongtienphuphi > 0), chưa gắn pttps_ma và không còn sự cố đang treo. (3) Khi SePay bắn webhook tiền vào STK Sàn khớp pttps_ma và transferAmount >= pttps_tongtien -> tự động đặt pttps_trangthai = TRUE, pttps_thoidiemthanhtoan = NOW() và gửi thongbao_kdl + thongbao_san.
+CREATE TABLE phieutattoanphisan (
+    pttps_ma VARCHAR(50) NOT NULL, -- [AUTO] Mã phiếu kiêm mã nội dung chuyển khoản SePay (vd: TTPS000001)
+    pttps_thoidiemtao TIMESTAMPTZ NOT NULL,
+    pttps_tongtien NUMERIC(14,2) NOT NULL, -- [CALC] Tổng phí chiết khấu sàn phải nộp của các dòng đơn trong phiếu
+    pttps_trangthai BOOLEAN DEFAULT FALSE NOT NULL, -- FALSE = chờ KDL chuyển khoản, TRUE = SePay đã xác nhận tự động
+    pttps_thoidiemthanhtoan TIMESTAMPTZ,
+    pttps_ghichu TEXT,
+    kdl_ma VARCHAR(50) NOT NULL,
+    nhg_ma VARCHAR(50) NOT NULL,
+    stmdtdl_ma VARCHAR(50) NOT NULL,
+    ttnt_stmdtdl_sotaikhoan VARCHAR(50) NOT NULL,
+    CONSTRAINT pk_phieutattoanphisan PRIMARY KEY (pttps_ma),
+    CONSTRAINT ck_phieutattoanphisan_tongtien CHECK (pttps_tongtien > 0),
+    CONSTRAINT fk_phieutattoanphisan_kdl_ma FOREIGN KEY (kdl_ma) REFERENCES khudulich (kdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_phieutattoanphisan_ttnt_stmdtdl FOREIGN KEY (nhg_ma, stmdtdl_ma, ttnt_stmdtdl_sotaikhoan) REFERENCES thongtinnhantien_stmdtdl (nhg_ma, stmdtdl_ma, ttnt_stmdtdl_sotaikhoan) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- @table: phieutrogiagiamgiasan (PhieuTroGiaGiamGiaSan)
+-- @desc: Phiếu gom 1 hoặc nhiều phần đơn KDL (hoadonkdltheokdl) đã HOAN_THANH có hdtkdl_tongtiengiamsan > 0 để Admin Sàn quét 1 mã VietQR chuyển trả tiền trợ giá Mã giảm giá Sàn cho KDL, đối soát tự động qua SePay Webhook
+-- @owner: SAN (lập phiếu & quét VietQR chuyển tiền cho KDL) & SYSTEM/SEPAY (tự động xác nhận)
+-- @access: SAN=CREATE/READ/DELETE_UNPAID | KDL=READ(self)
+-- @rules: (1) pttg_ma đồng thời là mã nội dung chuyển khoản VietQR (NGOẠI LỆ: được hiển thị trên QR & nội dung chuyển khoản để SePay tự bóc tách, cấm sửa). (2) Chỉ gom các dòng hoadonkdltheokdl của cùng 1 kdl_ma đã đạt HOAN_THANH, có hdtkdl_tongtiengiamsan > 0 và chưa gắn pttg_ma. (3) Khi SePay bắn webhook tiền vào STK KDL khớp pttg_ma và transferAmount >= pttg_tongtien -> tự động đặt pttg_trangthai = TRUE, pttg_thoidiemthanhtoan = NOW() và gửi thongbao_kdl + thongbao_san.
+CREATE TABLE phieutrogiagiamgiasan (
+    pttg_ma VARCHAR(50) NOT NULL, -- [AUTO] Mã phiếu kiêm mã nội dung chuyển khoản SePay (vd: TTTG000001)
+    pttg_thoidiemtao TIMESTAMPTZ NOT NULL,
+    pttg_tongtien NUMERIC(14,2) NOT NULL, -- [CALC] SUM(hdtkdl_tongtiengiamsan) của các dòng đơn trong phiếu
+    pttg_trangthai BOOLEAN DEFAULT FALSE NOT NULL, -- FALSE = chờ Sàn chuyển khoản, TRUE = SePay đã xác nhận tự động
+    pttg_thoidiemthanhtoan TIMESTAMPTZ,
+    pttg_ghichu TEXT,
+    stmdtdl_ma VARCHAR(50) NOT NULL,
+    kdl_ma VARCHAR(50) NOT NULL,
+    nhg_ma VARCHAR(50) NOT NULL,
+    ttnt_kdl_sotaikhoan VARCHAR(50) NOT NULL,
+    CONSTRAINT pk_phieutrogiagiamgiasan PRIMARY KEY (pttg_ma),
+    CONSTRAINT ck_phieutrogiagiamgiasan_tongtien CHECK (pttg_tongtien > 0),
+    CONSTRAINT fk_phieutrogiagiamgiasan_stmdtdl_ma FOREIGN KEY (stmdtdl_ma) REFERENCES santhuongmaidientudulich (stmdtdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_phieutrogiagiamgiasan_ttnt_kdl FOREIGN KEY (kdl_ma, nhg_ma, ttnt_kdl_sotaikhoan) REFERENCES thongtinnhantien_kdl (kdl_ma, nhg_ma, ttnt_kdl_sotaikhoan) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
 -- @table: hoadonkdltheokdl (HoaDonKDLTheoKDL)
--- @desc: Tách phần doanh thu (DV & DTQ), chiết khấu (DV & DTQ), mã giảm giá KDL, phụ phí, trạng thái phục vụ, sự cố và đánh giá phục vụ theo từng KDL trong cùng 1 hóa đơn tổng
--- @owner: KDL (xem & cập nhật tiến độ phần của kdl_ma mình) & SAN (đối soát)
--- @access: KH=READ(đơn của mình) | KDL=READ(kdl_ma của mình) | SAN=READ/UPDATE(đối soát)
--- @rules: (1) Mỗi kdl_ma xuất hiện trong chitietlichtrinh_* của hóa đơn tạo đúng 1 dòng tại đây. (2) mgg_kdl_ma (nếu có) phải thuộc đúng kdl_ma của dòng này. (3) Là bảng cha của chitiettrangthai_hdkdl_theokdl, phuphi_hdkdl, yeucauxulysuco_dtq và danhgiaphucvukdl.
+-- @desc: Tách phần doanh thu (DV & DTQ), chiết khấu (DV & DTQ), giảm giá KDL, giảm giá Sàn phân bổ, phụ phí, mã đối soát SePay và liên kết phiếu tất toán phí sàn / phiếu trợ giá Sàn theo từng KDL trong cùng 1 hóa đơn tổng
+-- @owner: KDL (nhận thanh toán VietQR từ khách qua SePay, check-in vé, lập phiếu tất toán phí sàn) & SAN (lập phiếu trả trợ giá giảm giá Sàn)
+-- @access: KH=READ(đơn của mình) | KDL=READ(kdl_ma của mình) | SAN=READ
+-- @rules: (1) Mỗi kdl_ma xuất hiện trong chitietlichtrinh_* của hóa đơn tạo đúng 1 dòng tại đây kèm hdtkdl_madoisoat UNIQUE (hiển thị trên VietQR để Khách chuyển thẳng vào thongtinnhantien_kdl của KDL này). (2) G_i = tongtiendv + tongtiendtq; tongtiengiamkdl = MIN(G_i, G_i * mgg_kdl_phantram / 100, trần); tongtiengiamsan phân bổ theo G_i * mgg_san_phantramgiam / 100 (chặn trần <= G_i - tongtiengiamkdl); tongtienthanhtoan = MAX(0, G_i - tongtiengiamkdl - tongtiengiamsan); tienkdlthucnhan = MAX(0, G_i - tongtiengiamkdl - chieckhaudv - chieckhaudtq) (khi thống kê thực nhận sau hoàn tiền sự cố lấy MAX(0, tienkdlthucnhan - SUM(ht_kdl_sotienhoan))). (3) Khi hủy đơn đã thanh toán (DA_HUY): giữ nguyên tongtienthanhtoan gốc để lưu vết SePay, ghi phí hủy (MIN(tongtienthanhtoan, G_i * pphd_kdl_phantram / 100)) vào tongtienphuphi và cập nhật tienkdlthucnhan = phí hủy sau trừ % chiết khấu Sàn.
 CREATE TABLE hoadonkdltheokdl (
     hd_kdl_ma VARCHAR(50) NOT NULL,
     kdl_ma VARCHAR(50) NOT NULL,
+    hdtkdl_madoisoat VARCHAR(50) NOT NULL UNIQUE, -- [AUTO] Mã nội dung chuyển khoản VietQR SePay cho Khách thanh toán trực tiếp cho KDL này (vd: DHKDL000001)
     hdtkdl_tongtiendichvu NUMERIC(14,2) NOT NULL, -- [CALC] SUM(chitietlichtrinh_dvkdl.ctlt_dvkdl_thanhtien) thuộc KDL này
     hdtkdl_tongtiendiemthamquan NUMERIC(14,2) NOT NULL, -- [CALC] SUM(chitietlichtrinh_dtq.ctlt_dtq_thanhtien) thuộc KDL này
     hdtkdl_tongtienchieckhaudv NUMERIC(14,2) NOT NULL, -- [CALC] SUM(chitietlichtrinh_dvkdl.ctlt_dvkdl_tongtienchieckhau) thuộc KDL này
     hdtkdl_tongtienchieckhaudtq NUMERIC(14,2) NOT NULL, -- [CALC] SUM(chitietlichtrinh_dtq.ctlt_dtq_tongtienchieckhau) thuộc KDL này
-    hdtkdl_tongtienphuphi NUMERIC(14,2) NOT NULL, -- [CALC] Tổng phuphi_hdkdl của KDL này
-    hdtkdl_tongtiengiamkdl NUMERIC(14,2) NOT NULL, -- [CALC] Tiền giảm bởi mgg_kdl_ma của KDL này
-    hdtkdl_tongtiengiamsan NUMERIC(14,2) NOT NULL, -- [CALC] Phần giảm giá sàn phân bổ cho KDL này [TODO: chốt công thức phân bổ]
-    hdtkdl_tongtienthanhtoan NUMERIC(14,2) NOT NULL, -- [CALC] Số tiền khách trả cho phần của KDL này
-    hdtkdl_tienkdlthucnhan NUMERIC(14,2) NOT NULL, -- [CALC] Tiền KDL thực nhận sau chiết khấu/đối soát
+    hdtkdl_tongtienphuphi NUMERIC(14,2) NOT NULL, -- [CALC] Tổng phuphi_hdkdl của KDL này (0 khi đặt; cập nhật nếu hủy sau thanh toán)
+    hdtkdl_tongtiengiamkdl NUMERIC(14,2) NOT NULL, -- [CALC] Tiền giảm bởi mgg_kdl_ma tính % trên G_i = (tongtiendv + tongtiendtq)
+    hdtkdl_tongtiengiamsan NUMERIC(14,2) NOT NULL, -- [CALC] Tiền giảm bởi mgg_san_ma phân bổ cho KDL này (Sàn chuyển trả lại cho KDL qua pttg_ma)
+    hdtkdl_tongtienthanhtoan NUMERIC(14,2) NOT NULL, -- [CALC] Số tiền Khách quét VietQR chuyển cho KDL này = MAX(0, G_i - tongtiengiamkdl - tongtiengiamsan)
+    hdtkdl_tienkdlthucnhan NUMERIC(14,2) NOT NULL, -- [CALC] Doanh thu ròng của KDL sau giảm KDL & chiết khấu Sàn = MAX(0, G_i - tongtiengiamkdl - chieckhaudv - chieckhaudtq)
     hdtkdl_ghichu TEXT,
     mgg_kdl_ma VARCHAR(50),
+    pttps_ma VARCHAR(50), -- FK tới phieutattoanphisan (NULL = KDL chưa tất toán phí sàn của đơn này)
+    pttg_ma VARCHAR(50), -- FK tới phieutrogiagiamgiasan (NULL = Sàn chưa chuyển trả trợ giá giảm giá Sàn của đơn này)
     CONSTRAINT pk_hoadonkdltheokdl PRIMARY KEY (hd_kdl_ma, kdl_ma),
     CONSTRAINT ck_hoadonkdltheokdl_tongtiendichvu CHECK (hdtkdl_tongtiendichvu >= 0),
     CONSTRAINT ck_hoadonkdltheokdl_tongtiendiemthamquan CHECK (hdtkdl_tongtiendiemthamquan >= 0),
@@ -659,7 +709,9 @@ CREATE TABLE hoadonkdltheokdl (
     CONSTRAINT ck_hoadonkdltheokdl_tienkdlthucnhan CHECK (hdtkdl_tienkdlthucnhan >= 0),
     CONSTRAINT fk_hoadonkdltheokdl_hd_kdl_ma FOREIGN KEY (hd_kdl_ma) REFERENCES hoadonkhudulich (hd_kdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_hoadonkdltheokdl_kdl_ma FOREIGN KEY (kdl_ma) REFERENCES khudulich (kdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT,
-    CONSTRAINT fk_hoadonkdltheokdl_mgg_kdl_ma FOREIGN KEY (mgg_kdl_ma) REFERENCES magiamgiakhudulich (mgg_kdl_ma) ON UPDATE CASCADE ON DELETE SET NULL
+    CONSTRAINT fk_hoadonkdltheokdl_mgg_kdl_ma FOREIGN KEY (mgg_kdl_ma) REFERENCES magiamgiakhudulich (mgg_kdl_ma) ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_hoadonkdltheokdl_pttps_ma FOREIGN KEY (pttps_ma) REFERENCES phieutattoanphisan (pttps_ma) ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_hoadonkdltheokdl_pttg_ma FOREIGN KEY (pttg_ma) REFERENCES phieutrogiagiamgiasan (pttg_ma) ON UPDATE CASCADE ON DELETE SET NULL
 );
 
 
@@ -929,9 +981,9 @@ CREATE TABLE chitietlichtrinh_dtq (
 
 -- @table: chitiettrangthai_hdkdl (ChiTietTrangThai_HDKDL)
 -- @desc: Lịch sử chuyển trạng thái của hóa đơn tổng (hoadonkhudulich) theo 4 mã: CHO_THANH_TOAN, DA_THANH_TOAN, HOAN_THANH, DA_HUY
--- @owner: SYSTEM / SAN / KH (hủy đơn)
--- @access: KH=READ(self) | KDL=READ(đơn liên quan) | SAN=CREATE/READ
--- @triggers: (1) Đặt đơn -> khởi tạo CHO_THANH_TOAN ở cả đơn tổng và mọi KDL con. (2) Admin sàn xác nhận nhận tiền -> ghi DA_THANH_TOAN ở đơn tổng, đồng bộ DA_THANH_TOAN xuống mọi KDL con và tự động sinh toàn bộ vé vào ve_dv_kdl / ve_dtq_kdl. (3) Hủy đơn (khi CHO_THANH_TOAN hoặc quá 24h; hoặc khi DA_THANH_TOAN chưa có vé nào check-in, còn hạn pphd_kdl_thoigiandoi và NOW() < MIN(thoidiemdukien)) -> đồng bộ DA_HUY xuống mọi KDL con. (4) Khi tất cả KDL con đều đạt HOAN_THANH -> hệ thống tự ghi HOAN_THANH lên đơn tổng; gửi thongbao_kh và thongbao_kdl tương ứng.
+-- @owner: SYSTEM / SEPAY_WEBHOOK / KH (hủy đơn)
+-- @access: KH=READ(self) | KDL=READ(đơn liên quan) | SAN=READ
+-- @triggers: (1) Đặt đơn -> khởi tạo CHO_THANH_TOAN ở cả đơn tổng và mọi KDL con. (2) Khi SePay Webhook xác nhận tất cả các dòng hoadonkdltheokdl con đều đã DA_THANH_TOAN -> hệ thống tự động ghi DA_THANH_TOAN lên đơn tổng. (3) Hủy đơn (khi CHO_THANH_TOAN hoặc quá 24h; hoặc khi DA_THANH_TOAN chưa có vé nào check-in, còn hạn pphd_kdl_thoigiandoi và NOW() < MIN(thoidiemdukien)) -> đồng bộ DA_HUY xuống mọi KDL con. (4) Khi tất cả KDL con đều đạt HOAN_THANH -> hệ thống tự ghi HOAN_THANH lên đơn tổng; gửi thongbao_kh và thongbao_kdl tương ứng.
 CREATE TABLE chitiettrangthai_hdkdl (
     cttt_hdkdl_thoidiem TIMESTAMPTZ NOT NULL,
     cttt_hdkdl_ghichu TEXT,
@@ -944,9 +996,9 @@ CREATE TABLE chitiettrangthai_hdkdl (
 
 -- @table: chitiettrangthai_hdkdl_theokdl (ChiTietTrangThai_HDKDL_TheoKDL)
 -- @desc: Lịch sử chuyển trạng thái của từng phần hóa đơn theo KDL (hoadonkdltheokdl) theo 4 mã: CHO_THANH_TOAN, DA_THANH_TOAN, HOAN_THANH, DA_HUY
--- @owner: SYSTEM (tự chuyển HOAN_THANH khi check-in đủ 100% vé hoặc quá ca cuối) & KDL (chốt quá giờ) & SAN
--- @access: KH=READ(đơn của mình) | KDL=READ/CREATE(chốt quá giờ phần kdl_ma của mình) | SAN=CREATE/READ
--- @triggers: (1) Trong lúc khách đang check-in từng phần vé của KDL, trạng thái giữ nguyên là DA_THANH_TOAN. (2) Tự động ghi HOAN_THANH ngay khi 100% vé (ve_dv_kdl + ve_dtq_kdl) thuộc KDL này trong đơn có *_thoidiemcheckin IS NOT NULL, hoặc khi đã qua giờ kết thúc ca phục vụ cuối cùng của KDL này trong đơn (vé bỏ dở giữ NULL). (3) Khi tất cả các dòng hoadonkdltheokdl con của cùng hd_kdl_ma đều đạt HOAN_THANH -> hệ thống tự động ghi HOAN_THANH lên chitiettrangthai_hdkdl của hóa đơn tổng và gửi thongbao_kh.
+-- @owner: SYSTEM / SEPAY_WEBHOOK (tự chuyển DA_THANH_TOAN khi nhận tiền & tự chuyển HOAN_THANH khi check-in đủ 100% vé hoặc quá ca cuối) & KDL (chốt quá giờ)
+-- @access: KH=READ(đơn của mình) | KDL=READ/CREATE(chốt quá giờ phần kdl_ma của mình) | SAN=READ
+-- @triggers: (1) Khi SePay bắn webhook tiền vào STK của KDL khớp hdtkdl_madoisoat -> tự động ghi DA_THANH_TOAN cho KDL này và sinh toàn bộ vé (ve_dv_kdl, ve_dtq_kdl) thuộc KDL này trong đơn (nếu hdtkdl_tongtienthanhtoan = 0 do giảm 100% thì tự lên DA_THANH_TOAN & sinh vé ngay lúc đặt). (2) Tự động ghi HOAN_THANH ngay khi 100% vé thuộc KDL này trong đơn đã check-in, hoặc khi đã qua giờ kết thúc ca phục vụ cuối cùng của KDL này trong đơn (vé bỏ dở giữ NULL). (3) Khi tất cả KDL con cùng hd_kdl_ma đều đạt DA_THANH_TOAN hoặc đều đạt HOAN_THANH -> tự động đồng bộ trạng thái tương ứng lên chitiettrangthai_hdkdl của đơn tổng và gửi thongbao_kh.
 CREATE TABLE chitiettrangthai_hdkdl_theokdl (
     cttt_hdkdl_kdl_thoidiem TIMESTAMPTZ NOT NULL,
     cttt_hdkdl_kdl_ghichu TEXT,
@@ -1121,23 +1173,47 @@ CREATE TABLE yeucauxulysuco_dtq (
 );
 
 -- @table: hoantien_kdl (HoanTien_KDL)
--- @desc: Phiếu hoàn tiền phát sinh từ yêu cầu xử lý sự cố (yeucauxulysuco_dtq)
--- @owner: SAN / KDL [TODO: chốt ai thực hiện chuyển tiền hoàn]
+-- @desc: Phiếu hoàn tiền phát sinh từ yêu cầu xử lý sự cố (yeucauxulysuco_dtq), đối soát tự động qua SePay Webhook
+-- @owner: SAN (duyệt sự cố & lập phiếu hoàn tiền) & KDL (quét VietQR hoàn tiền cho Khách vì KDL giữ tiền đơn) & SYSTEM/SEPAY
 -- @access: KH=READ(self) | KDL=READ(self) | SAN=CREATE/UPDATE
--- @triggers: Khi hoàn tiền thành công -> gửi thongbao_kh cho khách hàng.
+-- @triggers: Admin sàn duyệt sự cố tạo phiếu hoàn với mã ht_kdl_ma (NGOẠI LỆ: hiển thị trong nội dung QR hoàn tiền); KDL quét VietQR chuyển hoàn vào STK khách đã cung cấp -> SePay bắn webhook tiền ra ('OUT') khớp ht_kdl_ma tự động bật ht_kdl_trangthaihoantien = TRUE, ht_kdl_thoidiemhoantien = NOW() và gửi thongbao_kh.
 CREATE TABLE hoantien_kdl (
-    ht_kdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
+    ht_kdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Mã phiếu hoàn kiêm mã nội dung chuyển khoản đối soát SePay (vd: HTKDL000001)
     ht_kdl_ten VARCHAR(100),
     ht_kdl_mota TEXT,
-    ht_kdl_hinhanh TEXT, -- [URL] Ảnh chứng từ/minh chứng hoàn tiền
+    ht_kdl_hinhanh TEXT, -- [URL] Ảnh chứng từ/minh chứng hoàn tiền (tùy chọn bổ sung)
     ht_kdl_thoidiemlap TIMESTAMPTZ NOT NULL,
     ht_kdl_thoidiemhoantien TIMESTAMPTZ,
     ht_kdl_sotienhoan NUMERIC(14,2) NOT NULL,
-    ht_kdl_trangthaihoantien BOOLEAN NOT NULL, -- [DEFAULT=FALSE] FALSE=chưa hoàn tiền, TRUE=đã hoàn tiền
+    ht_kdl_trangthaihoantien BOOLEAN NOT NULL, -- [DEFAULT=FALSE] FALSE=chờ chuyển hoàn, TRUE=SePay đã xác nhận hoàn tiền
     ycxlsc_kdl_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_hoantien_kdl PRIMARY KEY (ht_kdl_ma),
     CONSTRAINT ck_hoantien_kdl_ht_kdl_sotienhoan CHECK (ht_kdl_sotienhoan >= 0),
     CONSTRAINT fk_hoantien_kdl_ycxlsc_kdl_ma FOREIGN KEY (ycxlsc_kdl_ma) REFERENCES yeucauxulysuco_dtq (ycxlsc_kdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- @table: giaodich_sepay (GiaoDich_SePay)
+-- @desc: Nhật ký toàn bộ biến động giao dịch ngân hàng nhận từ SePay Webhook để đối soát tự động 100% (Khách trả đơn cho KDL, KDL tất toán phí sàn cho Sàn, Sàn chuyển trả tiền giảm giá cho KDL, Hoàn tiền cho Khách) và chống xử lý trùng (Idempotency)
+-- @owner: SYSTEM (SePay Webhook) & SAN (giám sát đối soát tự động)
+-- @access: SAN=READ | KDL=READ(giao dịch thuộc STK của KDL mình) | SYSTEM=CREATE
+-- @rules: gdsp_sepay_id UNIQUE chặn tuyệt đối xử lý trùng khi SePay retry webhook; hệ thống bóc tách gdsp_madoisoat từ code/content để tự động kích hoạt trạng thái trên hoadonkdltheokdl (DHKDL*), phieutattoanphisan (TTPS*), phieutrogiagiamgiasan (TTTG*) hoặc hoantien_kdl (HTKDL*).
+CREATE TABLE giaodich_sepay (
+    gdsp_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
+    gdsp_sepay_id VARCHAR(50) NOT NULL UNIQUE, -- ID giao dịch duy nhất từ SePay payload (chặn xử lý trùng Idempotency)
+    gdsp_nganhang VARCHAR(100) NOT NULL, -- Tên/mã ngân hàng từ SePay (gateway)
+    gdsp_sotaikhoan VARCHAR(50) NOT NULL, -- Số tài khoản phát sinh giao dịch (accountNumber)
+    gdsp_loaigiaodich VARCHAR(10) NOT NULL, -- 'IN' (tiền vào) hoặc 'OUT' (tiền ra)
+    gdsp_sotien NUMERIC(14,2) NOT NULL, -- Số tiền giao dịch thực tế (transferAmount)
+    gdsp_noidung TEXT, -- Nội dung chuyển khoản gốc (content)
+    gdsp_madoisoat VARCHAR(50), -- Mã đối soát bóc tách được (DHKDL* / TTPS* / TTTG* / HTKDL*)
+    gdsp_mathamchieu VARCHAR(100), -- Mã tham chiếu ngân hàng (referenceCode)
+    gdsp_thoidiemgiaodich TIMESTAMPTZ NOT NULL, -- Thời điểm giao dịch ngân hàng (transactionDate)
+    gdsp_thoidiemnhan TIMESTAMPTZ DEFAULT NOW() NOT NULL, -- Thời điểm hệ thống nhận webhook
+    gdsp_dakhop BOOLEAN DEFAULT FALSE NOT NULL, -- TRUE = đã khớp & kích hoạt đối soát tự động thành công
+    gdsp_ketqua TEXT, -- Ghi chú kết quả khớp tự động
+    CONSTRAINT pk_giaodich_sepay PRIMARY KEY (gdsp_ma),
+    CONSTRAINT ck_giaodich_sepay_loaigiaodich CHECK (gdsp_loaigiaodich IN ('IN', 'OUT')),
+    CONSTRAINT ck_giaodich_sepay_sotien CHECK (gdsp_sotien > 0)
 );
 
 -- @table: minhchungsuco_ha_kdl (MinhChungSuCo_HA_KDL)
@@ -1329,5 +1405,12 @@ CREATE INDEX idx_chitietlichtrinh_dtq_kgpvkdl_ma ON chitietlichtrinh_dtq (kgpvkd
 CREATE INDEX idx_chitietlichtrinh_dvkdl_kgpvkdl_ma ON chitietlichtrinh_dvkdl (kgpvkdl_ma);
 CREATE INDEX idx_ve_dtq_kdl_ctlt_dtq ON ve_dtq_kdl (lt_ma, dtq_ma, dtv_ma, kgpvkdl_ma, ctlt_dtq_thoidiemdukien);
 CREATE INDEX idx_ve_dv_kdl_ctlt_dvkdl ON ve_dv_kdl (lt_ma, dtv_ma, dvkdl_ma, kgpvkdl_ma, ctlt_dvkdl_thoidiemdukien);
+CREATE INDEX idx_phieutattoanphisan_kdl_ma ON phieutattoanphisan (kdl_ma);
+CREATE INDEX idx_phieutattoanphisan_ttnt_stmdtdl ON phieutattoanphisan (nhg_ma, stmdtdl_ma, ttnt_stmdtdl_sotaikhoan);
+CREATE INDEX idx_phieutrogiagiamgiasan_stmdtdl_ma ON phieutrogiagiamgiasan (stmdtdl_ma);
+CREATE INDEX idx_phieutrogiagiamgiasan_ttnt_kdl ON phieutrogiagiamgiasan (kdl_ma, nhg_ma, ttnt_kdl_sotaikhoan);
+CREATE INDEX idx_hoadonkdltheokdl_pttps_ma ON hoadonkdltheokdl (pttps_ma);
+CREATE INDEX idx_hoadonkdltheokdl_pttg_ma ON hoadonkdltheokdl (pttg_ma);
+CREATE INDEX idx_giaodich_sepay_madoisoat ON giaodich_sepay (gdsp_madoisoat);
 
 COMMIT;

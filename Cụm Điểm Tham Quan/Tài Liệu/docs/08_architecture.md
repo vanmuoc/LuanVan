@@ -1,6 +1,6 @@
 # 08 — Bộ Quy chuẩn Kiến trúc & Kỹ thuật Hệ thống (To-Be)
 
-Tài liệu đặc tả kiến trúc chuẩn hóa tối ưu cho **Sàn TMĐT Du lịch — Cụm Điểm Tham Quan** (`71 bảng PostgreSQL`), kết hợp phân lớp sạch, hợp đồng dữ liệu chặt chẽ, tối ưu hiệu năng/giao dịch đa KDL và giao diện responsive toàn dải `320px → 3440px`.
+Tài liệu đặc tả kiến trúc chuẩn hóa tối ưu cho **Sàn TMĐT Du lịch — Cụm Điểm Tham Quan** (`74 bảng PostgreSQL` · đối soát tự động SePay Webhook), kết hợp phân lớp sạch, hợp đồng dữ liệu chặt chẽ, tối ưu hiệu năng/giao dịch đa KDL và giao diện responsive toàn dải `320px → 3440px`.
 
 Phân nhánh theo đúng 3 actor + phần dùng chung:
 - `san/` — Admin sàn (`role: 'SAN'`)
@@ -161,7 +161,7 @@ frontend/
 }
 ```
 - `data` luôn tồn tại (danh sách rỗng trả `[]`, không trả `null`).
-- **Ẩn khóa mã trên UI — ngoại lệ duy nhất cho Mã vé điện tử:** Trên giao diện tuyệt đối không hiển thị hoặc cho phép sửa bất kỳ cột `*_ma` nào (FE chỉ dùng `*_ma` ngầm làm `key` / tham số gọi API chi tiết-sửa-xóa, và tuyệt đối không bao giờ trả cột hash mật khẩu) — **ngoại trừ duy nhất `ve_dv_kdl_ma` và `ve_dtq_kdl_ma`** vẫn cấm sửa nhưng **được phép hiển thị công khai kèm mã QR** làm *Mã vé điện tử* để khách xuất trình và nhân viên KDL quét/tra cứu check-in.
+- **Ẩn khóa mã trên UI — ngoại lệ cho Mã vé điện tử & Mã nội dung SePay:** Trên giao diện tuyệt đối không hiển thị hoặc cho phép sửa bất kỳ cột `*_ma` nào (FE chỉ dùng `*_ma` ngầm làm `key` / tham số nội bộ, và tuyệt đối không bao giờ trả cột hash mật khẩu) — **ngoại trừ `ve_dv_kdl_ma`, `ve_dtq_kdl_ma`** (hiển thị kèm QR làm *Mã vé điện tử*) và **các mã nội dung chuyển khoản VietQR để SePay tự động bóc tách** (`hdtkdl_madoisoat`, `pttps_ma`, `pttg_ma`, `ht_kdl_ma`).
 - Tiền trả về dạng chuỗi thập phân từ `NUMERIC(14,2)` (vd `"150000.00"`), FE format hiển thị `vi-VN`.
 
 ### 3.2. JSON Lỗi & Bảng mã chuẩn (`shared/errors/codes.js`)
@@ -188,9 +188,9 @@ frontend/
 
 ---
 
-## 4. Sáu tối ưu kiến trúc đặc thù cho Sàn Du lịch Cụm Điểm Tham Quan
+## 4. Bảy tối ưu kiến trúc đặc thù cho Sàn Du lịch Cụm Điểm Tham Quan
 
-Đây là 6 cơ chế thiết kế riêng cho cấu trúc 71 bảng của dự án nhằm triệt tiêu lỗi dữ liệu, deadlock và lặp code:
+Đây là 7 cơ chế thiết kế riêng cho cấu trúc 74 bảng của dự án nhằm triệt tiêu lỗi dữ liệu, deadlock, trùng giao dịch SePay và lặp code:
 
 ### 4.1. Helper Transaction chuẩn & Mọi Model đều nhận `client = db`
 - Viết 1 hàm duy nhất `withTransaction(fn)` tại `shared/utils/tx.js` (tự `connect()`, `BEGIN`, `COMMIT`, `ROLLBACK` và `client.release()` trong `finally`).
@@ -223,6 +223,15 @@ Trong schema, `dichvu_kdl` không có trực tiếp cột `kdl_ma` (mà đi qua 
 ### 4.6. Mẫu truy vấn bảng lịch sử theo mốc thời gian & Tự dọn file Upload rác
 - **Bảng hiệu lực theo thời điểm** (`gia_dvkdl`, `giathamquan`, `phichieckhausan`, `phuphihuydonkdl`) và **bảng trạng thái mới nhất** (`chitiet_tt_duyet_dvkdl`, `chitiet_ttd_dtq`, `chitiettrangthai_hdkdl`): dùng `DISTINCT ON (...) ... WHERE thoidiem <= $asOf ORDER BY ..., thoidiem DESC` hoặc `LEFT JOIN LATERAL (... LIMIT 1)` — **cấm** chạy vòng lặp query từng dòng (N+1).
 - **Dọn file rác (`upload.js` + `errorHandler.js`):** Multer lưu file với tên `crypto.randomUUID() + ext` vào thư mục `/uploads/<phan_loai>/` ngoài `src/` và đẩy đường dẫn vào `req._uploadedFiles`. Nếu validator ném `422` hoặc transaction rollback, `errorHandler` tự động `fs.unlink` toàn bộ `req._uploadedFiles` để ổ đĩa không bao giờ tồn file mồ côi.
+
+### 4.7. Đối soát tự động SePay Webhook & Chống xử lý trùng Idempotency (`POST /api/public/webhooks/sepay`)
+- Xác thực chữ ký/khóa Webhook từ header `Authorization: Apikey <SEPAY_WEBHOOK_API_KEY>` (sai khóa → trả `401 UNAUTHORIZED`).
+- Bọc toàn bộ xử lý Webhook trong `withTransaction`: thực hiện `INSERT INTO giaodich_sepay (..., gdsp_sepay_id) VALUES (...) ON CONFLICT (gdsp_sepay_id) DO NOTHING RETURNING gdsp_ma` — nếu không có dòng trả về (SePay gọi retry trùng ID) thì `COMMIT` và trả ngay `200 OK` để đảm bảo **Idempotency tuyệt đối**.
+- Tự động phân tuyến theo tiền tố mã bóc tách `gdsp_madoisoat` (`code` / `content`):
+  1. `DHKDL*` (`IN` vào STK KDL, `transferAmount >= hdtkdl_tongtienthanhtoan`): chuyển `hoadonkdltheokdl` sang `DA_THANH_TOAN`, sinh tự động toàn bộ vé `ve_dv_kdl` & `ve_dtq_kdl` thuộc KDL đó (và đồng bộ đơn tổng nếu tất cả KDL con đã thanh toán).
+  2. `TTPS*` (`IN` vào STK Sàn, `transferAmount >= pttps_tongtien`): bật `phieutattoanphisan.pttps_trangthai = TRUE` (KDL tất toán phí sàn).
+  3. `TTTG*` (`IN` vào STK KDL, `transferAmount >= pttg_tongtien`): bật `phieutrogiagiamgiasan.pttg_trangthai = TRUE` (Sàn trả tiền trợ giá giảm giá Sàn cho KDL).
+  4. `HTKDL*` (`OUT` từ STK KDL, `transferAmount >= ht_kdl_sotienhoan`): bật `hoantien_kdl.ht_kdl_trangthaihoantien = TRUE` (hoàn tiền sự cố cho khách).
 
 ---
 

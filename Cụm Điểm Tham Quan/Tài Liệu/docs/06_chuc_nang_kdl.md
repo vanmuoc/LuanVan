@@ -21,7 +21,8 @@
 | **3. Sản phẩm & Tồn vé** | Dịch vụ | `/kdl/dich-vu` | `[KDL-06]` + `[KDL-08]` *(nút Gửi duyệt)* + `[KDL-09]`, `[KDL-10]` *(hộp thoại Giá & Tồn vé)* |
 | | Điểm tham quan | `/kdl/diem-tham-quan` | `[KDL-07]` + `[KDL-08]` *(nút Gửi duyệt)* + `[KDL-09]`, `[KDL-10]` *(hộp thoại Giá & Tồn vé)* |
 | | Đề xuất danh mục lên Sàn | `/kdl/de-xuat-danh-muc` | `[KDL-11]` *(kèm nút mở nhanh ngay trong form tạo DV/DTQ)* |
-| **4. Kinh doanh & CSKH** | Đơn hàng & Đối soát | `/kdl/don-hang` | `[KDL-14]` |
+| **4. Kinh doanh & CSKH** | Đơn hàng & Check-in vé | `/kdl/don-hang` | `[KDL-14]` |
+| | Tất toán phí sàn (SePay) | `/kdl/tat-toan-phi-san` | `[KDL-19]` *(gộp đơn quét VietQR trả phí sàn & theo dõi trợ giá từ Sàn)* |
 | | Mã giảm giá KDL | `/kdl/ma-giam-gia` | `[KDL-12]` |
 | | Đánh giá & Phản hồi | `/kdl/danh-gia` | `[KDL-15]` *(3 tab: Dịch vụ · Điểm tham quan · Phục vụ)* |
 | | Gửi thông báo khách theo dõi | `/kdl/thong-bao-khach` | `[KDL-17]` |
@@ -37,18 +38,18 @@
 - **Vị trí giao diện:** Trang ngoài Dashboard (`/kdl/dang-ky`)
 - **Bảng đọc (`READ`):** `khudulich` *(kiểm tra trùng email)*, `xa`, `tinh`
 - **Bảng ghi (`WRITE`):** `dia_chi` (`INSERT`), `khudulich` (`INSERT`), `hinhanhgioithieukdl` (`INSERT`), `videogioithieukdl` (`INSERT` nếu có)
-- **Giao diện / Đầu vào:** Nhập `kdl_ten`, `kdl_mota`, ảnh đại diện, `kdl_email`, mật khẩu, chọn tỉnh/xã + nhập `dc_mota`, `dc_gps`, tải lên **ít nhất 1** ảnh giới thiệu *(ảnh đặt làm ảnh chính có `hsgtkdl_thutu = 0`; video không bắt buộc)*.
-- **Điều kiện chặn (Validate):** Trùng `kdl_email`; thiếu ảnh giới thiệu (< 1 ảnh); `xa_ma` không tồn tại.
-- **Xử lý chính:** Trong 1 transaction: sinh `dc_ma` tạo `dia_chi` → sinh `kdl_ma`, băm `kdl_hashpass`, đặt `kdl_danhgia = 0.0`, `kdl_theodoi = 0` tạo `khudulich` → lưu các dòng `hinhanhgioithieukdl` (ảnh chính `hsgtkdl_thutu = 0`) và `videogioithieukdl`.
-- **Hệ quả kéo theo:** `[TODO: tài khoản KDL mới đăng ký dùng được ngay hay cần Admin sàn duyệt?]`.
+- **Giao diện / Đầu vào:** Nhập `kdl_ten`, `kdl_mota`, ảnh đại diện, `kdl_email`, mật khẩu (`>= 8 ký tự` gồm chữ & số), chọn tỉnh/xã + nhập `dc_mota`, chấm chọn tọa độ `dc_gps` (`"lat,lng"`) trên bản đồ **Leaflet / OpenStreetMap**, tải lên **ít nhất 1** ảnh giới thiệu *(ảnh đặt làm ảnh chính có `hsgtkdl_thutu = 0`; video không bắt buộc)*.
+- **Điều kiện chặn (Validate):** Trùng `kdl_email`; thiếu ảnh giới thiệu (< 1 ảnh); `xa_ma` không tồn tại; sai định dạng `dc_gps` / mật khẩu.
+- **Xử lý chính:** Trong 1 transaction: sinh `dc_ma` tạo `dia_chi` → sinh `kdl_ma`, băm `kdl_hashpass`, đặt `kdl_danhgia = 0.00`, `kdl_theodoi = 0` tạo `khudulich` → lưu các dòng `hinhanhgioithieukdl` (ảnh chính `hsgtkdl_thutu = 0`) và `videogioithieukdl`.
+- **Hệ quả kéo theo:** Tài khoản KDL đăng ký xong **đăng nhập và cấu hình được ngay** (việc hiển thị bán công khai trên sàn được kiểm soát chặt qua bước Admin Sàn duyệt từng Dịch vụ và Điểm tham quan).
 
-### [KDL-02] Đăng nhập, Cập nhật hồ sơ, Media giới thiệu & Tài khoản nhận tiền
+### [KDL-02] Đăng nhập, Cập nhật hồ sơ, Media giới thiệu & Tài khoản nhận tiền SePay
 - **Actor:** PUBLIC (đăng nhập) / KDL (quản lý hồ sơ)
 - **Vị trí giao diện:** Trang ngoài Dashboard (`/kdl/dang-nhap`) & `Sidebar > 5. Hộp thư & Hồ sơ > Hồ sơ & Ngân hàng KDL (/kdl/ho-so)` *(3 tab)*
 - **Bảng đọc (`READ`):** `khudulich`, `dia_chi`, `xa`, `tinh`, `hinhanhgioithieukdl`, `videogioithieukdl`, `thongtinnhantien_kdl`, `nganhang`
 - **Bảng ghi (`WRITE`):** `khudulich` (`UPDATE`), `dia_chi` (`UPDATE`), `hinhanhgioithieukdl` (`INSERT`/`UPDATE`/`DELETE`), `videogioithieukdl` (`INSERT`/`UPDATE`/`DELETE`), `thongtinnhantien_kdl` (`INSERT`/`UPDATE`/`DELETE`)
-- **Giao diện / Đầu vào:** Đăng nhập bằng `kdl_email` + mật khẩu; sửa thông tin giới thiệu, địa chỉ, album ảnh/video (chọn ảnh chính sẽ gán `hsgtkdl_thutu = 0`), danh sách tài khoản ngân hàng nhận tiền đối soát (chọn ngân hàng kèm `nhg_logo`, `nhg_bin`).
-- **Điều kiện chặn (Validate):** **Cấm sửa** `kdl_ma` và `kdl_email`; không cho xóa hết ảnh giới thiệu (phải luôn còn `>= 1` ảnh trong `hinhanhgioithieukdl`).
+- **Giao diện / Đầu vào:** Đăng nhập bằng `kdl_email` + mật khẩu; sửa thông tin giới thiệu, địa chỉ & ghim bản đồ `dc_gps` (`"lat,lng"`), album ảnh/video (ảnh chính `hsgtkdl_thutu = 0`), danh sách tài khoản ngân hàng nhận tiền thanh toán đơn từ khách & nhận trợ giá từ Sàn (chọn ngân hàng kèm `nhg_logo`, `nhg_bin`, đánh dấu **1 tài khoản mặc định `ttnt_kdl_macdinh = TRUE`** kết nối đối soát tự động SePay).
+- **Điều kiện chặn (Validate):** **Cấm sửa** `kdl_ma` và `kdl_email`; không cho xóa hết ảnh giới thiệu (`>= 1` ảnh); đăng nhập sai `5 lần` liên tiếp khóa tạm `15 phút` trên RAM server (`429 RATE_LIMITED`).
 - **Xử lý chính:** Cấp JWT (`role: 'KDL'`, `kdl_ma`) khi đăng nhập; cập nhật hồ sơ, media và tài khoản nhận tiền thuộc `req.auth.kdl_ma`.
 - **Hệ quả kéo theo:** Xóa file ảnh/video cũ trên ổ đĩa khi KDL thay hoặc xóa media.
 
@@ -82,7 +83,7 @@
 - **Bảng đọc (`READ`):** `khunggiophucvu`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`
 - **Bảng ghi (`WRITE`):** `khunggiophucvu` (`INSERT`/`UPDATE`/`DELETE`)
 - **Giao diện / Đầu vào:** Tạo/sửa/bật-tắt ca phục vụ (`kgpvkdl_ten`, `kgpvkdl_batdau`, `kgpvkdl_ketthuc`, `kgpvkdl_mota`, `kgpvkdl_trangthai`).
-- **Điều kiện chặn (Validate):** Cô lập theo `req.auth.kdl_ma`; `[TODO: cấm hay cho phép ca qua đêm ketthuc < batdau]`; **cấm xóa cứng** khi khung giờ đã phát sinh trong giá/tồn/lịch trình (hướng dẫn KDL gạt `kgpvkdl_trangthai = FALSE`).
+- **Điều kiện chặn (Validate):** Cô lập theo `req.auth.kdl_ma`; **cấm ca phục vụ qua đêm** (`kgpvkdl_ketthuc > kgpvkdl_batdau` trong cùng một ngày); **cấm xóa cứng** khi khung giờ đã phát sinh trong giá/tồn/lịch trình (hướng dẫn KDL gạt `kgpvkdl_trangthai = FALSE`).
 - **Xử lý chính:** Tạo mới (mặc định `kgpvkdl_trangthai = TRUE`), cập nhật thông tin hoặc bật/tắt trạng thái hoạt động của ca.
 - **Hệ quả kéo theo:** Ca bị tắt (`FALSE`) sẽ ẩn khỏi màn chọn khung giờ đặt mới của khách hàng nhưng vẫn giữ nguyên dữ liệu lịch sử.
 
@@ -132,7 +133,7 @@
 - **Giao diện / Đầu vào:** Chọn DV/DTQ, chọn đối tượng vé (`dtv_ma`), chọn khung giờ (`kgpvkdl_ma`), nhập mức giá mới và thời điểm bắt đầu áp dụng.
 - **Điều kiện chặn (Validate):** DV/DTQ và khung giờ thuộc `req.auth.kdl_ma`; cặp `(DV/DTQ, khung giờ)` đã được bật ở bảng nối `khunggio_*`; `gia >= 0`.
 - **Xử lý chính:** Chỉ `INSERT` thêm mốc giá mới theo thời điểm (không `UPDATE` đè lịch sử giá cũ để bảo toàn đối chiếu).
-- **Hệ quả kéo theo:** Các lượt thêm vào lịch trình từ mốc áp dụng trở đi lấy mức giá mới; các hóa đơn đã chốt trước đó không bị đổi giá.
+- **Hệ quả kéo theo:** Các lượt thêm vào lịch trình từ mốc áp dụng trở đi lấy mức giá mới; các hóa đơn đã chốt trước đó không bị đổi giá; **việc thêm mức giá mới ở `[KDL-09]` và chỉnh tồn vé ngày ở `[KDL-10]` vẫn giữ nguyên trạng thái `DA_DUYET`** (chỉ sửa nội dung/ảnh ở `[KDL-06]`/`[KDL-07]` mới quay về `CHUA_GUI_DUYET`).
 
 ### [KDL-10] Quản lý Tồn vé theo Ngày & Khung giờ (`dvkdl_tonngay`, `dtq_tonngay`)
 - **Actor:** KDL
@@ -165,7 +166,7 @@
 - **Bảng ghi (`WRITE`):** `magiamgiakhudulich` (`INSERT`/`UPDATE`/`DELETE`), `kho_mggkdl_kh` (`DELETE` khi mã ngừng hiệu lực), `thongbao_kh` (`INSERT` hàng loạt), `thongbao_kh_hinh_anh` (`INSERT` nếu có ảnh voucher)
 - **Giao diện / Đầu vào:** Tạo/sửa/bật-tắt voucher của KDL (`mgg_kdl_ten`, `mgg_kdl_mota`, ảnh, `thoigianbatdau`, `thoigianketthuc`, `soluongconlai`, `phantram`, `sotiengiamtoidamoilan`, `trangthai`); xem thống kê số lượt khách đã lưu vào `kho_mggkdl_kh`.
 - **Điều kiện chặn (Validate):** Cô lập theo `req.auth.kdl_ma`; `thoigianketthuc > thoigianbatdau`; `phantram` trong `0..100`; `soluongconlai >= 0`.
-- **Xử lý chính:** Lưu hoặc cập nhật bản ghi `magiamgiakhudulich`.
+- **Xử lý chính:** Tự động tính `mgg_kdl_tongthoigian` bằng tổng số **giờ** hiệu lực (`thoigianketthuc - thoigianbatdau`), lưu hoặc cập nhật bản ghi `magiamgiakhudulich`.
 - **Hệ quả kéo theo:**
   - Khi tạo mới hoặc cập nhật mở lại mã giảm giá → **tự động gửi batch `thongbao_kh`** tới toàn bộ khách hàng đang theo dõi KDL trong `kh_theodoi_kdl`.
   - Khi tắt mã (`mgg_kdl_trangthai = FALSE`) hoặc mã hết hạn → tự động gửi `thongbao_kh` báo cho các khách hàng đã lưu mã đó rồi xóa khỏi `kho_mggkdl_kh`.
@@ -180,18 +181,30 @@
 - **Xử lý chính:** Chỉ `INSERT` thêm bản ghi mốc chính sách mới (không xóa/ghi đè mốc cũ vì hệ thống tra theo mốc gần nhất trước thời điểm hủy).
 - **Hệ quả kéo theo:** Áp dụng cho các lượt hủy đơn phát sinh từ sau `pphd_kdl_thoigian`.
 
-### [KDL-14] Xem Đơn hàng thuộc KDL, Quét/Check-in từng vé, Doanh thu đối soát & Sự cố
+### [KDL-14] Xem Đơn hàng thuộc KDL, Nhận thanh toán SePay, Quét/Check-in từng vé & Hoàn tiền sự cố
 - **Actor:** KDL
-- **Vị trí giao diện:** `Sidebar > 4. Kinh doanh & CSKH > Đơn hàng & Đối soát (/kdl/don-hang)`
-- **Bảng đọc (`READ`):** `hoadonkdltheokdl`, `hoadonkhudulich`, `khachhang`, `chitiettrangthai_hdkdl`, `chitiettrangthai_hdkdl_theokdl`, `trangthaidon`, `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `ve_dv_kdl`, `ve_dtq_kdl`, `dichvu_kdl`, `diem_tham_quan`, `khunggiophucvu`, `phuphi_hdkdl`, `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`, `hoantien_kdl`
+- **Vị trí giao diện:** `Sidebar > 4. Kinh doanh & CSKH > Đơn hàng & Check-in vé (/kdl/don-hang)`
+- **Bảng đọc (`READ`):** `hoadonkdltheokdl`, `hoadonkhudulich`, `khachhang`, `chitiettrangthai_hdkdl`, `chitiettrangthai_hdkdl_theokdl`, `trangthaidon`, `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `ve_dv_kdl`, `ve_dtq_kdl`, `dichvu_kdl`, `diem_tham_quan`, `khunggiophucvu`, `phuphi_hdkdl`, `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`, `hoantien_kdl`, `giaodich_sepay`, `nganhang`
 - **Bảng ghi (`WRITE`):** `ve_dv_kdl` (`UPDATE ve_dv_kdl_thoidiemcheckin, ve_dv_kdl_ghichucheckin`), `ve_dtq_kdl` (`UPDATE ve_dtq_kdl_thoidiemcheckin, ve_dtq_kdl_ghichucheckin`), `chitiettrangthai_hdkdl_theokdl` (`INSERT` tự động `HOAN_THANH` khi check-in đủ 100% vé hoặc khi chốt quá giờ sau ca cuối), `chitiettrangthai_hdkdl` (`INSERT` tự động `HOAN_THANH` khi tất cả KDL con hoàn thành), `thongbao_kh` (`INSERT`)
-- **Giao diện / Đầu vào:** Lọc đơn theo khoảng ngày, 4 trạng thái đơn (`CHO_THANH_TOAN`, `DA_THANH_TOAN`, `HOAN_THANH`, `DA_HUY`), tìm kiếm nhanh theo **Mã vé điện tử (`ve_dv_kdl_ma`, `ve_dtq_kdl_ma`)** hoặc quét mã QR vé; mở chi tiết các vé thuộc KDL mình, **bấm Check-in lẻ từng vé hoặc tích chọn nhiều vé check-in 1 lượt** kèm ghi chú check-in (chỉ có check-in, không có check-out), hoàn tác vé bấm nhầm khi chưa đủ 100% vé, hoặc bấm *"Chốt hoàn tất quá giờ"* sau khi đã qua ca phục vụ cuối cùng mà đoàn đi thiếu người; xem doanh thu đối soát & phiếu sự cố/hoàn tiền.
+- **Giao diện / Đầu vào:** Lọc đơn theo khoảng ngày, 4 trạng thái đơn (`CHO_THANH_TOAN`, `DA_THANH_TOAN`, `HOAN_THANH`, `DA_HUY`), tìm kiếm nhanh theo **Mã vé điện tử (`ve_dv_kdl_ma`, `ve_dtq_kdl_ma`)**, mã đối soát `hdtkdl_madoisoat` hoặc quét mã QR vé; mở chi tiết các vé thuộc KDL mình, **bấm Check-in lẻ từng vé hoặc tích chọn nhiều vé check-in 1 lượt** kèm ghi chú check-in (chỉ có check-in, không có check-out), hoàn tác vé bấm nhầm khi chưa đủ 100% vé, hoặc bấm *"Chốt hoàn tất quá giờ"* sau khi đã qua ca phục vụ cuối cùng mà đoàn đi thiếu người; xem nhật ký tiền khách đã chuyển vào qua `giaodich_sepay`, và mở mã **QR VietQR hoàn tiền** (nội dung chứa `ht_kdl_ma`) khi có phiếu hoàn sự cố `hoantien_kdl` để quét chuyển hoàn tự động qua SePay.
 - **Điều kiện chặn (Validate):**
   - Cô lập chặt theo `req.auth.kdl_ma` (không lộ phần vé/doanh thu của KDL khác trong cùng hóa đơn tổng).
-  - Chỉ được check-in vé khi `hoadonkdltheokdl` đang ở **`DA_THANH_TOAN`** và đúng ngày dự kiến **`CURRENT_DATE = DATE(ctlt_*_thoidiemdukien)`** (nếu khách đến lệch khung giờ trong ngày thì ghi vào `*_ghichucheckin`); chỉ được hoàn tác check-in về `NULL` khi `hoadonkdltheokdl` vẫn đang `DA_THANH_TOAN` (chưa chuyển sang `HOAN_THANH`).
+  - Chỉ được check-in vé khi `hoadonkdltheokdl` đang ở **`DA_THANH_TOAN`** (đã được SePay Webhook tự động xác nhận nhận tiền) và đúng ngày dự kiến **`CURRENT_DATE = DATE(ctlt_*_thoidiemdukien)`**; chỉ được hoàn tác check-in về `NULL` khi `hoadonkdltheokdl` vẫn đang `DA_THANH_TOAN`.
   - Nút chốt hoàn tất quá giờ chỉ cho phép khi `hoadonkdltheokdl` đang `DA_THANH_TOAN` và thời điểm hiện tại đã vượt qua `MAX(DATE(thoidiemdukien) + kgpvkdl_ketthuc)` của KDL mình trong đơn.
-- **Xử lý chính:** Trả danh sách & chi tiết tách riêng doanh thu Dịch vụ (`hdtkdl_tongtiendichvu`), doanh thu Điểm tham quan (`hdtkdl_tongtiendiemthamquan`), chiết khấu DV/DTQ, giảm giá KDL, phụ phí, `hdtkdl_tienkdlthucnhan` và danh sách từng vé (`ve_dv_kdl_ma`, `ve_dtq_kdl_ma` kèm tiến độ `Đã check-in X/Y vé`). Trong transaction khi check-in vé: cập nhật `*_thoidiemcheckin = NOW()`, kiểm tra nếu **100% số vé** thuộc `kdl_ma` trong đơn đã có `*_thoidiemcheckin IS NOT NULL` (hoặc khi chốt quá giờ sau ca cuối — các vé bỏ dở giữ `NULL`) thì **tự động `INSERT` trạng thái `HOAN_THANH` vào `chitiettrangthai_hdkdl_theokdl`**.
+- **Xử lý chính:** Trả danh sách & chi tiết tách riêng doanh thu Dịch vụ (`hdtkdl_tongtiendichvu`), doanh thu Điểm tham quan (`hdtkdl_tongtiendiemthamquan`), chiết khấu DV/DTQ, giảm giá KDL, giảm giá Sàn phân bổ, phụ phí, `hdtkdl_tienkdlthucnhan` và danh sách từng vé (`ve_dv_kdl_ma`, `ve_dtq_kdl_ma` kèm tiến độ `Đã check-in X/Y vé`). Trong transaction khi check-in vé: cập nhật `*_thoidiemcheckin = NOW()`, kiểm tra nếu **100% số vé** thuộc `kdl_ma` trong đơn đã có `*_thoidiemcheckin IS NOT NULL` (hoặc khi chốt quá giờ sau ca cuối — các vé bỏ dở giữ `NULL`) thì **tự động `INSERT` trạng thái `HOAN_THANH` vào `chitiettrangthai_hdkdl_theokdl`**.
 - **Hệ quả kéo theo:** Ngay khi tất cả các dòng `hoadonkdltheokdl` con trong cùng `hd_kdl_ma` đều đạt trạng thái **`HOAN_THANH`**, hệ thống tự động đồng bộ ghi trạng thái **`HOAN_THANH`** lên `chitiettrangthai_hdkdl` của hóa đơn tổng và gửi `thongbao_kh` báo cho khách hàng.
+
+### [KDL-19] Tất toán Phí chiết khấu Sàn & Theo dõi tiền Trợ giá Giảm giá từ Sàn (SePay tự động)
+- **Actor:** KDL
+- **Vị trí giao diện:** `Sidebar > 4. Kinh doanh & CSKH > Tất toán phí sàn (/kdl/tat-toan-phi-san)` *(2 tab: Tất toán phí chiết khấu cho Sàn · Lịch sử nhận tiền trợ giá Voucher Sàn)*
+- **Bảng đọc (`READ`):** `hoadonkdltheokdl`, `chitiettrangthai_hdkdl_theokdl`, `phieutattoanphisan`, `phieutrogiagiamgiasan`, `yeucauxulysuco_dtq`, `thongtinnhantien_stmdtdl`, `nganhang`, `giaodich_sepay`
+- **Bảng ghi (`WRITE`):** `phieutattoanphisan` (`INSERT`, `DELETE` nếu chưa thanh toán), `hoadonkdltheokdl` (`UPDATE pttps_ma`)
+- **Giao diện / Đầu vào:**
+  - **Tab 1 (Tất toán phí sàn cho Sàn):** Danh sách các phần đơn `hoadonkdltheokdl` của KDL đã đạt `HOAN_THANH` (hoặc `DA_HUY` có thu phí hủy `hdtkdl_tongtienphuphi > 0`), không còn sự cố đang treo và chưa tất toán (`pttps_ma IS NULL`). KDL tích chọn **1 đơn hoặc gộp nhiều đơn 1 lượt** → bấm *"Tạo phiếu tất toán & Sinh mã VietQR"* → màn hình hiển thị mã **QR VietQR** chuyển tổng phí chiết khấu (`pttps_tongtien`) vào tài khoản ngân hàng mặc định của Sàn (`thongtinnhantien_stmdtdl`) với nội dung `pttps_ma` (vd `TTPS000001`).
+  - **Tab 2 (Tiền trợ giá Voucher Sàn nhận từ Sàn):** Theo dõi danh sách các đơn có `hdtkdl_tongtiengiamsan > 0` và các phiếu `phieutrogiagiamgiasan` mà Admin Sàn đã/đang chuyển trả bù cho KDL.
+- **Điều kiện chặn (Validate):** Mọi dòng đơn chọn gom vào phiếu phải thuộc `req.auth.kdl_ma`, đã `HOAN_THANH` (hoặc `DA_HUY` có phí hủy), không có sự cố chưa xử lý (`ycxlsc_kdl_trangthaixuly = FALSE`) và `pttps_ma IS NULL`; chỉ được hủy phiếu `phieutattoanphisan` khi `pttps_trangthai = FALSE`.
+- **Xử lý chính:** Trong transaction: tạo `phieutattoanphisan` (`pttps_trangthai = FALSE`) và gán `pttps_ma` vào các dòng `hoadonkdltheokdl` được chọn. Ngay khi KDL quét mã VietQR chuyển khoản, **SePay bắn Webhook tự động** về hệ thống → lưu `giaodich_sepay`, khớp `pttps_ma` & số tiền → **tự động bật `pttps_trangthai = TRUE`, `pttps_thoidiemthanhtoan = NOW()`** (không cần Admin Sàn bấm xác nhận tay).
+- **Hệ quả kéo theo:** Tự động gửi `thongbao_kdl` và `thongbao_san` xác nhận KDL đã hoàn tất tất toán phí chiết khấu sàn cho các đơn trong phiếu.
 
 ### [KDL-15] Xem & Phản hồi Đánh giá của Khách hàng
 - **Actor:** KDL
@@ -234,10 +247,10 @@
 ### [KDL-18] Thống kê Doanh thu, Hiệu suất Check-in, Đánh giá & Xếp hạng Sản phẩm
 - **Actor:** KDL
 - **Vị trí giao diện:** `Sidebar > 1. Tổng quan > Thống kê & Báo cáo (/kdl/thong-ke)`
-- **Bảng đọc (`READ`):** `khudulich`, `hoadonkdltheokdl`, `hoadonkhudulich`, `chitiettrangthai_hdkdl_theokdl`, `trangthaidon`, `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `ve_dv_kdl`, `ve_dtq_kdl`, `dichvu_kdl`, `diem_tham_quan`, `danhmucdv_kdl`, `danhmucdiemthamquan`, `khunggiophucvu`, `doi_tuong_ve`, `magiamgiakhudulich`, `phuphi_hdkdl`, `yeucauxulysuco_dtq`, `hoantien_kdl`, `danhgiakdl`, `danhgiadiemthamquan`, `danhgiaphucvukdl`, `kh_theodoi_kdl`
+- **Bảng đọc (`READ`):** `khudulich`, `hoadonkdltheokdl`, `hoadonkhudulich`, `chitiettrangthai_hdkdl_theokdl`, `trangthaidon`, `phieutattoanphisan`, `phieutrogiagiamgiasan`, `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `ve_dv_kdl`, `ve_dtq_kdl`, `dichvu_kdl`, `diem_tham_quan`, `danhmucdv_kdl`, `danhmucdiemthamquan`, `khunggiophucvu`, `doi_tuong_ve`, `magiamgiakhudulich`, `phuphi_hdkdl`, `yeucauxulysuco_dtq`, `hoantien_kdl`, `danhgiakdl`, `danhgiadiemthamquan`, `danhgiaphucvukdl`, `kh_theodoi_kdl`
 - **Bảng ghi (`WRITE`):** Không ghi
 - **Giao diện / Đầu vào:** Chọn khoảng thời gian (`tu_ngay`, `den_ngay`), đơn vị gom nhóm biểu đồ (**Ngày / Tháng / Năm**), lọc nhanh theo Danh mục DV/DTQ hoặc Khung giờ phục vụ; hiển thị 4 nhóm thẻ chỉ số, biểu đồ trực quan và bảng xếp hạng có phân trang:
-  1. **Thống kê Doanh thu & Thực nhận:** Biểu đồ chuỗi thời gian tách riêng doanh thu gộp **Dịch vụ** (`SUM(hdtkdl_tongtiendichvu)`) vs **Điểm tham quan** (`SUM(hdtkdl_tongtiendiemthamquan)`), tổng phí chiết khấu sàn khấu trừ (`hdtkdl_tongtienchieckhaudv + hdtkdl_tongtienchieckhaudtq`), tổng giảm giá voucher KDL (`hdtkdl_tongtiengiamkdl`), phụ phí hủy đơn thu được (`hdtkdl_tongtienphuphi`), tổng tiền đã hoàn do sự cố (`SUM(ht_kdl_sotienhoan)`) và **Doanh thu KDL thực nhận (`SUM(hdtkdl_tienkdlthucnhan)`)**.
+  1. **Thống kê Doanh thu, Quyết toán SePay & Thực nhận:** Biểu đồ chuỗi thời gian tách riêng doanh thu gộp **Dịch vụ** (`SUM(hdtkdl_tongtiendichvu)`) vs **Điểm tham quan** (`SUM(hdtkdl_tongtiendiemthamquan)`), phí chiết khấu sàn đã/chưa tất toán (`phieutattoanphisan`), tiền trợ giá Voucher Sàn đã/chưa nhận từ Sàn (`phieutrogiagiamgiasan`), giảm giá voucher KDL (`hdtkdl_tongtiengiamkdl`), phụ phí hủy thu được (`hdtkdl_tongtienphuphi`), tiền hoàn sự cố (`SUM(ht_kdl_sotienhoan)`) và **Doanh thu KDL thực nhận sau hoàn tiền (`SUM(MAX(0, hdtkdl_tienkdlthucnhan - tiền_hoàn))`)**.
   2. **Thống kê Đơn hàng, Vé & Hiệu suất Check-in:** Cơ cấu số lượng đơn theo 4 trạng thái (`CHO_THANH_TOAN`, `DA_THANH_TOAN`, `HOAN_THANH`, `DA_HUY`); tổng số vé điện tử đã phát hành (`ve_dv_kdl` + `ve_dtq_kdl`), **tỷ lệ vé thực tế đã check-in (`*_thoidiemcheckin IS NOT NULL`) so với vé khách bỏ không dùng**; phân bổ lượng vé theo **Khung giờ phục vụ (`khunggiophucvu`)**, **Đối tượng vé (`doi_tuong_ve`)** và hiệu quả sử dụng các **Mã giảm giá KDL (`magiamgiakhudulich`)**.
   3. **Thống kê Đánh giá & CSKH:** Điểm đánh giá trung bình `kdl_danhgia`, biểu đồ phân bổ số lượt đánh giá từ `1★ → 5★` tách theo 3 nhóm (**Dịch vụ `danhgiakdl` · Điểm tham quan `danhgiadiemthamquan` · Phục vụ chung `danhgiaphucvukdl`**), tỷ lệ đánh giá đã phản hồi / chưa phản hồi (`*_thoidiemphanhoi`), biến động lượng khách theo dõi (`kdl_theodoi`) và số phiếu sự cố (`yeucauxulysuco_dtq`).
   4. **Bảng xếp hạng Top Dịch vụ & Điểm tham quan của KDL:** Xếp hạng theo doanh thu, số vé bán (`*_luotmua`), lượt xem 30 giây (`*_luotxem`), lượt thích (`*_luotthich`) và điểm sao trung bình cao nhất / thấp nhất; **mọi tên Dịch vụ & Điểm tham quan trong bảng khi bấm vào đều mở đúng trang chi tiết mục đó ở tab mới** (kèm chế độ Preview chính chủ).
