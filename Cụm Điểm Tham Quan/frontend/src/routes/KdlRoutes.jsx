@@ -32,6 +32,8 @@ const KdlDanhMucPage = lazy(() => import('../pages/kdl/KdlDanhMucPage'));
 const KdlKhungGioPage = lazy(() => import('../pages/kdl/KdlKhungGioPage'));
 const KdlPhiHuyPage = lazy(() => import('../pages/kdl/KdlPhiHuyPage'));
 const KdlDeXuatDanhMucPage = lazy(() => import('../pages/kdl/KdlDeXuatDanhMucPage'));
+const KdlDichVuPage = lazy(() => import('../pages/kdl/KdlDichVuPage'));
+const KdlDiemThamQuanPage = lazy(() => import('../pages/kdl/KdlDiemThamQuanPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
 const KDL_MENU_GROUPS = [
@@ -109,8 +111,8 @@ export function renderKdlRoutes() {
         <Route path="danh-muc" element={<KdlDanhMucPage />} />
         <Route path="khung-gio" element={<KdlKhungGioPage />} />
         <Route path="phi-huy" element={<KdlPhiHuyPage />} />
-        <Route path="dich-vu" element={<MilestonePlaceholderPage title="Quản lý Dịch vụ, Giá & Tồn vé" milestone="Chặng 2" />} />
-        <Route path="diem-tham-quan" element={<MilestonePlaceholderPage title="Quản lý Điểm tham quan, Giá & Tồn vé" milestone="Chặng 2" />} />
+        <Route path="dich-vu" element={<KdlDichVuPage />} />
+        <Route path="diem-tham-quan" element={<KdlDiemThamQuanPage />} />
         <Route path="de-xuat-danh-muc" element={<KdlDeXuatDanhMucPage />} />
         <Route path="ma-giam-gia" element={<MilestonePlaceholderPage title="Quản lý Mã giảm giá KDL" milestone="Chặng 3" />} />
         <Route path="don-hang" element={<MilestonePlaceholderPage title="Đơn hàng, Camera Quét QR Check-in & Minh chứng hoàn tiền" milestone="Chặng 4 & 5" />} />
