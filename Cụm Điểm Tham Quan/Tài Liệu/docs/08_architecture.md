@@ -1,6 +1,6 @@
 # 08 — Bộ Quy chuẩn Kiến trúc & Kỹ thuật Hệ thống (To-Be)
 
-Tài liệu đặc tả kiến trúc chuẩn hóa tối ưu cho **Sàn TMĐT Du lịch — Cụm Điểm Tham Quan** (`68 bảng PostgreSQL`), kết hợp phân lớp sạch, hợp đồng dữ liệu chặt chẽ, tối ưu hiệu năng/giao dịch đa KDL và giao diện responsive toàn dải `320px → 3440px`.
+Tài liệu đặc tả kiến trúc chuẩn hóa tối ưu cho **Sàn TMĐT Du lịch — Cụm Điểm Tham Quan** (`71 bảng PostgreSQL`), kết hợp phân lớp sạch, hợp đồng dữ liệu chặt chẽ, tối ưu hiệu năng/giao dịch đa KDL và giao diện responsive toàn dải `320px → 3440px`.
 
 Phân nhánh theo đúng 3 actor + phần dùng chung:
 - `san/` — Admin sàn (`role: 'SAN'`)
@@ -98,7 +98,7 @@ frontend/
    │  └─ use*.js
    ├─ contexts/                    # CHỈ chứa state toàn cục thật: AuthContext, ToastContext
    ├─ components/                  # ≤ 150 dòng/file: thuần UI qua props, cấm gọi axios/service
-   │  ├─ common/                   # CrudToolbar, CrudDataTable, CenterModal, Pagination, EmptyState, PageSkeleton, ConfirmDialog
+   │  ├─ common/                   # CrudToolbar, CrudDataTable, CenterModal, Pagination, EmptyState, PageSkeleton, ConfirmDialog, EntityNewTabLink
    │  ├─ san/
    │  ├─ kdl/
    │  └─ kh/
@@ -113,7 +113,7 @@ frontend/
    │  ├─ KdlRoutes.jsx
    │  ├─ KhRoutes.jsx
    │  └─ ProtectedRoute.jsx
-   ├─ layouts/                     # DashboardLayout (w-full co giãn), CustomerLayout, Sidebar, Header
+   ├─ layouts/                     # DashboardLayout (w-full co giãn), CustomerLayout (+ MobileBottomNav), Sidebar, Header
    └─ utils/                       # format tiền vi-VN, ngày giờ Asia/Ho_Chi_Minh (không cắt ngày bằng toISOString)
 ```
 
@@ -161,7 +161,7 @@ frontend/
 }
 ```
 - `data` luôn tồn tại (danh sách rỗng trả `[]`, không trả `null`).
-- **Ẩn khóa mã trên UI, nhưng trả về ở API khi cần làm định danh thao tác nội bộ?** Lưu ý quy ước dự án: *trên giao diện tuyệt đối không hiển thị hoặc cho phép sửa bất kỳ cột `*_ma` nào* (FE chỉ dùng `*_ma` ngầm làm `key` / tham số gọi API chi tiết-sửa-xóa, không render ra bảng/form/URL lộ liễu nếu không cần, và tuyệt đối không bao giờ trả cột hash mật khẩu).
+- **Ẩn khóa mã trên UI — ngoại lệ duy nhất cho Mã vé điện tử:** Trên giao diện tuyệt đối không hiển thị hoặc cho phép sửa bất kỳ cột `*_ma` nào (FE chỉ dùng `*_ma` ngầm làm `key` / tham số gọi API chi tiết-sửa-xóa, và tuyệt đối không bao giờ trả cột hash mật khẩu) — **ngoại trừ duy nhất `ve_dv_kdl_ma` và `ve_dtq_kdl_ma`** vẫn cấm sửa nhưng **được phép hiển thị công khai kèm mã QR** làm *Mã vé điện tử* để khách xuất trình và nhân viên KDL quét/tra cứu check-in.
 - Tiền trả về dạng chuỗi thập phân từ `NUMERIC(14,2)` (vd `"150000.00"`), FE format hiển thị `vi-VN`.
 
 ### 3.2. JSON Lỗi & Bảng mã chuẩn (`shared/errors/codes.js`)
@@ -190,14 +190,14 @@ frontend/
 
 ## 4. Sáu tối ưu kiến trúc đặc thù cho Sàn Du lịch Cụm Điểm Tham Quan
 
-Đây là 6 cơ chế thiết kế riêng cho cấu trúc 68 bảng của dự án nhằm triệt tiêu lỗi dữ liệu, deadlock và lặp code:
+Đây là 6 cơ chế thiết kế riêng cho cấu trúc 71 bảng của dự án nhằm triệt tiêu lỗi dữ liệu, deadlock và lặp code:
 
 ### 4.1. Helper Transaction chuẩn & Mọi Model đều nhận `client = db`
 - Viết 1 hàm duy nhất `withTransaction(fn)` tại `shared/utils/tx.js` (tự `connect()`, `BEGIN`, `COMMIT`, `ROLLBACK` và `client.release()` trong `finally`).
 - Mọi hàm ghi/khóa ở `models/*` đều có chữ ký `(data, client = db)` để dùng được cả đơn lẻ lẫn bên trong transaction lớn.
 - Tuyệt đối không thực hiện I/O ngoài (gửi mail, xử lý file nặng) bên trong khối `BEGIN ... COMMIT`.
 
-### 4.2. Thứ tự khóa chống Deadlock khi Checkout Lịch trình Đa KDL
+### 4.2. Thứ tự khóa chống Deadlock khi Đặt đơn Lịch trình Đa KDL
 Một `lichtrinh` chứa nhiều `chitietlichtrinh_dvkdl` và `chitietlichtrinh_dtq` của nhiều KDL khác nhau. Khi nhiều khách đặt vé đồng thời:
 1. **Bắt buộc sắp xếp (sort) danh sách khóa tăng dần** theo chuỗi định danh trước khi gọi `SELECT ... FOR UPDATE`:
    - Tồn điểm tham quan: sort theo `(dtq_ma, kgpvkdl_ma, dtv_ma, dtqton_ngay)`
@@ -244,6 +244,12 @@ Trong schema, `dichvu_kdl` không có trực tiếp cột `kdl_ma` (mà đi qua 
 - Không xuất hiện thanh cuộn ngang trang ở mọi kích thước `>= 320px`; bảng nhiều cột bọc `overflow-x-auto` + ghim cột đầu (`sticky left-0`).
 - Hộp thoại form (`CenterModal`) nổi chính giữa vùng nội dung, cao theo nội dung với trần `max-h-[80dvh]`, thân `overflow-y-auto`, đóng được bằng phím `Esc`.
 - Mọi màn hình dữ liệu phải xử lý đủ **3 trạng thái**: **Đang tải (Skeleton)** · **Rỗng (`EmptyState`)** · **Lỗi (kèm nút Thử lại)**; thông báo dùng `ToastNotification`, xác nhận xóa dùng `ConfirmDialog` (cấm `alert()`).
+- **Trải nghiệm Điện thoại chuyên biệt cho Khách hàng (`CustomerLayout` + `MobileBottomNav`):** Trên màn hình di động (`< 768px`), ẩn Sidebar cá nhân và hiển thị **Thanh điều hướng đáy cố định (`MobileBottomNav`, vùng chạm `>= 44×44px`)** gồm 5 mục thao tác nhanh bằng 1 tay (*Khám phá · Lịch trình · Xuất trình vé · Thông báo · Cá nhân*); danh sách đơn hàng, lịch trình, voucher chuyển từ bảng ngang sang **Thẻ dọc (`Card`)**, nút hành động chính ghim dưới đáy (`sticky bottom`), và màn hình **Xuất trình vé** hỗ trợ vuốt ngang từng vé hiển thị QR lớn sắc nét kèm mã vé.
+
+### 5.4. Liên kết mở Tab mới (`EntityNewTabLink`) & Chế độ Preview nội bộ
+- Dùng thống nhất component `EntityNewTabLink` ở cả 3 phân hệ (`KH`, `KDL`, `SAN`): mọi nơi hiển thị `kdl_ten`, `dvkdl_ten`, `dtq_ten` đều render thẻ `<a target="_blank" rel="noopener noreferrer">` dẫn tới `/khu-du-lich/:slug`, `/dich-vu/:slug`, `/diem-tham-quan/:slug`.
+- Tham số `:slug` kết hợp tên không dấu với token mã hóa hai chiều phía server (`shared/utils/slugToken.js`) để tab mới / F5 / chia sẻ link tự giải mã được bản ghi mà không bao giờ lộ khóa thô `*_ma` lên thanh địa chỉ.
+- Endpoint chi tiết công khai nhận `optionalVerifyToken`: khách vãng lai / `KH` chỉ đọc được mục `DA_DUYET` (còn lại trả `404 NOT_FOUND`); riêng **KDL chính chủ (`req.auth.kdl_ma`)** và **Admin Sàn (`role: 'SAN'`)** luôn đọc được bản ghi ở chế độ **Preview nội bộ** kèm trạng thái duyệt hiện tại để kiểm tra giao diện thực tế mà không gặp lỗi `404`.
 
 ---
 

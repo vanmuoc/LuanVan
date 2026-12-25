@@ -13,18 +13,19 @@
 | `dmdvkdl` / `dmdtq` | Danh mục dịch vụ / điểm tham quan (của KDL) | `dmdvkdl_ma`, `dmdtq_ma` |
 | `ldvkql` / `ldtq` | Loại dịch vụ / loại điểm tham quan (của Sàn) | `ldvkql_ma`, `ldtq_ma` |
 | `kgpvkdl` | Khung giờ phục vụ của KDL | `kgpvkdl_ma`, `khunggiophucvu` |
-| `mgg` | Mã giảm giá | `mgg_san_ma`, `mgg_kdl_ma` |
+| `mgg` / `kmgg*` | Mã giảm giá / Kho mã giảm giá KH lưu | `mgg_san_ma`, `kho_mggs_kh`, `kho_mggkdl_kh` |
 | `pcks` | Phí chiết khấu sàn | `pcks_phantram`, `phichieckhausan` |
 | `pphd` / `pphdkdl` | Phụ phí hủy đơn / Phụ phí hóa đơn KDL | `pphd_kdl_ma`, `pphdkdl_ma` |
 | `ttnt` | Thông tin nhận tiền (tài khoản ngân hàng) | `ttnt_kdl_sotaikhoan` |
-| `nhg` | Ngân hàng | `nhg_ma`, `nganhang` |
+| `nhg` | Ngân hàng (kèm logo & mã BIN VietQR) | `nhg_ma`, `nhg_logo`, `nhg_bin`, `nganhang` |
 | `pttt` | Phương thức thanh toán | `pttt_ma`, `phuongthucthanhtoan` |
 | `lt` | Lịch trình (giỏ hàng chuyến đi) | `lt_ma`, `lt_dadat`, `lichtrinh` |
-| `ctlt` | Chi tiết lịch trình | `ctlt_dvkdl_soluong`, `ctlt_dtq_thoidiemdukien` |
+| `ctlt` | Chi tiết lịch trình | `ctlt_dvkdl_soluong`, `ctlt_dtq_tongtienchieckhau` |
+| `ve_dv_kdl` / `ve_dtq_kdl` | Vé dịch vụ / Vé điểm tham quan lẻ (sinh khi `DA_THANH_TOAN`, ngoại lệ hiện mã vé + QR để check-in) | `ve_dv_kdl_ma`, `ve_dtq_kdl_thoidiemcheckin` |
 | `hd_kdl` | Hóa đơn khu du lịch (hóa đơn tổng) | `hd_kdl_ma`, `hoadonkhudulich` |
-| `hdtkdl` | Hóa đơn KDL theo KDL (tách doanh thu từng KDL) | `hdtkdl_tongtienthanhtoan` |
+| `hdtkdl` | Hóa đơn KDL theo KDL (tách doanh thu từng KDL) | `hdtkdl_tongtiendiemthamquan`, `hdtkdl_tongtienthanhtoan` |
 | `ttd` / `ttduyet` | Trạng thái đơn / Trạng thái duyệt | `ttd_ma`, `ttduyet_ma` |
-| `cttt` / `ct_tt_duyet` / `ctd` | Chi tiết lịch sử trạng thái | `cttt_hdkdl_thoidiem` |
+| `cttt` / `ct_tt_duyet` / `ctd` | Chi tiết lịch sử trạng thái | `cttt_hdkdl_thoidiem`, `cttt_hdkdl_kdl_thoidiem` |
 | `dg` / `dgpgkdl` | Đánh giá / Đánh giá phục vụ KDL | `dgdtq_sao`, `dgdvkdl_sao`, `dgpgkdl_sao` |
 | `ycxlsc` | Yêu cầu xử lý sự cố | `ycxlsc_kdl_ma`, `yeucauxulysuco_dtq` |
 | `mcsc` | Minh chứng sự cố | `mcsc_kdl_ma`, `minhchungsuco_ha_kdl` |

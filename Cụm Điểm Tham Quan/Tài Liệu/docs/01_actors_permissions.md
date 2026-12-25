@@ -41,17 +41,19 @@ Hệ thống có 3 vai trò đăng nhập (**KH**: Khách hàng, **KDL**: Khu du
 | Bảng                                                          | PUBLIC | KH (self)      | KDL (liên quan)  | SAN            | Ghi chú                                      |
 | ------------------------------------------------------------- | ------ | -------------- | ---------------- | -------------- | -------------------------------------------- |
 | `khachhang`                                                   | —      | R, U           | —                | R              | Đăng nhập bằng `kh_sdt`                      |
-| `kho_mggs_kh`, `kh_luu_mgg_kdl`                               | —      | CRUD           | R (thống kê KDL) | R              | Kho mã đã lưu                                |
+| `kho_mggs_kh`, `kho_mggkdl_kh`                                | —      | CRUD           | R (thống kê KDL) | R              | Kho mã đã lưu; tự xóa + báo khi hết hạn      |
 | `kh_theodoi_kdl`                                              | —      | C, D, R        | R                | R              | Theo dõi KDL nhận thông báo                  |
 | `thich_dvkdl`, `thich_dtq`                                    | —      | C, D, R        | R                | R              | Cập nhật `*_luotthich`                       |
-| `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq` | —      | CRUD\*         | R (sau đặt)      | R              | `*` Khóa khi `lt_dadat = TRUE`               |
-| `hoadonkhudulich`                                             | —      | C(checkout), R | R (gián tiếp)    | R, U           | Hóa đơn tổng 1-1 `lichtrinh`                 |
-| `hoadonkdltheokdl`                                            | —      | R              | R                | R, U(đối soát) | Phần của từng KDL                            |
-| `chitiettrangthai_hdkdl`                                      | —      | R              | R                | C, R           | Lịch sử trạng thái đơn                       |
-| `phuphi_hdkdl`                                                | —      | R              | R                | C, R           | Phụ phí / phí hủy theo KDL                   |
-| `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`                  | —      | C, R           | R                | R, U           | `[TODO: chốt quyền xử lý KDL vs SAN]`        |
-| `hoantien_kdl`                                                | —      | R              | R                | C, U           | `[TODO: chốt người chuyển tiền hoàn]`        |
-| `danhgiakdl`, `danhgiadiemthamquan`, `danhgiaphucvukdl`       | R      | C              | U(phản hồi)      | R              | Chỉ sau khi hóa đơn đã thanh toán/hoàn thành |
+| `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq` | —      | CRUD\*         | R (sau đặt)              | R              | `*` Tối đa 10 LT mở; khóa 100% khi `lt_dadat=TRUE` |
+| `ve_dv_kdl`, `ve_dtq_kdl`                                     | —      | R (vé đơn mình)| R, U(check-in vé mình)   | R              | Sinh tự động khi `DA_THANH_TOAN`; hiện mã vé + QR  |
+| `hoadonkhudulich`                                             | —      | C(đặt đơn), R  | R (gián tiếp)            | R, U           | Hóa đơn tổng 1-1 `lichtrinh` (+ VietQR)            |
+| `hoadonkdltheokdl`                                            | —      | R              | R                        | R, U(đối soát) | Phần của từng KDL (+ VietQR đối soát)              |
+| `chitiettrangthai_hdkdl`                                      | —      | R, C(hủy đơn)  | R                        | C, R           | Lịch sử 4 trạng thái hóa đơn tổng                  |
+| `chitiettrangthai_hdkdl_theokdl`                              | —      | R              | R, C(chốt quá giờ)       | C, R           | Tự lên `HOAN_THANH` khi check-in đủ 100% vé KDL    |
+| `phuphi_hdkdl`                                                | —      | R              | R                        | C, R           | Phụ phí / phí hủy theo KDL                         |
+| `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`                  | —      | C, R           | R                        | R, U           | Mở khi phần đơn KDL ở `DA_THANH_TOAN`/`HOAN_THANH` |
+| `hoantien_kdl`                                                | —      | R              | R                        | C, U           | `[TODO: chốt người chuyển tiền hoàn]`              |
+| `danhgiakdl`, `danhgiadiemthamquan`, `danhgiaphucvukdl`       | R      | C              | U(phản hồi)              | R              | Mở khi KDL `HOAN_THANH` & DV/DTQ có >=1 vé check-in|
 
 ## 4. Cụm thông báo
 

@@ -8,8 +8,8 @@ Tài liệu này là **điểm vào bắt buộc đầu tiên** ở mọi phiên
 
 ## 1. Bản đồ tài liệu & Bảng định tuyến đọc nhanh
 
-- **Mô hình quan niệm (CDM):** [cụm điểm tham quan.cdm](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/c%E1%BB%A5m%20%C4%91i%E1%BB%83m%20tham%20quan.cdm) (62 thực thể, 92 quan hệ)
-- **Schema PostgreSQL (nguồn sự thật cột/bảng/ràng buộc):** [schema_postgresql.sql](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/schema_postgresql.sql) (68 bảng, 72 index)
+- **Mô hình quan niệm (CDM):** [cụm điểm tham quan.cdm](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/c%E1%BB%A5m%20%C4%91i%E1%BB%83m%20tham%20quan.cdm) (66 thực thể, 97 quan hệ)
+- **Schema PostgreSQL (nguồn sự thật cột/bảng/ràng buộc):** [schema_postgresql.sql](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/schema_postgresql.sql) (71 bảng, 75 index)
 
 | Khi làm tác vụ | Bắt buộc đọc thêm |
 |---|---|
@@ -54,7 +54,7 @@ Tài liệu này là **điểm vào bắt buộc đầu tiên** ở mọi phiên
 
 ## 3. Quy ước nghiệp vụ & kỹ thuật cốt lõi của hệ thống
 
-1. **Ẩn tuyệt đối khóa mã (`*_ma`):** Mọi khóa chính/ngoại `*_ma` do backend tự sinh (`UPPERCASE`, không khoảng trắng), **cấm cho sửa**, **cấm hiển thị** ở bất kỳ giao diện nào.
+1. **Ẩn khóa mã (`*_ma`) — ngoại lệ duy nhất cho Mã vé:** Mọi khóa chính/ngoại `*_ma` do backend tự sinh (`UPPERCASE`, không khoảng trắng), **cấm cho sửa**, **cấm hiển thị** ở bất kỳ giao diện nào — **ngoại lệ duy nhất cho `ve_dv_kdl_ma` và `ve_dtq_kdl_ma`** được phép hiển thị công khai (kèm mã QR) làm *Mã vé điện tử* để khách hàng xuất trình và nhân viên KDL tra cứu / quét check-in.
 2. **Một tên, một kiểu (`lowercase`):** Toàn bộ cột SQL, field JSON trả về API và biến nhận ở FE dùng đúng tên cột **`lowercase`** (`kdl_ma`, `dvkdl_ma`, `lt_ma`...). Cấm trộn `KDL_Ma` và `kdl_ma`.
 3. **Kiểu dữ liệu chuẩn:**
    - Tiền tệ: `NUMERIC(14,2)` — tính toán ở JS bằng số nguyên/chuỗi thập phân, **cấm dùng số thực dấu phẩy động (`float`)** gây sai số.
@@ -70,6 +70,9 @@ Tài liệu này là **điểm vào bắt buộc đầu tiên** ở mọi phiên
    - **KHÔNG** cho KDL A gán hoặc đọc trái phép `kdv_ma`, `dmdvkdl_ma`, `dmdtq_ma`, `kgpvkdl_ma`, `mgg_kdl_ma` của KDL B (lưu ý `dichvu_kdl` và `diem_tham_quan` nối về `kdl_ma` qua bảng danh mục cha!).
    - **KHÔNG** cho thêm/sửa/xóa `lichtrinh` và `chitietlichtrinh_*` khi `lt_dadat = TRUE`.
    - **KHÔNG** xóa cứng `khunggiophucvu` đã phát sinh trong lịch trình (chỉ đặt `kgpvkdl_trangthai = FALSE`).
-   - **KHÔNG** cho tạo đánh giá khi hóa đơn chưa thanh toán/hoàn thành hoặc đối tượng đánh giá không nằm trong đơn đó.
-6. **Chống Oversell & Deadlock khi Checkout đa KDL:**
+   - **KHÔNG** cho tạo đánh giá khi `hoadonkdltheokdl` của KDL tương ứng chưa đạt `HOAN_THANH`, hoặc (với đánh giá DV/DTQ) mục đó chưa có ít nhất 1 vé đã check-in (`ve_*_thoidiemcheckin IS NOT NULL`).
+6. **Chống Oversell & Deadlock khi Đặt đơn đa KDL:**
    - Phải bọc toàn bộ quá trình đặt đơn trong **1 DB Transaction**, sắp xếp khóa tăng dần theo mã trước khi `SELECT ... FOR UPDATE` trên `dvkdl_tonngay`, `dtq_tonngay`, `magiamgiasan`, `magiamgiakhudulich` để triệt tiêu cả **oversell** lẫn **deadlock**.
+7. **Liên kết mở Tab mới & Chế độ Xem trước nội bộ (Preview):**
+   - Trên toàn hệ thống (`KH`, `KDL`, `SAN`), **mọi vị trí có hiển thị tên Khu du lịch (`kdl_ten`), tên Dịch vụ (`dvkdl_ten`) hoặc tên Điểm tham quan (`dtq_ten`)** đều phải là liên kết bấm được, mở đúng trang chi tiết hiển thị (`/khu-du-lich/:slug`, `/dich-vu/:slug`, `/diem-tham-quan/:slug`) ở **tab mới** (`target="_blank" rel="noopener noreferrer"`, dùng `:slug` kèm token mã hóa hai chiều để không lộ chuỗi `*_ma` lên URL).
+   - Riêng tài khoản **KDL chính chủ** (`req.auth.kdl_ma`) và **Admin Sàn** (`role: 'SAN'`) khi mở tab mới tới DV/DTQ chưa `DA_DUYET` hoặc đang `DINH_CHI` được phép xem ở chế độ **Preview nội bộ** (hiện nhãn trạng thái duyệt, khóa nút đặt mua) để không bao giờ gặp lỗi `404`.
