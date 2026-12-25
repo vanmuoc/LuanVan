@@ -4,6 +4,7 @@ import { useEntityDetail } from '../../hooks/useEntityDetail';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { MediaGalleryViewer } from '../../components/common/MediaGalleryViewer';
+import { FollowKdlButton } from '../../components/kh/FollowKdlButton';
 import { ROUTES } from '../../constants/routes';
 
 export default function KhKdlDetailPage() {
@@ -69,6 +70,7 @@ export default function KhKdlDetailPage() {
                 Mở bản đồ
               </a>
             )}
+            <FollowKdlButton slug={slug} count={data.kdl_theodoi ?? 0} />
           </div>
         </article>
       )}

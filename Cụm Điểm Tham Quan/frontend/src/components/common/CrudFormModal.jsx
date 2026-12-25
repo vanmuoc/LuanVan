@@ -7,48 +7,75 @@ export function CrudFormModal({ open, title, fields, form, saving, onChange, onC
   return (
     <CenterModal open={open} title={title} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
-        {fields.map((field) => (
-          <div key={field.key}>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">
-              {field.label}
-              {field.required ? ' *' : ''}
-            </label>
-            {field.type === 'textarea' ? (
-              <textarea
-                rows={3}
-                required={field.required}
-                value={form[field.key] ?? ''}
-                onChange={(e) => onChange(field.key, e.target.value)}
-                placeholder={field.placeholder}
-                className={INPUT_CLS}
-              />
-            ) : field.type === 'select' ? (
-              <select
-                required={field.required}
-                value={String(form[field.key] ?? '')}
-                onChange={(e) => onChange(field.key, e.target.value)}
-                className={INPUT_CLS}
+        {fields.map((field) => {
+          if (field.type === 'checkbox') {
+            return (
+              <label
+                key={field.key}
+                className="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer"
               >
-                <option value="">{field.placeholder || '— Chọn —'}</option>
-                {(field.options || []).map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type={field.type || 'text'}
-                required={field.required}
-                value={form[field.key] ?? ''}
-                onChange={(e) => onChange(field.key, e.target.value)}
-                placeholder={field.placeholder}
-                className={INPUT_CLS}
-              />
-            )}
-            {field.hint && <p className="text-xs text-slate-400 mt-1">{field.hint}</p>}
-          </div>
-        ))}
+                <input
+                  type="checkbox"
+                  checked={Boolean(form[field.key])}
+                  onChange={(e) => onChange(field.key, e.target.checked)}
+                  className="mt-0.5 w-5 h-5 rounded border-slate-300 text-brand-700 focus:ring-brand-500"
+                />
+                <span className="text-sm font-semibold text-slate-700">
+                  {field.label}
+                  {field.hint && (
+                    <span className="block mt-0.5 text-xs font-normal text-slate-400">{field.hint}</span>
+                  )}
+                </span>
+              </label>
+            );
+          }
+          return (
+            <div key={field.key}>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">
+                {field.label}
+                {field.required ? ' *' : ''}
+              </label>
+              {field.type === 'textarea' ? (
+                <textarea
+                  rows={3}
+                  required={field.required}
+                  value={form[field.key] ?? ''}
+                  onChange={(e) => onChange(field.key, e.target.value)}
+                  placeholder={field.placeholder}
+                  className={INPUT_CLS}
+                />
+              ) : field.type === 'select' ? (
+                <select
+                  required={field.required}
+                  value={String(form[field.key] ?? '')}
+                  onChange={(e) => onChange(field.key, e.target.value)}
+                  className={INPUT_CLS}
+                >
+                  <option value="">{field.placeholder || '— Chọn —'}</option>
+                  {(field.options || []).map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type={field.type || 'text'}
+                  required={field.required}
+                  min={field.min}
+                  max={field.max}
+                  step={field.step}
+                  maxLength={field.maxLength}
+                  value={form[field.key] ?? ''}
+                  onChange={(e) => onChange(field.key, e.target.value)}
+                  placeholder={field.placeholder}
+                  className={INPUT_CLS}
+                />
+              )}
+              {field.hint && <p className="text-xs text-slate-400 mt-1">{field.hint}</p>}
+            </div>
+          );
+        })}
         <div className="flex justify-end gap-2.5 pt-2">
           <button
             type="button"

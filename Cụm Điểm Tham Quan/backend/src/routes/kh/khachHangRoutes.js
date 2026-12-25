@@ -1,5 +1,7 @@
 const express = require('express');
 const ctrl = require('../../controllers/kh/khachHangController');
+const khSocialRoutes = require('./khSocialRoutes');
+const khVoucherRoutes = require('./khVoucherRoutes');
 const { verifyToken, requireRole } = require('../../middlewares/auth');
 const { validate } = require('../../middlewares/validate');
 const { ROLES } = require('../../shared/constants');
@@ -17,6 +19,8 @@ publicRouter.post('/dang-nhap', validate(validateKhLogin), ctrl.login);
 
 const protectedRouter = express.Router();
 protectedRouter.use(verifyToken, requireRole(ROLES.KH));
+protectedRouter.use('/tuong-tac', khSocialRoutes);
+protectedRouter.use('/kho-ma', khVoucherRoutes);
 protectedRouter.get('/ho-so', ctrl.getProfile);
 protectedRouter.put('/ho-so', validate(validateKhUpdateProfile), ctrl.updateProfile);
 protectedRouter.put('/doi-mat-khau', validate(validateKhChangePassword), ctrl.changePassword);

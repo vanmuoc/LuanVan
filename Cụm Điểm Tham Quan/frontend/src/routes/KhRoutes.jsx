@@ -7,6 +7,9 @@ import KhLoginPage from '../pages/auth/KhLoginPage';
 const KhRegisterPage = lazy(() => import('../pages/auth/KhRegisterPage'));
 const KhHomePage = lazy(() => import('../pages/kh/KhHomePage'));
 const KhProfilePage = lazy(() => import('../pages/kh/KhProfilePage'));
+const KhFavoritesPage = lazy(() => import('../pages/kh/KhFavoritesPage'));
+const KhVoucherCenterPage = lazy(() => import('../pages/kh/KhVoucherCenterPage'));
+const KhSavedVouchersPage = lazy(() => import('../pages/kh/KhSavedVouchersPage'));
 const KhDichVuDetailPage = lazy(() => import('../pages/kh/DichVuDetailPage'));
 const KhDtqDetailPage = lazy(() => import('../pages/kh/DtqDetailPage'));
 const KhKdlDetailPage = lazy(() => import('../pages/kh/KdlDetailPage'));
@@ -34,10 +37,7 @@ export function renderKhRoutes() {
         path="/diem-tham-quan/:slug"
         element={<KhDtqDetailPage />}
       />
-      <Route
-        path="/ma-giam-gia"
-        element={<MilestonePlaceholderPage title="Săn Mã giảm giá Sàn & KDL" milestone="Chặng 3" />}
-      />
+      <Route path="/ma-giam-gia" element={<KhVoucherCenterPage />} />
 
       {/* Các trang cá nhân cần đăng nhập vai trò KH */}
       <Route
@@ -76,7 +76,7 @@ export function renderKhRoutes() {
         path="/tai-khoan/kho-ma"
         element={
           <ProtectedRoute role="KH">
-            <MilestonePlaceholderPage title="Kho Voucher đã lưu" milestone="Chặng 3" />
+            <KhSavedVouchersPage />
           </ProtectedRoute>
         }
       />
@@ -84,7 +84,7 @@ export function renderKhRoutes() {
         path="/tai-khoan/yeu-thich"
         element={
           <ProtectedRoute role="KH">
-            <MilestonePlaceholderPage title="Yêu thích & KDL đang theo dõi" milestone="Chặng 3" />
+            <KhFavoritesPage />
           </ProtectedRoute>
         }
       />

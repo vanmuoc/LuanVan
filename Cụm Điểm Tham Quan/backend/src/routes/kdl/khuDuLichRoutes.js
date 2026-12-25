@@ -3,6 +3,7 @@ const profileCtrl = require('../../controllers/kdl/kdlProfileController');
 const bankCtrl = require('../../controllers/kdl/kdlBankController');
 const configRouter = require('./kdlConfigRoutes');
 const productRouter = require('./kdlProductRoutes');
+const voucherRouter = require('./kdlVoucherRoutes');
 const { verifyToken, requireRole } = require('../../middlewares/auth');
 const { validate } = require('../../middlewares/validate');
 const { createImageUploader, createKdlMediaUploader } = require('../../middlewares/upload');
@@ -33,5 +34,6 @@ protectedRouter.put('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', validate(v.valida
 protectedRouter.delete('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', bankCtrl.deleteBankAccount);
 protectedRouter.use(configRouter);
 protectedRouter.use(productRouter);
+protectedRouter.use('/ma-giam-gia', voucherRouter);
 
 module.exports = { kdlAuthPublicRoutes: publicRouter, kdlProtectedRoutes: protectedRouter };

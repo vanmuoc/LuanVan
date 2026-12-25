@@ -1,0 +1,21 @@
+const service = require('../../services/kh/khVoucherWalletService');
+const { ok } = require('../../shared/http/respond');
+
+async function listPublic(req, res) {
+  const khMa = req.auth?.role === 'KH' ? req.auth.kh_ma : null;
+  return ok(res, await service.listPublic(khMa));
+}
+
+async function listWallet(req, res) {
+  return ok(res, await service.listWallet(req.auth.kh_ma));
+}
+
+async function save(req, res) {
+  return ok(res, await service.save(req.auth.kh_ma, req.body.loai, req.body.voucher_token), 'Đã lưu mã giảm giá');
+}
+
+async function unsave(req, res) {
+  return ok(res, await service.unsave(req.auth.kh_ma, req.body.loai, req.body.voucher_token), 'Đã bỏ lưu mã giảm giá');
+}
+
+module.exports = { listPublic, listWallet, save, unsave };
