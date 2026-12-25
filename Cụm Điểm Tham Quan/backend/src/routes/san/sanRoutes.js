@@ -1,6 +1,7 @@
 const express = require('express');
 const ctrl = require('../../controllers/san/sanController');
 const catalogRouter = require('./sanCatalogRoutes');
+const moderationRouter = require('./sanModerationRoutes');
 const { verifyToken, requireRole } = require('../../middlewares/auth');
 const { validate } = require('../../middlewares/validate');
 const { ROLES } = require('../../shared/constants');
@@ -24,5 +25,6 @@ protectedRouter.post('/tai-khoan-nhan-tien', validate(validateSanBankAccount), c
 protectedRouter.put('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', validate(validateSanBankAccount), ctrl.updateBankAccount);
 protectedRouter.delete('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', ctrl.deleteBankAccount);
 protectedRouter.use(catalogRouter);
+protectedRouter.use(moderationRouter);
 
 module.exports = { sanAuthPublicRoutes: publicRouter, sanProtectedRoutes: protectedRouter };

@@ -40,80 +40,65 @@ export function useKdlDichVu() {
     setDetail(data);
     return data;
   }, []);
-  const create = useCallback(
-    async (payload) => {
-      const data = await kdlDichVuService.create(payload);
-      await reload({ silent: true });
-      return data;
-    },
-    [reload]
-  );
+  const create = useCallback(async (payload) => {
+    const data = await kdlDichVuService.create(payload);
+    await reload({ silent: true });
+    return data;
+  }, [reload]);
 
-  const update = useCallback(
-    async (ma, payload) => {
-      const data = await kdlDichVuService.update(ma, payload);
-      setDetail(data);
-      await reload({ silent: true });
-      return data;
-    },
-    [reload]
-  );
+  const update = useCallback(async (ma, payload) => {
+    const data = await kdlDichVuService.update(ma, payload);
+    setDetail(data);
+    await reload({ silent: true });
+    return data;
+  }, [reload]);
 
-  const remove = useCallback(
-    async (ma) => {
-      const res = await kdlDichVuService.remove(ma);
-      await reload({ silent: true });
-      return res?.message;
-    },
-    [reload]
-  );
+  const remove = useCallback(async (ma) => {
+    const res = await kdlDichVuService.remove(ma);
+    await reload({ silent: true });
+    return res?.message;
+  }, [reload]);
 
-  const addMedia = useCallback(
-    async (ma, payload) => {
-      const data = await kdlDichVuService.addMedia(ma, payload);
-      setDetail(data);
-      await reload({ silent: true });
-      return data;
-    },
-    [reload]
-  );
+  const addMedia = useCallback(async (ma, payload) => {
+    const data = await kdlDichVuService.addMedia(ma, payload);
+    setDetail(data);
+    await reload({ silent: true });
+    return data;
+  }, [reload]);
 
-  const removeMedia = useCallback(
-    async (ma, kind, itemMa) => {
-      const res =
-        kind === 'anh'
-          ? await kdlDichVuService.removeAnh(ma, itemMa)
-          : await kdlDichVuService.removeVideo(ma, itemMa);
-      setDetail(await kdlDichVuService.get(ma));
-      await reload({ silent: true });
-      return res?.message;
-    },
-    [reload]
-  );
+  const removeMedia = useCallback(async (ma, kind, itemMa) => {
+    const res =
+      kind === 'anh'
+        ? await kdlDichVuService.removeAnh(ma, itemMa)
+        : await kdlDichVuService.removeVideo(ma, itemMa);
+    setDetail(await kdlDichVuService.get(ma));
+    await reload({ silent: true });
+    return res?.message;
+  }, [reload]);
 
-  const addGia = useCallback(
-    async (ma, payload) => {
-      const res = await kdlDichVuService.addGia(ma, payload);
-      setDetail(await kdlDichVuService.get(ma));
-      await reload({ silent: true });
-      return res;
-    },
-    [reload]
-  );
+  const addGia = useCallback(async (ma, payload) => {
+    const res = await kdlDichVuService.addGia(ma, payload);
+    setDetail(await kdlDichVuService.get(ma));
+    await reload({ silent: true });
+    return res;
+  }, [reload]);
 
-  const addTon = useCallback(
-    async (ma, payload) => {
-      const res = await kdlDichVuService.addTon(ma, payload);
-      await reload({ silent: true });
-      return res;
-    },
-    [reload]
-  );
+  const addTon = useCallback(async (ma, payload) => {
+    const res = await kdlDichVuService.addTon(ma, payload);
+    await reload({ silent: true });
+    return res;
+  }, [reload]);
+
+  const submitForReview = useCallback(async (ma) => {
+    const res = await kdlDichVuService.submitForReview(ma);
+    await reload({ silent: true });
+    return res;
+  }, [reload]);
 
   return {
     items, loading, error, reload,
     options, optionsLoading, loadOptions,
     detail, loadDetail,
-    create, update, remove, addMedia, removeMedia, addGia, addTon,
+    create, update, remove, addMedia, removeMedia, addGia, addTon, submitForReview,
   };
 }

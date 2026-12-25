@@ -43,5 +43,9 @@ async function addTon(req, res) {
   const data = await service.addTon(kdlMa(req), req.params.ma, req.body);
   return created(res, data, data.message);
 }
+async function submitForReview(req, res) {
+  const data = await service.submitForReview(kdlMa(req), req.params.ma);
+  return ok(res, data, data.message);
+}
 
-module.exports = { list, detail, create, update, remove, addMedia, removeImage, removeVideo, listGia, addGia, listTon, addTon };
+module.exports = { list, detail, create, update, remove, addMedia, removeImage, removeVideo, listGia, addGia, listTon, addTon, submitForReview };

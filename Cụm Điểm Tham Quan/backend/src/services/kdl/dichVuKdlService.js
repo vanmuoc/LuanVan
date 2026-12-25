@@ -1,6 +1,7 @@
 const model = require('../../models/kdl/dichVuKdlModel');
 const priceStock = require('../../models/kdl/dichVuPriceStockModel');
 const guard = require('../../shared/services/ownershipGuard');
+const reviewSubmit = require('../../shared/services/reviewSubmitService');
 const { unlinkLocalUpload } = require('./kdlMediaService');
 const { nextCode } = require('../../shared/utils/codeGenerator');
 const { encodeEntitySlug } = require('../../shared/utils/slugToken');
@@ -15,7 +16,6 @@ const MEDIA = Object.freeze({
   anh: { list: 'listAnh', insert: 'insertAnh', remove: 'deleteAnh', prefix: 'HADV', table: 'hinhanhdvkdl', col: 'hadvkdl_ma', label: 'ảnh' },
   video: { list: 'listVideo', insert: 'insertVideo', remove: 'deleteVideo', prefix: 'VDV', table: 'videodvkdl', col: 'vdvkdl_ma', label: 'video' },
 });
-
 function enrich(row) {
   return row ? { ...row, dvkdl_slug: encodeEntitySlug(row.dvkdl_ten, row.dvkdl_ma) } : null;
 }
@@ -23,7 +23,6 @@ function requireFound(row) {
   if (!row) throw new AppError(ERROR_CODES.NOT_FOUND, 404, NOT_FOUND);
   return row;
 }
-
 async function assertRefs(kdlMa, payload) {
   await guard.assertDanhMucDvOwnedByKdl(payload.dmdvkdl_ma, kdlMa);
   await guard.assertLeafNganhDichVu(payload.ndv_ma);
@@ -49,7 +48,6 @@ async function getDichVu(kdlMa, ma) {
     hinh_anh, video, bang_gia,
   });
 }
-
 async function createDichVu(kdlMa, payload) {
   await assertRefs(kdlMa, payload);
   const ma = await withTransaction(async (client) => {
@@ -170,8 +168,12 @@ async function addTon(kdlMa, ma, payload) {
   const inserted = await priceStock.upsertTonRange(ma, payload.dtv_ma, payload.kgpvkdl_ma, dates, payload.soluongton, sovetoida);
   return { so_ngay: inserted.length, message: `Đã mở bán tồn vé cho ${inserted.length} ngày` };
 }
+async function submitForReview(kdlMa, ma) {
+  const product = requireFound(await model.findDichVu(ma, kdlMa));
+  return reviewSubmit.submit('dv', kdlMa, product);
+}
 
 module.exports = {
   listDichVu, getDichVu, createDichVu, updateDichVu, deleteDichVu,
-  addMedia, removeMedia, listGia, addGia, listTon, addTon,
+  addMedia, removeMedia, listGia, addGia, listTon, addTon, submitForReview,
 };

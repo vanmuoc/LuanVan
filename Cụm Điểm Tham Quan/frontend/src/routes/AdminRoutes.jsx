@@ -30,6 +30,8 @@ const SanNganhDichVuPage = lazy(() => import('../pages/admin/SanNganhDichVuPage'
 const SanPhanLoaiPage = lazy(() => import('../pages/admin/SanPhanLoaiPage'));
 const SanDoiTuongVePage = lazy(() => import('../pages/admin/SanDoiTuongVePage'));
 const SanNganHangPage = lazy(() => import('../pages/admin/SanNganHangPage'));
+const SanDuyetDichVuPage = lazy(() => import('../pages/admin/SanDuyetDichVuPage'));
+const SanDuyetDtqPage = lazy(() => import('../pages/admin/SanDuyetDtqPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
 // Đúng theo docs/07 §0 (bảng tĩnh tinh, xa, trangthaiduyet, trangthaidon, phuongthucthanhtoan KHÔNG có mục CRUD)
@@ -102,8 +104,8 @@ export function renderAdminRoutes() {
       <Route path="/admin" element={<SanLayoutShell />}>
         <Route index element={<SanOverviewPage />} />
         <Route path="cau-hinh-san" element={<SanConfigPage />} />
-        <Route path="duyet-dich-vu" element={<MilestonePlaceholderPage title="Kiểm duyệt Dịch vụ Khu du lịch" milestone="Chặng 2" />} />
-        <Route path="duyet-diem-tham-quan" element={<MilestonePlaceholderPage title="Kiểm duyệt Điểm tham quan" milestone="Chặng 2" />} />
+        <Route path="duyet-dich-vu" element={<SanDuyetDichVuPage />} />
+        <Route path="duyet-diem-tham-quan" element={<SanDuyetDtqPage />} />
         <Route path="nganh-dich-vu" element={<SanNganhDichVuPage />} />
         <Route path="phan-loai" element={<SanPhanLoaiPage />} />
         <Route path="doi-tuong-ve" element={<SanDoiTuongVePage />} />

@@ -19,6 +19,7 @@ function mount(base, c, validateBody) {
   router.post(`/${base}/:ma/gia`, validate(v.validateGia), c.addGia);
   router.get(`/${base}/:ma/ton-ngay`, c.listTon);
   router.post(`/${base}/:ma/ton-ngay`, validate(v.validateTonNgay), c.addTon);
+  router.post(`/${base}/:ma/gui-duyet`, c.submitForReview);
 }
 
 mount('dich-vu', dv, v.validateDichVu);

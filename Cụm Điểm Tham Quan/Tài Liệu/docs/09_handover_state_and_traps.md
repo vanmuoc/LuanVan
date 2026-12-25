@@ -11,10 +11,10 @@ Tài liệu này là **cầu nối kỹ thuật bắt buộc đọc ngay sau `AG
 | Chặng | Mã Gói | Tên Gói Công Việc E2E | Nhánh Actor chính | Phụ thuộc trước | Mã Chức năng (`docs/05..07`) | Trạng thái |
 |---|---|---|---|---|---|---|
 | **Chặng 1** | **`1`** | Nền tảng, Migration 75 bảng, Seed 5 bảng tĩnh, Auth, Hồ sơ GPS & Ngân hàng/SePay | `common`, `kh`, `kdl`, `san` | — | `KH-01..03`, `KDL-01..02`, `SAN-01` | **`[DONE]`** |
-| **Chặng 2** | **`2A`** | Danh mục gốc Admin Sàn (Cây ngành DV & Chiết khấu, Loại DV/DTQ, Đối tượng vé, Ngân hàng) | `san` | `1` | `SAN-02..05` | `[PENDING]` |
-| **Chặng 2** | **`2B`** | Cấu hình nền KDL (Khu dịch vụ, Danh mục riêng, Khung giờ, Phí hủy, Đề xuất danh mục) | `kdl` | `1` | `KDL-03..05`, `KDL-11`, `KDL-13` | `[PENDING]` |
-| **Chặng 2** | **`2C`** | Quản lý Dịch vụ & Điểm tham quan KDL (Media, Giá theo đối tượng/ca, Tồn vé ngày) | `kdl` | `2A`, `2B` | `KDL-06..07`, `KDL-09..10` | `[PENDING]` |
-| **Chặng 2** | **`2D`** | Luồng Gửi duyệt – Kiểm duyệt Sàn & Trang chi tiết KDL/DV/DTQ kèm chế độ `Preview` | `kdl`, `san`, `kh` | `2C` | `KDL-08`, `SAN-06..07`, `KH-05` | `[PENDING]` |
+| **Chặng 2** | **`2A`** | Danh mục gốc Admin Sàn (Cây ngành DV & Chiết khấu, Loại DV/DTQ, Đối tượng vé, Ngân hàng) | `san` | `1` | `SAN-02..05` | **`[DONE]`** |
+| **Chặng 2** | **`2B`** | Cấu hình nền KDL (Khu dịch vụ, Danh mục riêng, Khung giờ, Phí hủy, Đề xuất danh mục) | `kdl` | `1` | `KDL-03..05`, `KDL-11`, `KDL-13` | **`[DONE]`** |
+| **Chặng 2** | **`2C`** | Quản lý Dịch vụ & Điểm tham quan KDL (Media, Giá theo đối tượng/ca, Tồn vé ngày) | `kdl` | `2A`, `2B` | `KDL-06..07`, `KDL-09..10` | **`[DONE]`** |
+| **Chặng 2** | **`2D`** | Luồng Gửi duyệt – Kiểm duyệt Sàn & Trang chi tiết KDL/DV/DTQ kèm chế độ `Preview` | `kdl`, `san`, `kh` | `2C` | `KDL-08`, `SAN-06..07`, `KH-05` | **`[DONE]`** |
 | **Chặng 3** | **`3A`** | Trang chủ, Khám phá toàn sàn, Khám phá theo KDL & Bản đồ Leaflet GPS | `kh`, `common` | `2D` | `KH-04..05`, `KH-18` | `[PENDING]` |
 | **Chặng 3** | **`3B`** | Tương tác Khách hàng: Yêu thích DV/DTQ & Theo dõi KDL | `kh` | `2D` | `KH-06..07` | `[PENDING]` |
 | **Chặng 3** | **`3C`** | Quản lý Mã giảm giá KDL, Mã giảm giá Sàn & Kho săn lưu Voucher Khách hàng | `kdl`, `san`, `kh` | `1` (hoặc `2D`) | `KDL-12`, `SAN-08`, `KH-08` | `[PENDING]` |
@@ -36,12 +36,12 @@ Tài liệu này là **cầu nối kỹ thuật bắt buộc đọc ngay sau `AG
 
 ```mermaid
 flowchart LR
-  C1["Chặng 1 (DONE)"] --> S2A["2A (SAN Danh mục gốc)"]
-  C1 --> S2B["2B (KDL Cấu hình nền)"]
+  C1["Chặng 1 (DONE)"] --> S2A["2A (DONE)"]
+  C1 --> S2B["2B (DONE)"]
   C1 --> S3C["3C (Voucher KDL/SAN/KH)"]
-  S2A --> S2C["2C (KDL Sản phẩm DV/DTQ)"]
+  S2A --> S2C["2C (DONE)"]
   S2B --> S2C
-  S2C --> S2D["2D (Duyệt & Preview)"]
+  S2C --> S2D["2D (DONE)"]
   S2D --> S3A["3A (Khám phá & Bản đồ)"]
   S2D --> S3B["3B (Thích & Theo dõi)"]
   S2D --> S4A["4A (Giỏ Lịch trình)"]
@@ -59,7 +59,8 @@ flowchart LR
   S6A --> S6B
 ```
 
-- **Đợt song song 1 (ngay sau Chặng 1):** Model 1 làm **`2A`** (`san/*`) · Model 2 làm **`2B`** (`kdl/*`) — **0 file trùng nhau**!
+- **Đợt song song 1 (ngay sau Chặng 1):** Model 1 làm **`2A`** (`san/*`) · Model 2 làm **`2B`** (`kdl/*`) — **0 file trùng nhau**! (đã xong)
+- **Hiện trạng:** Chặng 2 (`2A`, `2B`, `2C`, `2D`) đã `[DONE]` — backend `48/48` test PASS, frontend `vite build` PASS, đã kiểm chứng API/browser thật. Gói kế tiếp nên làm là **`3A` / `3B` / `3C`**.
 - **Đợt song song 2 (ngay sau `2D`):** Model 1 làm **`3A`** · Model 2 làm **`3B`** · Model 3 làm **`3C`** (hoặc **`4A`**).
 - **Đợt song song 3 (ngay sau `4D`):** Model 1 làm **`5A -> 5B`** · Model 2 làm **`5C`** · Model 3 làm **`6A`**.
 
@@ -67,14 +68,14 @@ flowchart LR
 1. **Mỗi Gói có file Test riêng biệt:** Đặt tên `backend/tests/slice_<MãGói>.test.js` (ví dụ `slice_2A.test.js`, `slice_2B.test.js`). Trình chạy `node --test` tự động quét mọi `tests/*.test.js`. **CẤM** sửa `chang1.test.js` hoặc `architectureGuard.test.js`.
 2. **Không đụng file của Actor khác:** Gói của `san` chỉ tạo file trong `{models,services,controllers,validators,routes}/san/` và `frontend/src/{services,components}/san/`, `pages/admin/`. Gói của `kdl` chỉ tạo trong `*/kdl/`.
 3. **Cách nối Route Backend không gây xung đột:** `backend/src/routes/index.js` đã mount sẵn `/api/public/*`, `/api/kh`, `/api/kdl`, `/api/san`. Khi thêm module mới, tạo file route riêng (≤ 40 dòng, vd `backend/src/routes/san/sanCatalogRoutes.js`) rồi chỉ nối 1 dòng `sanProtectedRoutes.use('/...', ...)` vào cuối `sanRoutes.js` (hoặc `khuDuLichRoutes.js` / `khachHangRoutes.js` / `routes/index.js` nếu là `/api/public/...`).
-4. **Cách nối Route Frontend không làm mất Menu:** Toàn bộ hằng số `ROUTES` trong `frontend/src/constants/routes.js` và toàn bộ Menu Sidebar trong `KhRoutes.jsx`, `KdlRoutes.jsx`, `AdminRoutes.jsx` **đã được khai báo sẵn 100%** (hiện trỏ vào `<MilestonePlaceholderPage />`). Model chỉ việc thêm `const NewPage = lazy(() => import(...))` và thay đúng `<MilestonePlaceholderPage ... />` của route thuộc Gói mình đang làm bằng `<NewPage />`! **CẤM** xóa các route/menu khác.
+4. **Cách nối Route Frontend không làm mất Menu:** Toàn bộ hằng số `ROUTES` trong `frontend/src/constants/routes.js` và toàn bộ Menu Sidebar trong `KhRoutes.jsx`, `KdlRoutes.jsx`, `AdminRoutes.jsx` **đã được khai báo sẵn 100%**. Các route thuộc Gói `2A`–`2D` đã được thay bằng trang thật; các route từ `3A` trở đi vẫn trỏ vào `<MilestonePlaceholderPage />`. Model chỉ việc thêm `const NewPage = lazy(() => import(...))` và thay đúng `<MilestonePlaceholderPage ... />` của route thuộc Gói mình đang làm bằng `<NewPage />`! **CẤM** xóa các route/menu khác.
 5. **Bắt buộc chạy Rào chắn Tự động trước khi bàn giao:** Mọi Model trước khi báo xong phải chạy:
    - `npm test --prefix "Cụm Điểm Tham Quan/backend"` (trong đó `architectureGuard.test.js` sẽ tự động kiểm tra trần số dòng, ranh giới kiến trúc 1 chiều, chống bịa tên bảng/cột SQL và chống rò rỉ cột mật khẩu/secret!).
    - `npm run build --prefix "Cụm Điểm Tham Quan/frontend"` (đảm bảo `0` lỗi import/JSX).
 
 ---
 
-## 3. Danh mục Hạ tầng & Helper Đã Có Sẵn ở Chặng 1 (CẤM VIẾT LẠI — CHỈ IMPORT DÙNG)
+## 3. Danh mục Hạ tầng & Helper Đã Có Sẵn (Chặng 1 + Chặng 2, CẤM VIẾT LẠI — CHỈ IMPORT DÙNG)
 
 ### 3.1. Backend (`Cụm Điểm Tham Quan/backend/src/`)
 
@@ -89,6 +90,8 @@ flowchart LR
 | `shared/utils/rateLimiter.js` | `{ assertNotLocked, recordFailure, resetFailures }` | Khóa 15 phút (`429 RATE_LIMITED`) sau 5 lần sai liên tiếp. |
 | `shared/services/ownershipGuard.js` | `{ assertDichVuOwnedByKdl, assertDtqOwnedByKdl }` | Kiểm tra `dvkdl_ma` / `dtq_ma` thuộc đúng `req.auth.kdl_ma` (JOIN qua bảng danh mục cha); sai ném `403 FORBIDDEN`. Có thể bổ sung thêm hàm kiểm tra `kdv_ma`, `kgpvkdl_ma` vào đây. |
 | `shared/services/notificationService.js` | `{ notifyKdl, notifyKh, notifySan }` | Ghi `thongbao_*` + đính kèm mảng `files` và `images` ngay trong transaction (`client = db`). |
+| `shared/services/reviewSubmitService.js` | `{ submit }` | `await submit('dich-vu' \| 'diem-tham-quan', kdlMa, product)` — 5 chốt gửi duyệt: trạng thái hiện tại (`CHUA_GUI_DUYET`/`DA_TU_CHOI`, ngược lại `409`), SePay mặc định có webhook secret (`422`), chính sách phí hủy (`422`), ngành lá có `phichieckhausan` (`422`), đủ ảnh + khung giờ bật + giá (`422`); sau đó ghi `CHUA_DUYET` + `notifySan`. |
+| `shared/utils/dateRange.js` | `{ todayVn, shiftDate, buildDateRange }` | `buildDateRange(tuNgay, denNgay, maxDays = 90)` trả danh sách ngày `YYYY-MM-DD` theo giờ VN cho bảng tồn vé ngày; `todayVn()` lấy ngày hiện tại `Asia/Ho_Chi_Minh` (không dùng `toISOString()`). |
 | `shared/http/respond.js` | `{ ok, okPage, created, noContent }` | Chuẩn hóa JSON trả về `{ data }` hoặc `{ data, meta }`. |
 | `shared/errors/AppError.js` & `codes.js` | `{ AppError }`, `{ ERROR_CODES }` | `throw new AppError(ERROR_CODES.VALIDATION_ERROR, 422, 'Thông điệp', errors)`. |
 | `middlewares/auth.js` | `{ verifyToken, optionalVerifyToken, requireRole }` | `req.auth` chứa `{ role: 'KH', kh_ma }` hoặc `{ role: 'KDL', kdl_ma }` hoặc `{ role: 'SAN', stmdtdl_ma }`. Trang công khai có chế độ `Preview` bắt buộc gắn `optionalVerifyToken`! |
@@ -103,13 +106,20 @@ flowchart LR
 | `config/axiosClient.js` | `default axiosClient` | Đã tự động chọn đúng Bearer token (`cdm_auth_kh`, `cdm_auth_kdl`, `cdm_auth_san`) dựa theo URL API (`/kh/*`, `/kdl/*`, `/san/*` hoặc trang hiện tại khi gọi `/public/*` để hỗ trợ chế độ Preview!). **CẤM sửa hỏng cơ chế 3 khóa phiên này.** |
 | `config/http.js` | `{ unwrap, unwrapPage, toApiError }` | Mọi FE service dùng `unwrap(await axiosClient.get(...))` hoặc `unwrapPage(...)`. |
 | `constants/routes.js` | `{ ROUTES }` | Đã định nghĩa sẵn toàn bộ đường dẫn `ROUTES.*` của cả 3 vai trò. |
-| `utils/formatters.js` | `{ formatCurrencyVND, formatDateTimeVN, formatDateVN, buildVietQrUrl }` | Định dạng tiền VNĐ, ngày giờ `Asia/Ho_Chi_Minh`, và sinh ảnh QR VietQR (`img.vietqr.io`). |
+| `utils/formatters.js` | `{ resolveMediaUrl, formatCurrencyVND, formatDateTimeVN, formatDateVN, buildVietQrUrl }` | `resolveMediaUrl(url)` chuẩn hóa link ảnh/video upload (tương đối → URL backend); định dạng tiền VNĐ, ngày giờ `Asia/Ho_Chi_Minh`, và sinh ảnh QR VietQR (`img.vietqr.io`). |
 | `contexts/AuthContext.jsx` & `ToastContext.jsx` | `{ useAuth }`, `{ useToast }` | `const toast = useToast(); toast.success('...'); toast.error('...');`. |
 | `components/common/EntityNewTabLink.jsx` | `{ EntityNewTabLink }` | `<EntityNewTabLink type="kdl" \| "dich-vu" \| "diem-tham-quan" slug={...} label={...} />` — **bắt buộc dùng ở mọi vị trí hiển thị tên KDL, tên Dịch vụ hoặc tên Điểm tham quan trên toàn hệ thống** để bấm mở tab mới! |
 | `components/common/GpsMapPicker.jsx` | `{ GpsMapPicker }` | Bản đồ tương tác **Leaflet / OpenStreetMap** nhận `value="lat,lng"`, `onChange`, `readOnly`. |
 | `components/common/CenterModal.jsx` & `ConfirmDialog.jsx` | `{ CenterModal }`, `{ ConfirmDialog }` | Hộp thoại giữa màn hình & hộp thoại xác nhận xóa/thao tác quan trọng. |
 | `components/common/PageSkeleton.jsx` & `EmptyState.jsx` | `{ PageSkeleton }`, `{ EmptyState }` | Hiển thị trạng thái đang tải & danh sách rỗng đồng bộ. |
 | `components/common/SePayWebhookCard.jsx` | `{ SePayWebhookCard }` | Thẻ cấu hình SePay (`Copy Link` + `WRITE_ONLY` secret). |
+| `components/common/CrudTable.jsx` · `CrudSection.jsx` · `CrudFormModal.jsx` | `{ CrudTable }`, `{ CrudSection }`, `{ CrudFormModal }` | Bộ khung CRUD dùng chung cho mọi trang danh mục/cấu hình (bảng + nhóm cột + modal form prop-driven, **không import service**). |
+| `components/common/CheckboxMultiSelect.jsx` | `{ CheckboxMultiSelect }` | Chọn nhiều `kdv_ma`/`kgpvkdl_ma`… dạng checkbox, nhận `optionValue`/`optionLabel`. |
+| `components/common/BankAccountFieldsCard.jsx` · `BankAccountListCard.jsx` | `{ BankAccountFieldsCard }`, `{ BankAccountListCard }` | Form + danh sách tài khoản nhận tiền (`thongtinnhantien_*`), đã xử lý `WRITE_ONLY` webhook secret. |
+| `components/common/MediaGalleryViewer.jsx` | `{ MediaGalleryViewer }` | Gallery ảnh + video kèm lightbox, tự `resolveMediaUrl`/`formatCurrencyVND` — dùng cho mọi trang chi tiết công khai. |
+| `components/common/ProductDetailView.jsx` | `{ ProductDetailView }` | Khối chi tiết DV/DTQ dùng chung `kind="dich-vu" \| "diem-tham-quan"` (media, mô tả, khung giờ, bảng giá, lượt xem/thích/mua). |
+| `components/common/PreviewModeBanner.jsx` | `{ PreviewModeBanner }` | Banner vàng “Chế độ xem trước nội bộ” + ghi chú lý do/trạng thái duyệt khi KDL chính chủ hoặc Sàn xem DV/DTQ chưa `DA_DUYET`. |
+| `components/common/ModerationBoard.jsx` | `{ ModerationBoard }` | Bảng kiểm duyệt dùng chung cho Sàn (`items`, `columns`, `onDecide`, `reload`); tự render modal quyết định + validate lý do ≥ 5 ký tự, **không import service** (page truyền hook vào). |
 
 ---
 

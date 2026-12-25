@@ -7,6 +7,9 @@ import KhLoginPage from '../pages/auth/KhLoginPage';
 const KhRegisterPage = lazy(() => import('../pages/auth/KhRegisterPage'));
 const KhHomePage = lazy(() => import('../pages/kh/KhHomePage'));
 const KhProfilePage = lazy(() => import('../pages/kh/KhProfilePage'));
+const KhDichVuDetailPage = lazy(() => import('../pages/kh/DichVuDetailPage'));
+const KhDtqDetailPage = lazy(() => import('../pages/kh/DtqDetailPage'));
+const KhKdlDetailPage = lazy(() => import('../pages/kh/KdlDetailPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
 export function renderKhRoutes() {
@@ -23,7 +26,7 @@ export function renderKhRoutes() {
       />
       <Route
         path="/khu-du-lich/:slug"
-        element={<MilestonePlaceholderPage title="Chi tiết Khu du lịch & Preview nội bộ" milestone="Chặng 2 & 3" />}
+        element={<KhKdlDetailPage />}
       />
       <Route
         path="/khu-du-lich/:slug/kham-pha"
@@ -35,7 +38,7 @@ export function renderKhRoutes() {
       />
       <Route
         path="/dich-vu/:slug"
-        element={<MilestonePlaceholderPage title="Chi tiết Dịch vụ" milestone="Chặng 2 & 3" />}
+        element={<KhDichVuDetailPage />}
       />
       <Route
         path="/diem-tham-quan"
@@ -43,7 +46,7 @@ export function renderKhRoutes() {
       />
       <Route
         path="/diem-tham-quan/:slug"
-        element={<MilestonePlaceholderPage title="Chi tiết Điểm tham quan" milestone="Chặng 2 & 3" />}
+        element={<KhDtqDetailPage />}
       />
       <Route
         path="/ma-giam-gia"

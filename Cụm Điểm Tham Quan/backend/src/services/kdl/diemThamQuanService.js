@@ -1,6 +1,7 @@
 const model = require('../../models/kdl/diemThamQuanModel');
 const priceStock = require('../../models/kdl/dtqPriceStockModel');
 const guard = require('../../shared/services/ownershipGuard');
+const reviewSubmit = require('../../shared/services/reviewSubmitService');
 const { unlinkLocalUpload } = require('./kdlMediaService');
 const { nextCode } = require('../../shared/utils/codeGenerator');
 const { encodeEntitySlug } = require('../../shared/utils/slugToken');
@@ -156,8 +157,12 @@ async function addTon(kdlMa, ma, payload) {
   const inserted = await priceStock.upsertTonRange(ma, payload.dtv_ma, payload.kgpvkdl_ma, dates, payload.soluongton, sovetoida);
   return { so_ngay: inserted.length, message: `Đã mở bán tồn vé cho ${inserted.length} ngày` };
 }
+async function submitForReview(kdlMa, ma) {
+  const product = requireFound(await model.findDiemThamQuan(ma, kdlMa));
+  return reviewSubmit.submit('dtq', kdlMa, product);
+}
 
 module.exports = {
   listDiemThamQuan, getDiemThamQuan, createDiemThamQuan, updateDiemThamQuan, deleteDiemThamQuan,
-  addMedia, removeMedia, listGia, addGia, listTon, addTon,
+  addMedia, removeMedia, listGia, addGia, listTon, addTon, submitForReview,
 };

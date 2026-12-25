@@ -17,4 +17,5 @@ export const kdlDichVuService = {
   addGia: (ma, payload) => axiosClient.post(`${BASE}/${enc(ma)}/gia`, payload).then(unwrap),
   listTon: (ma, params) => axiosClient.get(`${BASE}/${enc(ma)}/ton-ngay`, { params }).then(unwrap),
   addTon: (ma, payload) => axiosClient.post(`${BASE}/${enc(ma)}/ton-ngay`, payload).then(unwrap),
+  submitForReview: (ma) => axiosClient.post(`${BASE}/${enc(ma)}/gui-duyet`).then(unwrap),
 };

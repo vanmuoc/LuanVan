@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, ConciergeBell, Plus, Tags } from 'lucide-react';
+import { CalendarDays, ConciergeBell, Plus, Send, Tags } from 'lucide-react';
 import { useKdlDichVu } from '../../hooks/useKdlDichVu';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
@@ -39,7 +39,7 @@ const BTN_ICON = 'touch-target p-2 rounded-lg text-slate-600 hover:bg-slate-100'
 export default function KdlDichVuPage() {
   const {
     items, loading, error, reload, options, detail, loadOptions, loadDetail,
-    create, update, remove, addMedia, removeMedia, addGia, addTon,
+    create, update, remove, addMedia, removeMedia, addGia, addTon, submitForReview,
   } = useKdlDichVu();
   const toast = useToast();
   const [formOpen, setFormOpen] = useState(false);
@@ -47,7 +47,9 @@ export default function KdlDichVuPage() {
   const [priceTarget, setPriceTarget] = useState(null);
   const [stockTarget, setStockTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [submitTarget, setSubmitTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     loadOptions().catch((err) => toast.error(toApiError(err).message));
@@ -95,6 +97,19 @@ export default function KdlDichVuPage() {
     }
   };
 
+  const handleSubmitReview = async () => {
+    setSubmitting(true);
+    try {
+      const res = await submitForReview(submitTarget.dvkdl_ma);
+      toast.success(res?.message || 'Đã gửi yêu cầu duyệt tới Sàn');
+      setSubmitTarget(null);
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (loading) return <PageSkeleton rows={5} />;
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
 
@@ -137,6 +152,11 @@ export default function KdlDichVuPage() {
             <button type="button" onClick={() => openStock(item)} className={BTN_ICON} aria-label="Tồn vé" title="Mở bán tồn vé">
               <CalendarDays className="w-4 h-4" />
             </button>
+            {['CHUA_GUI_DUYET', 'DA_TU_CHOI'].includes(item.ttduyet_ma) && (
+              <button type="button" onClick={() => setSubmitTarget(item)} className={BTN_ICON} aria-label="Gửi duyệt" title="Gửi Sàn duyệt">
+                <Send className="w-4 h-4" />
+              </button>
+            )}
           </>
         )}
       />
@@ -189,6 +209,17 @@ export default function KdlDichVuPage() {
         loading={deleting}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
+      />
+
+      <ConfirmDialog
+        open={Boolean(submitTarget)}
+        title="Gửi Sàn duyệt dịch vụ"
+        message={`Gửi "${submitTarget?.dvkdl_ten || ''}" tới Sàn kiểm duyệt? Hệ thống sẽ kiểm tra tài khoản SePay mặc định, chính sách phí hủy, biểu phí ngành, ảnh, khung giờ và bảng giá trước khi tiếp nhận.`}
+        confirmLabel="Gửi duyệt"
+        danger={false}
+        loading={submitting}
+        onCancel={() => setSubmitTarget(null)}
+        onConfirm={handleSubmitReview}
       />
     </div>
   );
