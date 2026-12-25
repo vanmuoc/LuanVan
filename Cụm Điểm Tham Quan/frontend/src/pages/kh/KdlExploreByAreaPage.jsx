@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft, Compass, MapPin, Ticket } from 'lucide-react';
 import { useKdlExplore } from '../../hooks/useKdlExplore';
+import { useExploreOptions } from '../../hooks/usePublicHome';
 import { ProductCard } from '../../components/kh/ProductCard';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
@@ -15,7 +16,10 @@ const INPUT =
 export default function KdlExploreByAreaPage() {
   const { slug } = useParams();
   const { data, filters, updateFilters, resetFilters, loading, error, reload } = useKdlExplore(slug);
+  const { options } = useExploreOptions();
   const [tab, setTab] = useState('dich-vu');
+  const loaiKey = tab === 'dich-vu' ? 'ldvkql_ma' : 'ldtq_ma';
+  const loaiList = (tab === 'dich-vu' ? options.loai_dich_vu : options.loai_diem_tham_quan) || [];
 
   const kdl = data?.khu_du_lich;
   const dichVu = data?.dich_vu || [];
@@ -81,6 +85,34 @@ export default function KdlExploreByAreaPage() {
                 ))}
               </select>
             )}
+          </label>
+          <label className="text-xs font-semibold text-slate-600 space-y-1">
+            <span>Ngành dịch vụ</span>
+            <select value={filters.ndv_ma} onChange={(e) => updateFilters({ ndv_ma: e.target.value })} className={INPUT}>
+              <option value="">Tất cả ngành</option>
+              {(options.nganh || []).map((n) => (
+                <option key={n.ndv_ma} value={n.ndv_ma}>{n.ndv_ten}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-slate-600 space-y-1">
+            <span>Loại {tab === 'dich-vu' ? 'dịch vụ' : 'điểm tham quan'}</span>
+            <select value={filters[loaiKey] || ''} onChange={(e) => updateFilters({ [loaiKey]: e.target.value })} className={INPUT}>
+              <option value="">Tất cả loại</option>
+              {loaiList.map((l) => (
+                <option key={l.ldvkql_ma || l.ldtq_ma} value={l.ldvkql_ma || l.ldtq_ma}>
+                  {l.ldvkql_ten || l.ldtq_ten}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-slate-600 space-y-1">
+            <span>Giá từ (₫)</span>
+            <input inputMode="numeric" value={filters.gia_tu} onChange={(e) => updateFilters({ gia_tu: e.target.value })} placeholder="0" className={INPUT} />
+          </label>
+          <label className="text-xs font-semibold text-slate-600 space-y-1">
+            <span>Giá đến (₫)</span>
+            <input inputMode="numeric" value={filters.gia_den} onChange={(e) => updateFilters({ gia_den: e.target.value })} placeholder="Không giới hạn" className={INPUT} />
           </label>
           <label className="text-xs font-semibold text-slate-600 space-y-1">
             <span>Khung giờ phục vụ</span>

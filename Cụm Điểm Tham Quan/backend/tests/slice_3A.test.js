@@ -223,3 +223,37 @@ test('3A.8 HTTP: các route khám phá công khai trả đúng shape, route san-
   }
   assert.deepEqual(calls, [['slug-that', 'cap']]);
 });
+
+test('3A.9 Khám phá theo KDL: chuyển đúng ngành, loại DV/DTQ riêng và khoảng giá', async () => {
+  const slug = encodeEntitySlug(KDL_ROW.kdl_ten, KDL_ROW.kdl_ma);
+  let dvFilters = null;
+  let dtqFilters = null;
+  await withPatches(
+    [
+      [kdlModel, 'findKdl', async () => ({ ...KDL_ROW })],
+      [kdlModel, 'listKhudichvu', async () => []],
+      [kdlModel, 'listDanhMucDv', async () => []],
+      [kdlModel, 'listDanhMucDtq', async () => []],
+      [kdlModel, 'listKhungGio', async () => []],
+      [dtqModel, 'listNganhWithDescendants', async (ma) => [{ ndv_ma: ma }]],
+      [dvModel, 'listDichVu', async (f) => { dvFilters = f; return []; }],
+      [dtqModel, 'listDiemThamQuan', async (f) => { dtqFilters = f; return []; }],
+    ],
+    async () => {
+      await service.getKdlSanPham(slug, {
+        ndv_ma: 'NDV000001',
+        ldvkql_ma: 'LDV000001',
+        ldtq_ma: 'LDTQ000001',
+        gia_tu: '50000',
+        gia_den: '300000',
+      });
+    }
+  );
+  assert.equal(dvFilters.kdl_ma, KDL_ROW.kdl_ma);
+  assert.equal(dvFilters.loai_ma, 'LDV000001');
+  assert.deepEqual(dvFilters.ndv_ids, ['NDV000001']);
+  assert.equal(dvFilters.gia_tu, '50000');
+  assert.equal(dvFilters.gia_den, '300000');
+  assert.equal(dtqFilters.loai_ma, 'LDTQ000001');
+  assert.deepEqual(dtqFilters.ndv_ids, ['NDV000001']);
+});

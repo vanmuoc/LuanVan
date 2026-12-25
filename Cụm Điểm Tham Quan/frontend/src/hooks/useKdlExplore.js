@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { publicCatalogService } from '../services/common/publicCatalogService';
 import { toApiError } from '../config/http';
 
-const EMPTY = { q: '', kdv_ma: '', dmdvkdl_ma: '', dmdtq_ma: '', kgpvkdl_ma: '', ngay: '' };
+const EMPTY = {
+  q: '', kdv_ma: '', dmdvkdl_ma: '', dmdtq_ma: '', kgpvkdl_ma: '', ngay: '',
+  ndv_ma: '', ldvkql_ma: '', ldtq_ma: '', gia_tu: '', gia_den: '',
+};
 
 /** Nạp KDL + toàn bộ Dịch vụ/Điểm tham quan đã duyệt theo 1 Khu du lịch (màn hình [KH-18]). */
 export function useKdlExplore(slug) {

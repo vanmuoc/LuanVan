@@ -60,7 +60,7 @@ flowchart LR
 ```
 
 - **Đợt song song 1 (ngay sau Chặng 1):** Model 1 làm **`2A`** (`san/*`) · Model 2 làm **`2B`** (`kdl/*`) — **0 file trùng nhau**! (đã xong)
-- **Hiện trạng:** Chặng 2 (`2A`, `2B`, `2C`, `2D`) và Gói `3A` đã `[DONE]` — backend `56/56` test PASS, frontend `vite build` PASS, đã kiểm chứng API/browser thật (kể cả mobile 375px). Gói kế tiếp nên làm là **`3B` / `3C`**.
+- **Hiện trạng:** Chặng 2 (`2A`, `2B`, `2C`, `2D`) và Gói `3A` đã `[DONE]` — backend `57/57` test PASS, frontend `vite build` PASS, đã kiểm chứng API/browser thật với dữ liệu mẫu (kể cả mobile 375px, bản đồ Leaflet trên Trang chủ + danh sách KDL). Gói kế tiếp nên làm là **`3B` / `3C`**.
 - **Đợt song song 2 (ngay sau `2D`/`3A`):** Model 1 làm **`3B`** · Model 2 làm **`3C`** (hoặc **`4A`**).
 - **Đợt song song 3 (ngay sau `4D`):** Model 1 làm **`5A -> 5B`** · Model 2 làm **`5C`** · Model 3 làm **`6A`**.
 
@@ -99,7 +99,7 @@ flowchart LR
 | `middlewares/upload.js` | `{ createImageUploader, createKdlMediaUploader }` | Lưu file tên UUID vào `uploads/<subDir>`, tự gắn `file._publicUrl` và `req._uploadedFiles` để `errorHandler` tự xóa file rác nếu request lỗi. (Gói `6A` có thể mở rộng thêm `createAttachmentUploader` cho file PDF/DOCX thông báo). |
 | `validators/common/rules.js` | `{ throwIfErrors, reqStr, optStr, validatePhoneVN, validateEmail, validatePassword, validateGps, validateDateISO, normalizeAccountHolder, validateAccountNumber, parseOptionalBoolean }` | Bộ hàm validate thuần dùng chung toàn hệ thống. |
 | `models/common/publicExploreModel.js` · `publicKdlExploreModel.js` · `publicDtqExploreModel.js` · `publicExploreShared.js` | Các hàm `listKdl/countKdl/findKdl/mapPins/listKhudichvu/listDanhMucDv/listDanhMucDtq/listKhungGio`, `listDichVu/countDichVu`, `listDiemThamQuan/countDiemThamQuan/listNganhWithDescendants` | Truy vấn Khám phá công khai: KDL nổi bật + ghim `dc_gps`, danh sách DV/DTQ **chỉ lấy lịch sử duyệt mới nhất `DA_DUYET`**, giá thấp nhất hiện hành (`DISTINCT ON` + `gdvkdl_thoidiem`/`gtq_thoidiem`), tồn ngày `*_tonngay`. |
-| `services/common/publicExploreService.js` · `controllers/common/publicExploreController.js` · `routes/common/publicExploreRoutes.js` | `{ getHome, listKhuDuLich, listDichVu, listDiemThamQuan, getKdlSanPham }` & 5 handler | API `/api/public/kham-pha/*`: trang chủ, danh sách toàn sàn, `:slug/san-pham`; chuẩn hóa `*_slug` (`encodeEntitySlug`) và giải mã `kdl_slug`; validate `ngay`/`gia_tu`/`gia_den` → `422`. |
+| `services/common/publicExploreService.js` · `controllers/common/publicExploreController.js` · `routes/common/publicExploreRoutes.js` | `{ getHome, listKhuDuLich, listDichVu, listDiemThamQuan, getKdlSanPham }` & 5 handler | API `/api/public/kham-pha/*`: trang chủ, danh sách toàn sàn, `:slug/san-pham`; chuẩn hóa `*_slug` (`encodeEntitySlug`) và giải mã `kdl_slug`; `getKdlSanPham` nhận `kdv_ma`, `dmdvkdl_ma`/`dmdtq_ma`, `kgpvkdl_ma`, `ndv_ma`, `ldvkql_ma`/`ldtq_ma`, `gia_tu`/`gia_den`, `ngay`, `q`; validate `ngay`/`gia_tu`/`gia_den` → `422`. |
 
 ### 3.2. Frontend (`Cụm Điểm Tham Quan/frontend/src/`)
 
@@ -124,8 +124,8 @@ flowchart LR
 | `components/common/ModerationBoard.jsx` | `{ ModerationBoard }` | Bảng kiểm duyệt dùng chung cho Sàn (`items`, `columns`, `onDecide`, `reload`); tự render modal quyết định + validate lý do ≥ 5 ký tự, **không import service** (page truyền hook vào). |
 | `components/kh/KdlCard.jsx` · `ProductCard.jsx` | `{ KdlCard }`, `{ ProductCard }` | Thẻ Khu du lịch & Dịch vụ/Điểm tham quan (`kind="dich-vu" \| "diem-tham-quan"`): ảnh bìa, giá thấp nhất, tên bọc `EntityNewTabLink`, **không import service**. |
 | `components/kh/ExploreFilterBar.jsx` · `ExploreFilterFields.jsx` | `{ ExploreFilterBar }`, `{ ExploreFilterFields }` | Thanh lọc Khám phá: inline trên desktop, **ngăn kéo trượt mobile** (mọi ô/nút cao ≥ 44px), nhận `kind`, `filters`, `onChange`, `onReset`, `options`, `wardOptions`. |
-| `components/kh/ExplorePagination.jsx` · `KdlClusterMapView.jsx` | `{ ExplorePagination }`, `{ KdlClusterMapView }` | Phân trang (nút chạm ≥ 44px) & bản đồ **Leaflet** nhiều Marker KDL từ `dc_gps`, Popup render `<EntityNewTabLink />`. |
-| `hooks/usePublicHome.js` · `usePublicExplore.js` · `useKdlExplore.js` | `{ usePublicHome, useExploreOptions, useXaOptions }`, `{ usePublicExplore }`, `{ useKdlExplore }` | Nạp Trang chủ + danh mục bộ lọc + Xã theo Tỉnh; danh sách khám phá theo `kind`; khám phá theo KDL. Có `seqRef` chống race-condition khi đổi bộ lọc/trang nhanh. |
+| `components/kh/ExplorePagination.jsx` · `KdlClusterMapView.jsx` | `{ ExplorePagination }`, `{ KdlClusterMapView }` | Phân trang (nút chạm ≥ 44px) & bản đồ **Leaflet** nhiều Marker KDL từ `dc_gps` (dùng ở Trang chủ và danh sách `/khu-du-lich`), Popup render `<EntityNewTabLink />`. |
+| `hooks/usePublicHome.js` · `usePublicExplore.js` · `useKdlExplore.js` | `{ usePublicHome, useExploreOptions, useXaOptions }`, `{ usePublicExplore }`, `{ useKdlExplore }` | Nạp Trang chủ + danh mục bộ lọc + Xã theo Tỉnh; danh sách khám phá theo `kind`; khám phá theo KDL (lọc `q`, khu dịch vụ, danh mục DV/DTQ, ngành, loại DV/DTQ, khung giờ, khoảng giá, ngày). Có `seqRef` chống race-condition khi đổi bộ lọc/trang nhanh. |
 
 ---
 
