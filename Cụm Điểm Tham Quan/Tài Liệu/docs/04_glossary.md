@@ -16,7 +16,7 @@
 | `mgg` / `kmgg*` | Mã giảm giá / Kho mã giảm giá KH lưu | `mgg_san_ma`, `kho_mggs_kh`, `kho_mggkdl_kh` |
 | `pcks` | Phí chiết khấu sàn | `pcks_phantram`, `phichieckhausan` |
 | `pphd` / `pphdkdl` | Phụ phí hủy đơn / Phụ phí hóa đơn KDL | `pphd_kdl_ma`, `pphdkdl_ma` |
-| `ttnt` | Thông tin nhận tiền (tài khoản ngân hàng) | `ttnt_kdl_sotaikhoan` |
+| `ttnt` | Thông tin nhận tiền (Sàn & KDL có kèm cấu hình SePay Webhook; Khách hàng `thongtinnhantien_kh` chỉ lưu TK ngân hàng nhận hoàn) | `ttnt_kdl_webhook_token`, `ttnt_kh_sotaikhoan` |
 | `nhg` | Ngân hàng (kèm logo & mã BIN VietQR) | `nhg_ma`, `nhg_logo`, `nhg_bin`, `nganhang` |
 | `pttt` | Phương thức thanh toán | `pttt_ma`, `phuongthucthanhtoan` |
 | `lt` | Lịch trình (giỏ hàng chuyến đi) | `lt_ma`, `lt_dadat`, `lichtrinh` |
@@ -32,7 +32,7 @@
 | `dg` / `dgpgkdl` | Đánh giá / Đánh giá phục vụ KDL | `dgdtq_sao`, `dgdvkdl_sao`, `dgpgkdl_sao` |
 | `ycxlsc` | Yêu cầu xử lý sự cố | `ycxlsc_kdl_ma`, `yeucauxulysuco_dtq` |
 | `mcsc` | Minh chứng sự cố | `mcsc_kdl_ma`, `minhchungsuco_ha_kdl` |
-| `ht_kdl` | Hoàn tiền KDL | `ht_kdl_ma`, `hoantien_kdl` |
+| `ht_kdl` | Phiếu hoàn tiền cho Khách hàng (sự cố & tiền thừa hủy đơn — lưu minh chứng chuyển tiền & Khách bấm xác nhận đã nhận tiền) | `ht_kdl_ma`, `ht_kdl_trangthai`, `hoantien_kdl` |
 | `tbkdl` / `tbkh` / `tbs` | Thông báo KDL / Khách hàng / Sàn | `tbkdl_ma`, `tbkh_ma`, `tbs_ma` |
 | `tb*f` / `tb*h` | File / Hình ảnh đính kèm thông báo | `tbkdlf_ma`, `tbkhh_ma`, `tbsh_ma` |
 | `hsgtkdl` / `vgtkdl` | Hình ảnh / Video giới thiệu KDL | `hsgtkdl_ma`, `vgtkdl_ma` |

@@ -8,8 +8,8 @@ Tài liệu này là **điểm vào bắt buộc đầu tiên** ở mọi phiên
 
 ## 1. Bản đồ tài liệu & Bảng định tuyến đọc nhanh
 
-- **Mô hình quan niệm (CDM):** [cụm điểm tham quan.cdm](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/c%E1%BB%A5m%20%C4%91i%E1%BB%83m%20tham%20quan.cdm) (66 thực thể gốc + 3 bảng đối soát SePay đã đồng bộ vào SQL)
-- **Schema PostgreSQL (nguồn sự thật cột/bảng/ràng buộc):** [schema_postgresql.sql](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/schema_postgresql.sql) (74 bảng, 82 index)
+- **Mô hình quan niệm (CDM):** [cụm điểm tham quan.cdm](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/c%E1%BB%A5m%20%C4%91i%E1%BB%83m%20tham%20quan.cdm) (70 thực thể + 5 kết hợp n-n = 75 bảng, 107 mối kết hợp — đồng bộ 100% với SQL)
+- **Schema PostgreSQL (nguồn sự thật cột/bảng/ràng buộc):** [schema_postgresql.sql](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/schema_postgresql.sql) (75 bảng, 85 index)
 
 | Khi làm tác vụ | Bắt buộc đọc thêm |
 |---|---|
@@ -54,17 +54,17 @@ Tài liệu này là **điểm vào bắt buộc đầu tiên** ở mọi phiên
 
 ## 3. Quy ước nghiệp vụ & kỹ thuật cốt lõi của hệ thống
 
-1. **Ẩn khóa mã (`*_ma`) — ngoại lệ cho Mã vé điện tử & Mã nội dung SePay:** Mọi khóa chính/ngoại `*_ma` do backend tự sinh (`UPPERCASE`, không khoảng trắng), **cấm cho sửa**, **cấm hiển thị** ở bất kỳ giao diện nào — **ngoại trừ `ve_dv_kdl_ma`, `ve_dtq_kdl_ma`** (hiển thị kèm QR làm *Mã vé điện tử*) và **các mã nội dung chuyển khoản VietQR để SePay bóc tách tự động** (`hdtkdl_madoisoat`, `pttps_ma`, `pttg_ma`, `ht_kdl_ma`).
+1. **Ẩn khóa mã (`*_ma`) — ngoại lệ cho Mã vé điện tử & Mã nội dung SePay:** Mọi khóa chính/ngoại `*_ma` do backend tự sinh (`UPPERCASE`, không khoảng trắng), **cấm cho sửa**, **cấm hiển thị** ở bất kỳ giao diện nào — **ngoại trừ `ve_dv_kdl_ma`, `ve_dtq_kdl_ma`** (hiển thị kèm QR làm *Mã vé điện tử*) và **các mã nội dung chuyển khoản VietQR tiền vào để SePay bóc tách tự động trên tài khoản KDL & Sàn** (`hdtkdl_madoisoat`, `pttps_ma`, `pttg_ma`).
 2. **Một tên, một kiểu (`lowercase`):** Toàn bộ cột SQL, field JSON trả về API và biến nhận ở FE dùng đúng tên cột **`lowercase`** (`kdl_ma`, `dvkdl_ma`, `lt_ma`...). Cấm trộn `KDL_Ma` và `kdl_ma`.
 3. **Kiểu dữ liệu chuẩn:**
    - Tiền tệ: `NUMERIC(14,2)` — tính toán ở JS bằng số nguyên/chuỗi thập phân, **cấm dùng số thực dấu phẩy động (`float`)** gây sai số.
    - Phần trăm: `NUMERIC(5,2)` (`0..100`) · Điểm đánh giá: `NUMERIC(3,2)` (`0..5`).
    - Thời gian: `TIMESTAMPTZ` (hiển thị theo `Asia/Ho_Chi_Minh`), `DATE` (`YYYY-MM-DD`, không cắt bằng `toISOString()`), `TIME` (`HH:mm:ss`).
-4. **Xác thực & Mật khẩu:**
-   - Chỉ lưu hash `bcryptjs` (`cost >= 10`) ở `kh_matkhau`, `kdl_hashpass`, `stmdtdl_hashpass`; **tuyệt đối không log mật khẩu/token/hash** và không bao giờ trả cột hash ra API.
+4. **Xác thực, Mật khẩu & Webhook Secret:**
+   - Chỉ lưu hash `bcryptjs` (`cost >= 10`) ở `kh_matkhau`, `kdl_hashpass`, `stmdtdl_hashpass`; mã bảo mật SePay (`ttnt_kdl_webhook_secret`, `ttnt_stmdtdl_webhook_secret`) chỉ ghi (`WRITE_ONLY`, để trống khi lưu thì giữ nguyên giá trị cũ) — **tuyệt đối không log mật khẩu/token/hash/webhook_secret** và không bao giờ trả cột hash hay `*_webhook_secret` ra API.
    - Vai trò (`SAN` | `KDL` | `KH`) do endpoint đăng nhập cấp vào JWT; mọi thao tác của `KDL` chỉ lấy `kdl_ma` từ JWT (`req.auth.kdl_ma`), mọi thao tác của `KH` chỉ lấy `kh_ma` từ JWT (`req.auth.kh_ma`) — **cấm tin `kdl_ma`/`kh_ma` gửi từ `req.body`/`req.query`**.
 5. **Quy tắc cấm nghiệp vụ (`@forbid`):**
-   - **KHÔNG** tạo giao diện/API CRUD cho bảng tĩnh: `tinh`, `xa`, `trangthaiduyet`, `trangthaidon`.
+   - **KHÔNG** tạo giao diện/API CRUD cho 5 bảng dữ liệu tĩnh nạp sẵn: `tinh`, `xa`, `trangthaiduyet`, `trangthaidon`, `phuongthucthanhtoan` (phương thức duy nhất hiện tại là `THANH_TOAN_QR` — Thanh toán bằng mã QR).
    - **KHÔNG** cho sửa `kdl_email` (của `khudulich`) và `stmdtdl_email` (của `santhuongmaidientudulich`).
    - **KHÔNG** cho KDL chọn `ndv_ma` không phải **nút lá cuối** (chỉ nút lá mới có `phichieckhausan`).
    - **KHÔNG** cho KDL A gán hoặc đọc trái phép `kdv_ma`, `dmdvkdl_ma`, `dmdtq_ma`, `kgpvkdl_ma`, `mgg_kdl_ma` của KDL B (lưu ý `dichvu_kdl` và `diem_tham_quan` nối về `kdl_ma` qua bảng danh mục cha!).
@@ -76,6 +76,6 @@ Tài liệu này là **điểm vào bắt buộc đầu tiên** ở mọi phiên
 7. **Liên kết mở Tab mới & Chế độ Xem trước nội bộ (Preview):**
    - Trên toàn hệ thống (`KH`, `KDL`, `SAN`), **mọi vị trí có hiển thị tên Khu du lịch (`kdl_ten`), tên Dịch vụ (`dvkdl_ten`) hoặc tên Điểm tham quan (`dtq_ten`)** đều phải là liên kết bấm được, mở đúng trang chi tiết hiển thị (`/khu-du-lich/:slug`, `/dich-vu/:slug`, `/diem-tham-quan/:slug`) ở **tab mới** (`target="_blank" rel="noopener noreferrer"`, dùng `:slug` kèm token mã hóa hai chiều để không lộ chuỗi `*_ma` lên URL).
    - Riêng tài khoản **KDL chính chủ** (`req.auth.kdl_ma`) và **Admin Sàn** (`role: 'SAN'`) khi mở tab mới tới DV/DTQ chưa `DA_DUYET` hoặc đang `DINH_CHI` được phép xem ở chế độ **Preview nội bộ** (hiện nhãn trạng thái duyệt, khóa nút đặt mua) để không bao giờ gặp lỗi `404`.
-8. **Đối soát thanh toán tự động 100% qua SePay Webhook (Không đối soát tiền thủ công):**
-   - **Khách thanh toán đơn:** Quét VietQR chuyển thẳng vào tài khoản ngân hàng mặc định của từng KDL (`thongtinnhantien_kdl`) kèm nội dung `hdtkdl_madoisoat` → SePay Webhook tự động chuyển `hoadonkdltheokdl` sang `DA_THANH_TOAN` và tự động sinh vé `ve_dv_kdl` / `ve_dtq_kdl`.
-   - **Quyết toán 2 chiều & Hoàn tiền:** KDL lập `phieutattoanphisan` quét VietQR trả phí chiết khấu về `thongtinnhantien_stmdtdl` (`pttps_ma`); Admin Sàn lập `phieutrogiagiamgiasan` quét VietQR trả bù tiền Mã giảm giá Sàn vào `thongtinnhantien_kdl` (`pttg_ma`); KDL quét VietQR hoàn tiền sự cố cho Khách (`ht_kdl_ma`). Mọi webhook lưu vào `giaodich_sepay` (`gdsp_sepay_id UNIQUE` chống trùng Idempotency) để tự động chốt trạng thái.
+8. **Đối soát tiền vào tự động qua SePay (cho Sàn & KDL) và Hoàn tiền Khách hàng bằng Minh chứng + Xác nhận:**
+   - **Cấu hình SePay riêng từng tài khoản của Sàn (`thongtinnhantien_stmdtdl`) & KDL (`thongtinnhantien_kdl`):** Mỗi tài khoản có **Đường link Webhook** riêng (`/api/public/webhooks/sepay/:webhookToken` kèm nút `Copy Link`) và **Webhook Secret** (`WRITE_ONLY`, hiển thị mốc đã lưu `*_thoidiemluusecret`; chỉ tài khoản đã lưu secret mới được bật `*_macdinh = TRUE`). Dùng đối soát tự động 100% cho 3 luồng tiền vào (`IN`): Khách trả đơn cho KDL (`hdtkdl_madoisoat` → lên `DA_THANH_TOAN` & sinh vé `ve_*`), KDL tất toán phí sàn cho Sàn (`pttps_ma` trên `phieutattoanphisan`), và Sàn chuyển trả tiền giảm giá Sàn cho KDL (`pttg_ma` trên `phieutrogiagiamgiasan`); mọi webhook ghi vào `giaodich_sepay` (`gdsp_sepay_id UNIQUE` chống trùng Idempotency).
+   - **Tài khoản Khách hàng (`thongtinnhantien_kh`) & Hoàn tiền Khách hàng (`hoantien_kdl`):** Tài khoản Khách hàng **chỉ lưu thông tin ngân hàng nhận tiền (tuyệt đối không có cấu hình SePay)**. Mọi khoản chuyển hoàn cho Khách hàng (cả hoàn tiền sự cố `ycxlsc_kdl_ma IS NOT NULL` lẫn hoàn tiền thừa khi hủy đơn đã thanh toán `ycxlsc_kdl_ma IS NULL`) đều sinh VietQR từ `thongtinnhantien_kh`, người chuyển (`KDL` hoặc `SAN`) **lưu ảnh minh chứng đã chuyển tiền** (`CHO_KHACH_XAC_NHAN`), và Khách hàng có nút **"Xác nhận đã nhận tiền"** (`DA_HOAN_TIEN`, tự động chốt sau `72 giờ` nếu không bấm **"Khiếu nại chưa nhận được tiền"**).

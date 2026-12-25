@@ -1,6 +1,6 @@
 # 07 — Chức năng Admin Sàn
 
-> **Lưu ý quan trọng:** Các bảng `tinh`, `xa`, `trangthaiduyet`, `trangthaidon` là **dữ liệu tĩnh nạp sẵn** — **KHÔNG** làm chức năng/giao diện CRUD cho 4 bảng này.
+> **Lưu ý quan trọng:** Năm bảng `tinh`, `xa`, `trangthaiduyet`, `trangthaidon`, `phuongthucthanhtoan` là **dữ liệu tĩnh nạp sẵn** (`phuongthucthanhtoan` hiện chỉ có phương thức duy nhất `THANH_TOAN_QR` — Thanh toán bằng mã QR) — **KHÔNG** làm chức năng/giao diện CRUD cho 5 bảng này.
 > **Quy tắc mở Tab mới toàn cục:** Ở tất cả các bảng kiểm duyệt, hóa đơn đối soát, sự cố, tra cứu tài khoản và bảng xếp hạng/cảnh báo thống kê của Admin Sàn — mọi vị trí có hiển thị **tên Khu du lịch (`kdl_ten`)**, **tên Dịch vụ (`dvkdl_ten`)** hoặc **tên Điểm tham quan (`dtq_ten`)** khi bấm vào đều phải mở đúng trang chi tiết hiển thị tương ứng (`/khu-du-lich/:slug`, `/dich-vu/:slug`, `/diem-tham-quan/:slug`) ở **tab mới** (`target="_blank"`, hỗ trợ chế độ Preview quyền Admin Sàn kể cả khi mục chưa `DA_DUYET` hoặc đang `DINH_CHI` để không bao giờ bị lỗi `404`).
 > **Cách điền nhanh:** Kiểm tra **Bảng đọc (`READ`)** / **Bảng ghi (`WRITE`)** và điền rõ **4 ý mô tả**. Kiểu dữ liệu cột xem tại `schema_postgresql.sql`.
 
@@ -9,7 +9,7 @@
 ## 0. Bố cục Menu Sidebar Dashboard Admin Sàn (`/admin/*`)
 
 > Trang ngoài Dashboard: `/admin/dang-nhap` (Đăng nhập Admin Sàn).
-> Bảng dữ liệu tĩnh `tinh`, `xa`, `trangthaiduyet`, `trangthaidon` **không có mục trên Sidebar**.
+> Bảng dữ liệu tĩnh `tinh`, `xa`, `trangthaiduyet`, `trangthaidon`, `phuongthucthanhtoan` **không có mục trên Sidebar**.
 
 | Nhóm trên Sidebar | Mục Menu | Đường dẫn | Gom các chức năng |
 |---|---|---|---|
@@ -20,7 +20,7 @@
 | **3. Danh mục gốc & Phí** | Ngành dịch vụ & Chiết khấu | `/admin/nganh-dich-vu` | `[SAN-04]` + `[SAN-05]` *(chọn nút lá → xem/thêm mốc phí chiết khấu)* |
 | | Loại DV & Loại DTQ | `/admin/phan-loai` | `[SAN-03]` *(2 tab: Loại dịch vụ · Loại điểm tham quan)* |
 | | Đối tượng vé | `/admin/doi-tuong-ve` | `[SAN-02]` *(bảng `doi_tuong_ve`)* |
-| | Ngân hàng & PTTT | `/admin/thanh-toan` | `[SAN-02]` *(2 tab: Ngân hàng · Phương thức thanh toán)* |
+| | Danh mục Ngân hàng | `/admin/ngan-hang` | `[SAN-02]` *(bảng `nganhang` kèm logo & mã BIN VietQR)* |
 | **4. Vận hành & Đối soát SePay** | Hóa đơn & Nhật ký SePay | `/admin/hoa-don` | `[SAN-09]` *(giám sát hóa đơn, phí sàn KDL nộp & log Webhook SePay)* |
 | | Trả trợ giá Giảm giá Sàn | `/admin/tro-gia-kdl` | `[SAN-15]` *(gộp đơn quét VietQR chuyển trả tiền đã giảm cho KDL qua SePay)* |
 | | Sự cố & Hoàn tiền | `/admin/su-co-hoan-tien` | `[SAN-10]` |
@@ -34,31 +34,33 @@
 
 ## 1. Tài khoản & Ngân hàng của Sàn
 
-### [SAN-01] Đăng nhập, Cập nhật thông tin Sàn & Tài khoản nhận tiền
+### [SAN-01] Đăng nhập, Cập nhật thông tin Sàn & Cấu hình tự động nhận tiền SePay
 - **Actor:** PUBLIC (đăng nhập) / SAN (quản trị)
 - **Vị trí giao diện:** Trang ngoài Dashboard (`/admin/dang-nhap`) & `Sidebar > 5. Thông báo & Cấu hình > Hồ sơ & Ngân hàng Sàn (/admin/cau-hinh-san)`
 - **Bảng đọc (`READ`):** `santhuongmaidientudulich`, `thongtinnhantien_stmdtdl`, `nganhang`
 - **Bảng ghi (`WRITE`):** `santhuongmaidientudulich` (`UPDATE`), `thongtinnhantien_stmdtdl` (`INSERT`/`UPDATE`/`DELETE`)
-- **Giao diện / Đầu vào:** Đăng nhập bằng `stmdtdl_email` + mật khẩu; cập nhật `stmdtdl_ten`, `stmdtdl_sdt` (`10 chữ số` đầu `0`), đổi mật khẩu (`>= 8 ký tự` gồm chữ & số); thêm/sửa/xóa tài khoản ngân hàng nhận tiền của sàn và đánh dấu **1 tài khoản mặc định (`ttnt_stmdtdl_macdinh = TRUE`)** kết nối SePay (kèm xem trước mã QR VietQR từ `nhg_bin` + `nhg_logo`).
-- **Điều kiện chặn (Validate):** **Cấm sửa** `stmdtdl_ma` và `stmdtdl_email`; đổi mật khẩu phải nhập đúng mật khẩu hiện tại; đăng nhập sai `5 lần` liên tiếp khóa tạm `15 phút` trên RAM server (`429 RATE_LIMITED`).
-- **Xử lý chính:** Cấp JWT (`role: 'SAN'`, `stmdtdl_ma`); cập nhật thông tin sàn và danh sách `thongtinnhantien_stmdtdl`.
+- **Giao diện / Đầu vào:** Đăng nhập bằng `stmdtdl_email` + mật khẩu; cập nhật `stmdtdl_ten`, `stmdtdl_sdt` (`10 chữ số` đầu `0`), đổi mật khẩu (`>= 8 ký tự` gồm chữ & số); thêm/sửa/xóa tài khoản ngân hàng nhận tiền của Sàn (`thongtinnhantien_stmdtdl`, kèm xem trước mã QR VietQR từ `nhg_bin` + `nhg_logo`). Trên mỗi tài khoản nhận tiền của Sàn tích hợp khung **"Cấu hình tự động nhận tiền (SePay)"** đồng bộ chuẩn giao diện với KDL:
+  1. **`1. Đường link Webhook của bạn`:** Ô read-only hiển thị `https://<domain>/api/public/webhooks/sepay/<ttnt_stmdtdl_webhook_token>` kèm nút **`Copy Link`** để Admin Sàn dán lên trang SePay của Sàn.
+  2. **`2. Mã bảo mật (Webhook Secret)`:** Ô chỉ ghi (`WRITE_ONLY`) nhập Secret Key trong mục Bảo mật của webhook SePay *(tuyệt đối không hiển thị lại hay trả mã đầy đủ ra API)*. Nếu đã lưu secret thì hiện placeholder `"Đã lưu secret — để trống nếu không đổi"` và dòng trạng thái màu xanh `"✔ Đã lưu chuỗi bạn nhập vào lúc HH:mm:ss DD/MM/YYYY. Chỉ nhập khi bạn muốn đổi secret mới."` (từ `ttnt_stmdtdl_thoidiemluusecret`).
+  3. Nút **`Lưu toàn bộ thông tin`**.
+- **Điều kiện chặn (Validate):** **Cấm sửa** `stmdtdl_ma` và `stmdtdl_email`; đổi mật khẩu phải nhập đúng mật khẩu hiện tại; **chỉ cho phép bật `ttnt_stmdtdl_macdinh = TRUE` khi tài khoản đó đã cấu hình `ttnt_stmdtdl_webhook_secret IS NOT NULL`** (mỗi thời điểm Sàn có tối đa 1 tài khoản mặc định); chặn xóa tài khoản đang gắn phiếu `phieutattoanphisan`; đăng nhập sai `5 lần` liên tiếp khóa tạm `15 phút` trên RAM server (`429 RATE_LIMITED`).
+- **Xử lý chính:** Cấp JWT (`role: 'SAN'`, `stmdtdl_ma`); khi tạo tài khoản mới tự sinh `ttnt_stmdtdl_webhook_token` duy nhất; khi cập nhật nếu ô `webhook_secret` để trống thì giữ nguyên secret cũ, nếu nhập mới thì lưu và cập nhật `ttnt_stmdtdl_thoidiemluusecret = NOW()`.
 - **Hệ quả kéo theo:** Tài khoản mặc định của Sàn được dùng để sinh mã QR VietQR khi các Khu du lịch tất toán phí chiết khấu sàn tự động qua SePay (`[KDL-19]`).
 
 ---
 
 ## 2. Quản lý Danh mục Gốc & Phí chiết khấu
 
-### [SAN-02] Quản lý Đối tượng vé, Ngân hàng & Phương thức thanh toán
+### [SAN-02] Quản lý Đối tượng vé & Danh mục Ngân hàng VietQR
 - **Actor:** SAN
-- **Vị trí giao diện:** `Sidebar > 3. Danh mục gốc & Phí > Đối tượng vé (/admin/doi-tuong-ve)` và `Ngân hàng & PTTT (/admin/thanh-toan)` *(2 tab)*
-- **Bảng đọc (`READ`):** `doi_tuong_ve`, `nganhang`, `phuongthucthanhtoan`
-- **Bảng ghi (`WRITE`):** `doi_tuong_ve` (`INSERT`/`UPDATE`/`DELETE`), `nganhang` (`INSERT`/`UPDATE`/`DELETE`), `phuongthucthanhtoan` (`INSERT`/`UPDATE`/`DELETE`)
-- **Giao diện / Đầu vào:** 3 màn hình danh mục chuẩn (thêm, sửa, xóa, tìm kiếm, phân trang):
+- **Vị trí giao diện:** `Sidebar > 3. Danh mục gốc & Phí > Đối tượng vé (/admin/doi-tuong-ve)` và `Danh mục Ngân hàng (/admin/ngan-hang)`
+- **Bảng đọc (`READ`):** `doi_tuong_ve`, `nganhang`
+- **Bảng ghi (`WRITE`):** `doi_tuong_ve` (`INSERT`/`UPDATE`/`DELETE`), `nganhang` (`INSERT`/`UPDATE`/`DELETE`)
+- **Giao diện / Đầu vào:** 2 màn hình danh mục chuẩn (thêm, sửa, xóa, tìm kiếm, phân trang; riêng `phuongthucthanhtoan` là bảng dữ liệu tĩnh nạp sẵn `THANH_TOAN_QR` nên không có UI CRUD):
   - `doi_tuong_ve`: `dtv_ten`, `dtv_mota` *(dùng cả khi KDL gửi yêu cầu đề xuất thêm đối tượng vé mới)*.
   - `nganhang`: `nhg_ten`, tải/nhập `nhg_logo` và mã BIN Napas/VietQR `nhg_bin` (vd: `970436`).
-  - `phuongthucthanhtoan`: `pttt_ten`.
 - **Điều kiện chặn (Validate):** Tên không được rỗng/trùng; `nhg_bin` (nếu nhập) đúng định dạng mã BIN ngân hàng; khi xóa nếu đã có dữ liệu tham chiếu (`pg error 23503`) → chặn và báo `409 FK_CONSTRAINT` thân thiện.
-- **Xử lý chính:** Tự sinh mã (`dtv_ma`, `nhg_ma`, `pttt_ma`) và thực hiện CRUD tương ứng.
+- **Xử lý chính:** Tự sinh mã (`dtv_ma`, `nhg_ma`) và thực hiện CRUD tương ứng.
 - **Hệ quả kéo theo:** Cung cấp dữ liệu chọn chung cho toàn bộ KDL, Khách hàng và chức năng sinh mã QR VietQR.
 
 ### [SAN-03] Quản lý Loại dịch vụ (`loaidichvukdl`) & Loại điểm tham quan (`loaidiemthamquan`)
@@ -136,7 +138,7 @@
 - **Actor:** SAN
 - **Vị trí giao diện:** `Sidebar > 4. Vận hành & Đối soát SePay > Hóa đơn & Nhật ký SePay (/admin/hoa-don)` *(3 tab: Hóa đơn toàn sàn · Phiếu KDL tất toán phí sàn · Nhật ký giao dịch SePay)*
 - **Bảng đọc (`READ`):** `hoadonkhudulich`, `hoadonkdltheokdl`, `chitiettrangthai_hdkdl`, `chitiettrangthai_hdkdl_theokdl`, `trangthaidon`, `phieutattoanphisan`, `phieutrogiagiamgiasan`, `giaodich_sepay`, `phuphi_hdkdl`, `phuongthucthanhtoan`, `khudulich`, `nganhang`, `khachhang`, `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`, `ve_dv_kdl`, `ve_dtq_kdl`
-- **Bảng ghi (`WRITE`):** Không ghi tay trạng thái thanh toán _(toàn bộ đối soát thanh toán đơn, phí sàn, trợ giá & hoàn tiền và tiến trình tự hủy đơn `CHO_THANH_TOAN` quá 24h đều do hệ thống & SePay Webhook thực hiện tự động)_
+- **Bảng ghi (`WRITE`):** Không ghi tay trạng thái thanh toán _(toàn bộ đối soát tiền vào của đơn hàng, phí sàn & trợ giá do SePay Webhook thực hiện tự động; tiến trình tự hủy đơn `CHO_THANH_TOAN` quá 24h chạy tự động; hoàn tiền cho Khách hàng xử lý tại `[SAN-10]`)_
 - **Giao diện / Đầu vào:** Lọc đơn theo khoảng thời gian, KDL, khách hàng, 4 trạng thái đơn (`CHO_THANH_TOAN`, `DA_THANH_TOAN`, `HOAN_THANH`, `DA_HUY`), trạng thái tất toán phí sàn (`pttps_ma`) và trạng thái trả trợ giá (`pttg_ma`); xem chi tiết doanh thu & phí chiết khấu tách riêng Dịch vụ / Điểm tham quan, tiến độ check-in từng vé (`ve_dv_kdl`, `ve_dtq_kdl`); tra cứu bảng `giaodich_sepay` (lọc khớp thành công / lệch số tiền) để giám sát minh bạch mọi dòng tiền tự động.
 - **Điều kiện chặn (Validate):** Chỉ tài khoản `role: 'SAN'` được truy cập.
 - **Xử lý chính:** Truy vấn phân trang hóa đơn toàn sàn, danh sách `phieutattoanphisan` các KDL đã/đang nộp về Sàn và nhật ký `giaodich_sepay` theo thời gian thực.
@@ -152,15 +154,18 @@
 - **Xử lý chính:** Tạo bản ghi `phieutrogiagiamgiasan` (`pttg_trangthai = FALSE`) gắn `req.auth.stmdtdl_ma` và cập nhật `pttg_ma` trên các dòng `hoadonkdltheokdl` trong 1 transaction. Ngay khi Admin Sàn quét VietQR chuyển tiền vào tài khoản KDL, **SePay bắn Webhook tự động** → ghi `giaodich_sepay`, khớp `pttg_ma` & số tiền → **tự động bật `pttg_trangthai = TRUE`, `pttg_thoidiemthanhtoan = NOW()`**.
 - **Hệ quả kéo theo:** Tự động gửi `thongbao_kdl` báo cho KDL đã nhận tiền trợ giá Voucher Sàn và `thongbao_san` lưu xác nhận hoàn tất.
 
-### [SAN-10] Xử lý Yêu cầu sự cố & Lập phiếu Hoàn tiền (Đối soát hoàn tiền tự động qua SePay)
+### [SAN-10] Xử lý Yêu cầu sự cố, Quản lý Phiếu hoàn tiền Khách hàng & Phân xử khiếu nại nhận tiền
 - **Actor:** SAN
-- **Vị trí giao diện:** `Sidebar > 4. Vận hành & Đối soát SePay > Sự cố & Hoàn tiền (/admin/su-co-hoan-tien)`
-- **Bảng đọc (`READ`):** `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`, `hoantien_kdl`, `hoadonkdltheokdl`, `hoadonkhudulich`, `khachhang`, `khudulich`, `nganhang`, `giaodich_sepay`
-- **Bảng ghi (`WRITE`):** `yeucauxulysuco_dtq` (`UPDATE`), `hoantien_kdl` (`INSERT`), `thongbao_kh` (`INSERT`), `thongbao_kdl` (`INSERT`)
-- **Giao diện / Đầu vào:** Xem chi tiết khiếu nại, thông tin STK nhận hoàn của khách & ảnh minh chứng; thẩm định duyệt hoặc từ chối xử lý sự cố; nếu chấp thuận hoàn tiền thì lập phiếu `hoantien_kdl` (`ht_kdl_ten`, `ht_kdl_mota`, `ht_kdl_sotienhoan`).
-- **Điều kiện chặn (Validate):** `ht_kdl_sotienhoan > 0` và tổng tiền hoàn không vượt quá `hdtkdl_tongtienthanhtoan` của phần KDL bị khiếu nại.
-- **Xử lý chính:** Trong transaction: cập nhật `ycxlsc_kdl_trangthaixuly = TRUE`, `ycxlsc_kdl_thoidiemxuly = NOW()` và tạo `hoantien_kdl` (`ht_kdl_trangthaihoantien = FALSE`, sinh mã đối soát `ht_kdl_ma`). Hệ thống sinh sẵn mã **QR VietQR hoàn tiền** (từ Ngân hàng + STK khách đã cung cấp kèm nội dung chứa `ht_kdl_ma`) hiển thị cho KDL tại `[KDL-14]`; khi KDL quét chuyển hoàn, **SePay bắn Webhook tiền ra (`'OUT'`)** tự động cập nhật `ht_kdl_trangthaihoantien = TRUE`, `ht_kdl_thoidiemhoantien = NOW()`.
-- **Hệ quả kéo theo:** Tự động gửi `thongbao_kdl` yêu cầu/xác nhận hoàn tiền và `thongbao_kh` báo kết quả xử lý sự cố & hoàn tiền thành công cho khách hàng.
+- **Vị trí giao diện:** `Sidebar > 4. Vận hành & Đối soát SePay > Sự cố & Hoàn tiền (/admin/su-co-hoan-tien)` *(2 tab: Yêu cầu xử lý sự cố · Danh sách Phiếu hoàn tiền & Khiếu nại chưa nhận tiền)*
+- **Bảng đọc (`READ`):** `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`, `hoantien_kdl`, `thongtinnhantien_kh`, `hoadonkdltheokdl`, `hoadonkhudulich`, `khachhang`, `khudulich`, `nganhang`
+- **Bảng ghi (`WRITE`):** `yeucauxulysuco_dtq` (`UPDATE`), `hoantien_kdl` (`INSERT`, `UPDATE` lưu minh chứng hoặc chốt phân xử), `thongbao_kh` (`INSERT`), `thongbao_kdl` (`INSERT`)
+- **Giao diện / Đầu vào:**
+  1. **Thẩm định sự cố & Lập phiếu hoàn (`CHO_CHUYEN_TIEN`):** Xem chi tiết khiếu nại, ảnh minh chứng sự cố `minhchungsuco_ha_kdl` và tài khoản nhận tiền hoàn `thongtinnhantien_kh` khách đã chọn; duyệt hoặc từ chối xử lý sự cố; nếu chấp thuận hoàn tiền thì tạo phiếu `hoantien_kdl` (`ht_kdl_ten`, `ht_kdl_mota`, `ht_kdl_sotienhoan`).
+  2. **Giám sát hoàn tiền Khách hàng (cả sự cố & tiền thừa hủy đơn — không qua SePay) & Lưu minh chứng khi can thiệp:** Xem toàn bộ phiếu `hoantien_kdl` theo 4 trạng thái (`CHO_CHUYEN_TIEN`, `CHO_KHACH_XAC_NHAN`, `KHIEU_NAI_CHUA_NHAN`, `DA_HOAN_TIEN`). Mặc định KDL quét VietQR của `thongtinnhantien_kh` và tải ảnh minh chứng tại `[KDL-14]`; trường hợp Admin Sàn trực tiếp chuyển hoàn thay thì Sàn cũng mở được VietQR của khách và tải lên ảnh biên lai (`ht_kdl_hinhanh`, `ht_kdl_ghichuchuyen`, `ht_kdl_nguoichuyen = 'SAN'`) → chuyển sang `'CHO_KHACH_XAC_NHAN'`.
+  3. **Phân xử khi Khách bấm "Khiếu nại chưa nhận được tiền" (`KHIEU_NAI_CHUA_NHAN`):** Đối chiếu ảnh biên lai `ht_kdl_hinhanh` người chuyển đã tải lên với `ht_kdl_lydokhieunai` của khách → chọn **"Xác nhận biên lai hợp lệ (Chốt Đã hoàn tiền)"** hoặc **"Yêu cầu KDL chuyển lại & cập nhật minh chứng mới"**.
+- **Điều kiện chặn (Validate):** `ht_kdl_sotienhoan > 0` và tổng tiền hoàn không vượt quá `hdtkdl_tongtienthanhtoan` của phần KDL liên quan; lưu minh chứng bắt buộc có ảnh `ht_kdl_hinhanh`; thao tác phân xử chỉ áp dụng trên phiếu đang ở `'KHIEU_NAI_CHUA_NHAN'`.
+- **Xử lý chính:** Trong transaction: (1) khi duyệt sự cố cập nhật `ycxlsc_kdl_trangthaixuly = TRUE`, `ycxlsc_kdl_thoidiemxuly = NOW()` và tạo `hoantien_kdl` (`ht_kdl_trangthai = 'CHO_CHUYEN_TIEN'`, `ht_kdl_trangthaihoantien = FALSE`); (2) khi Sàn lưu minh chứng chuyển tiền thì đặt `ht_kdl_nguoichuyen = 'SAN'`, `ht_kdl_thoidiemchuyen = NOW()`, `ht_kdl_trangthai = 'CHO_KHACH_XAC_NHAN'`; (3) khi phân xử chốt hoàn tất thì đặt `ht_kdl_trangthai = 'DA_HOAN_TIEN'`, `ht_kdl_trangthaihoantien = TRUE`, `ht_kdl_thoidiemhoantien = NOW()`.
+- **Hệ quả kéo theo:** Tự động gửi `thongbao_kdl` và `thongbao_kh` tương ứng ở từng bước (yêu cầu KDL chuyển hoàn, báo khách kiểm tra biên lai & bấm **"Xác nhận đã nhận tiền"**, hoặc thông báo kết quả phân xử khiếu nại).
 
 ---
 

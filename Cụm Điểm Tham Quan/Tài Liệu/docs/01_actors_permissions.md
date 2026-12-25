@@ -9,13 +9,13 @@ Hệ thống có 3 vai trò đăng nhập (**KH**: Khách hàng, **KDL**: Khu du
 | Bảng                                               | PUBLIC | KH  | KDL | SAN        | Ghi chú                                          |
 | -------------------------------------------------- | ------ | --- | --- | ---------- | ------------------------------------------------ |
 | `tinh`, `xa`                                       | R      | R   | R   | R          | Dữ liệu tĩnh nạp sẵn, **không có UI CRUD**       |
-| `trangthaiduyet`, `trangthaidon`                   | R      | R   | R   | R          | Dữ liệu tĩnh nạp sẵn                             |
-| `doi_tuong_ve`, `nganhang`, `phuongthucthanhtoan`  | R      | R   | R   | CRUD       | Admin sàn quản lý                                |
+| `trangthaiduyet`, `trangthaidon`, `phuongthucthanhtoan` | R | R   | R   | R          | Dữ liệu tĩnh nạp sẵn (PTTT duy nhất = QR), **không có UI CRUD** |
+| `doi_tuong_ve`, `nganhang`                         | R      | R   | R   | CRUD       | Admin sàn quản lý (Ngân hàng kèm mã BIN VietQR)  |
 | `loaidichvukdl`, `loaidiemthamquan`, `nganhdichvu` | R      | R   | R   | CRUD       | KDL muốn thêm mới phải gửi yêu cầu cho Admin sàn |
 | `phichieckhausan`                                  | —      | —   | R   | C, R       | Lưu lịch sử theo thời điểm (`pcks_thoidiem`)     |
 | `magiamgiasan`                                     | R\*    | R\* | —   | CRUD       | `*` Chỉ hiện mã khả dụng                         |
 | `santhuongmaidientudulich`                         | —      | —   | —   | R, U(self) | Không sửa `stmdtdl_ma`, `stmdtdl_email`          |
-| `thongtinnhantien_stmdtdl`                         | —      | —   | R\* | CRUD       | `*` KDL đọc TK mặc định để quét trả phí sàn      |
+| `thongtinnhantien_stmdtdl`                         | —      | —   | R\* | CRUD       | `*` Kèm cấu hình SePay Webhook; KDL chỉ đọc TK mặc định để quét trả phí sàn |
 
 ## 2. Dữ liệu của Khu du lịch (Tenant KDL)
 
@@ -24,7 +24,7 @@ Hệ thống có 3 vai trò đăng nhập (**KH**: Khách hàng, **KDL**: Khu du
 | `khudulich`, `dia_chi`                                 | R      | R   | R, U            | R    | Không sửa `kdl_ma`, `kdl_email`; tạo kèm >=1 ảnh       |
 | `hinhanhgioithieukdl`                                  | R      | R   | CRUD            | R    | Bắt buộc >=1 ảnh khi đăng ký                           |
 | `videogioithieukdl`                                    | R      | R   | CRUD            | R    | Không bắt buộc                                         |
-| `thongtinnhantien_kdl`                                 | —      | R\* | CRUD            | R    | `*` KH đọc TK mặc định của KDL khi thanh toán đơn      |
+| `thongtinnhantien_kdl`                                 | —      | R\* | CRUD            | R\*  | `*` Kèm cấu hình SePay Webhook (secret write-only); KH đọc TK mặc định khi thanh toán |
 | `danhmucdv_kdl`, `danhmucdiemthamquan`, `khudichvu`    | R      | R   | CRUD            | R    | Cô lập theo `kdl_ma`                                   |
 | `khunggiophucvu`                                       | R\*    | R\* | CRUD            | R    | `*` Tắt bằng `kgpvkdl_trangthai=FALSE`, không xóa cứng |
 | `magiamgiakhudulich`                                   | R\*    | R\* | CRUD            | R    | Tạo/sửa -> gửi `thongbao_kh` cho người theo dõi        |
@@ -41,6 +41,7 @@ Hệ thống có 3 vai trò đăng nhập (**KH**: Khách hàng, **KDL**: Khu du
 | Bảng                                                          | PUBLIC | KH (self)      | KDL (liên quan)  | SAN            | Ghi chú                                      |
 | ------------------------------------------------------------- | ------ | -------------- | ---------------- | -------------- | -------------------------------------------- |
 | `khachhang`                                                   | —      | R, U           | —                | R              | Đăng nhập bằng `kh_sdt`                      |
+| `thongtinnhantien_kh`                                         | —      | CRUD           | R (trên phiếu hoàn)| R            | Chỉ lưu TK nhận hoàn của KH (**không có SePay**) |
 | `kho_mggs_kh`, `kho_mggkdl_kh`                                | —      | CRUD           | R (thống kê KDL) | R              | Kho mã đã lưu; tự xóa + báo khi hết hạn      |
 | `kh_theodoi_kdl`                                              | —      | C, D, R        | R                | R              | Theo dõi KDL nhận thông báo                  |
 | `thich_dvkdl`, `thich_dtq`                                    | —      | C, D, R        | R                | R              | Cập nhật `*_luotthich`                       |
@@ -55,7 +56,7 @@ Hệ thống có 3 vai trò đăng nhập (**KH**: Khách hàng, **KDL**: Khu du
 | `giaodich_sepay`                                              | —      | —              | R (STK của mình)         | R              | Nhật ký Webhook SePay tự động (`gdsp_sepay_id` UNIQUE)|
 | `phuphi_hdkdl`                                                | —      | R              | R                        | R              | Phụ phí hủy theo KDL (sinh tự động khi hủy đơn)    |
 | `yeucauxulysuco_dtq`, `minhchungsuco_ha_kdl`                  | —      | C, R           | R                        | R, U(duyệt)    | Mở khi phần đơn KDL ở `DA_THANH_TOAN`/`HOAN_THANH` |
-| `hoantien_kdl`                                                | —      | R              | R (quét QR chuyển hoàn)  | C, R           | SAN lập phiếu hoàn; KDL chuyển hoàn (SePay tự chốt)|
+| `hoantien_kdl`                                                | —      | R, U(xác nhận/khiếu nại)| R, U(lưu minh chứng)| C, R, U(lưu minh chứng/phân xử)| Hoàn sự cố & tiền thừa hủy đơn; KDL/SAN lưu minh chứng -> KH xác nhận (tự chốt 72h) |
 | `danhgiakdl`, `danhgiadiemthamquan`, `danhgiaphucvukdl`       | R      | C              | U(phản hồi)              | R              | Mở khi KDL `HOAN_THANH` & DV/DTQ có >=1 vé check-in|
 
 ## 4. Cụm thông báo

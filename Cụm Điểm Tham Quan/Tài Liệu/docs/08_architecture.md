@@ -1,6 +1,6 @@
 # 08 — Bộ Quy chuẩn Kiến trúc & Kỹ thuật Hệ thống (To-Be)
 
-Tài liệu đặc tả kiến trúc chuẩn hóa tối ưu cho **Sàn TMĐT Du lịch — Cụm Điểm Tham Quan** (`74 bảng PostgreSQL` · đối soát tự động SePay Webhook), kết hợp phân lớp sạch, hợp đồng dữ liệu chặt chẽ, tối ưu hiệu năng/giao dịch đa KDL và giao diện responsive toàn dải `320px → 3440px`.
+Tài liệu đặc tả kiến trúc chuẩn hóa tối ưu cho **Sàn TMĐT Du lịch — Cụm Điểm Tham Quan** (`75 bảng PostgreSQL` · đối soát tiền vào tự động qua SePay Webhook riêng cho Sàn & KDL + hoàn tiền Khách hàng qua minh chứng & xác nhận), kết hợp phân lớp sạch, hợp đồng dữ liệu chặt chẽ, tối ưu hiệu năng/giao dịch đa KDL và giao diện responsive toàn dải `320px → 3440px`.
 
 Phân nhánh theo đúng 3 actor + phần dùng chung:
 - `san/` — Admin sàn (`role: 'SAN'`)
@@ -10,7 +10,9 @@ Phân nhánh theo đúng 3 actor + phần dùng chung:
 
 ---
 
-## 1. Cấu trúc thư mục chuẩn hóa
+## 1. Cấu trúc thư mục chuẩn hóa (Đặt tại `Cụm Điểm Tham Quan/backend` & `Cụm Điểm Tham Quan/frontend`)
+
+> **Thư mục gốc mã nguồn:** Toàn bộ code đặt trong `d:\Luận Văn\Cụm Điểm Tham Quan\backend` và `d:\Luận Văn\Cụm Điểm Tham Quan\frontend` (cùng cấp với `Tài Liệu/`). Kèm bộ `backend/db/seeds/` nạp sẵn **5 bảng dữ liệu tĩnh** (`tinh`, `xa`, `trangthaiduyet`, `trangthaidon`, `phuongthucthanhtoan = 'THANH_TOAN_QR'`), danh sách `nganhang` chuẩn mã BIN VietQR, tài khoản Admin Sàn mặc định và dữ liệu mẫu demo để chạy thử ngay.
 
 ### 1.1. Backend (`Node.js CommonJS · Express 5 · pg · jsonwebtoken · bcryptjs · multer`)
 
@@ -161,7 +163,7 @@ frontend/
 }
 ```
 - `data` luôn tồn tại (danh sách rỗng trả `[]`, không trả `null`).
-- **Ẩn khóa mã trên UI — ngoại lệ cho Mã vé điện tử & Mã nội dung SePay:** Trên giao diện tuyệt đối không hiển thị hoặc cho phép sửa bất kỳ cột `*_ma` nào (FE chỉ dùng `*_ma` ngầm làm `key` / tham số nội bộ, và tuyệt đối không bao giờ trả cột hash mật khẩu) — **ngoại trừ `ve_dv_kdl_ma`, `ve_dtq_kdl_ma`** (hiển thị kèm QR làm *Mã vé điện tử*) và **các mã nội dung chuyển khoản VietQR để SePay tự động bóc tách** (`hdtkdl_madoisoat`, `pttps_ma`, `pttg_ma`, `ht_kdl_ma`).
+- **Ẩn khóa mã & bí mật trên UI — ngoại lệ cho Mã vé điện tử & Mã nội dung SePay:** Trên giao diện tuyệt đối không hiển thị hoặc cho phép sửa bất kỳ cột `*_ma` nào (FE chỉ dùng `*_ma` ngầm làm `key` / tham số nội bộ), và **tuyệt đối không bao giờ trả cột hash mật khẩu hay `ttnt_kdl_webhook_secret` / `ttnt_stmdtdl_webhook_secret` ra API** (API chỉ trả cờ boolean `da_luu_secret`, mốc `*_thoidiemluusecret` và đường link Webhook tạo từ `*_webhook_token`) — **ngoại trừ `ve_dv_kdl_ma`, `ve_dtq_kdl_ma`** (hiển thị kèm QR làm *Mã vé điện tử*) và **3 mã nội dung chuyển khoản VietQR tiền vào để SePay tự động bóc tách** (`hdtkdl_madoisoat`, `pttps_ma`, `pttg_ma`).
 - Tiền trả về dạng chuỗi thập phân từ `NUMERIC(14,2)` (vd `"150000.00"`), FE format hiển thị `vi-VN`.
 
 ### 3.2. JSON Lỗi & Bảng mã chuẩn (`shared/errors/codes.js`)
@@ -190,7 +192,7 @@ frontend/
 
 ## 4. Bảy tối ưu kiến trúc đặc thù cho Sàn Du lịch Cụm Điểm Tham Quan
 
-Đây là 7 cơ chế thiết kế riêng cho cấu trúc 74 bảng của dự án nhằm triệt tiêu lỗi dữ liệu, deadlock, trùng giao dịch SePay và lặp code:
+Đây là 7 cơ chế thiết kế riêng cho cấu trúc 75 bảng của dự án nhằm triệt tiêu lỗi dữ liệu, deadlock, trùng giao dịch SePay và lặp code:
 
 ### 4.1. Helper Transaction chuẩn & Mọi Model đều nhận `client = db`
 - Viết 1 hàm duy nhất `withTransaction(fn)` tại `shared/utils/tx.js` (tự `connect()`, `BEGIN`, `COMMIT`, `ROLLBACK` và `client.release()` trong `finally`).
@@ -224,14 +226,17 @@ Trong schema, `dichvu_kdl` không có trực tiếp cột `kdl_ma` (mà đi qua 
 - **Bảng hiệu lực theo thời điểm** (`gia_dvkdl`, `giathamquan`, `phichieckhausan`, `phuphihuydonkdl`) và **bảng trạng thái mới nhất** (`chitiet_tt_duyet_dvkdl`, `chitiet_ttd_dtq`, `chitiettrangthai_hdkdl`): dùng `DISTINCT ON (...) ... WHERE thoidiem <= $asOf ORDER BY ..., thoidiem DESC` hoặc `LEFT JOIN LATERAL (... LIMIT 1)` — **cấm** chạy vòng lặp query từng dòng (N+1).
 - **Dọn file rác (`upload.js` + `errorHandler.js`):** Multer lưu file với tên `crypto.randomUUID() + ext` vào thư mục `/uploads/<phan_loai>/` ngoài `src/` và đẩy đường dẫn vào `req._uploadedFiles`. Nếu validator ném `422` hoặc transaction rollback, `errorHandler` tự động `fs.unlink` toàn bộ `req._uploadedFiles` để ổ đĩa không bao giờ tồn file mồ côi.
 
-### 4.7. Đối soát tự động SePay Webhook & Chống xử lý trùng Idempotency (`POST /api/public/webhooks/sepay`)
-- Xác thực chữ ký/khóa Webhook từ header `Authorization: Apikey <SEPAY_WEBHOOK_API_KEY>` (sai khóa → trả `401 UNAUTHORIZED`).
-- Bọc toàn bộ xử lý Webhook trong `withTransaction`: thực hiện `INSERT INTO giaodich_sepay (..., gdsp_sepay_id) VALUES (...) ON CONFLICT (gdsp_sepay_id) DO NOTHING RETURNING gdsp_ma` — nếu không có dòng trả về (SePay gọi retry trùng ID) thì `COMMIT` và trả ngay `200 OK` để đảm bảo **Idempotency tuyệt đối**.
-- Tự động phân tuyến theo tiền tố mã bóc tách `gdsp_madoisoat` (`code` / `content`):
-  1. `DHKDL*` (`IN` vào STK KDL, `transferAmount >= hdtkdl_tongtienthanhtoan`): chuyển `hoadonkdltheokdl` sang `DA_THANH_TOAN`, sinh tự động toàn bộ vé `ve_dv_kdl` & `ve_dtq_kdl` thuộc KDL đó (và đồng bộ đơn tổng nếu tất cả KDL con đã thanh toán).
-  2. `TTPS*` (`IN` vào STK Sàn, `transferAmount >= pttps_tongtien`): bật `phieutattoanphisan.pttps_trangthai = TRUE` (KDL tất toán phí sàn).
-  3. `TTTG*` (`IN` vào STK KDL, `transferAmount >= pttg_tongtien`): bật `phieutrogiagiamgiasan.pttg_trangthai = TRUE` (Sàn trả tiền trợ giá giảm giá Sàn cho KDL).
-  4. `HTKDL*` (`OUT` từ STK KDL, `transferAmount >= ht_kdl_sotienhoan`): bật `hoantien_kdl.ht_kdl_trangthaihoantien = TRUE` (hoàn tiền sự cố cho khách).
+### 4.7. Đối soát tiền vào SePay theo từng Tài khoản (`POST /api/public/webhooks/sepay/:webhookToken`) & Hoàn tiền Khách hàng qua Minh chứng
+- **Định tuyến & Xác thực riêng từng tài khoản của Sàn / KDL:**
+  - Tra cứu `:webhookToken` trong `thongtinnhantien_kdl.ttnt_kdl_webhook_token` hoặc `thongtinnhantien_stmdtdl.ttnt_stmdtdl_webhook_token` (không tồn tại hoặc `*_webhook_secret IS NULL` → trả `401 UNAUTHORIZED`).
+  - Xác thực header `Authorization: Apikey <secret>` với `*_webhook_secret` của đúng dòng tài khoản đó bằng `crypto.timingSafeEqual` (sai khóa → trả `401 UNAUTHORIZED`) và đối chiếu `accountNumber` trùng khớp số tài khoản đã đăng ký.
+- **Chống xử lý trùng Idempotency:** Bọc toàn bộ xử lý Webhook trong `withTransaction`: thực hiện `INSERT INTO giaodich_sepay (..., gdsp_sepay_id) VALUES (...) ON CONFLICT (gdsp_sepay_id) DO NOTHING RETURNING gdsp_ma` — nếu không có dòng trả về (SePay gọi retry trùng ID) thì `COMMIT` và trả ngay `200 OK`.
+- **Tự động phân tuyến 3 luồng tiền vào (`IN`) theo tiền tố `gdsp_madoisoat` (`code` / `content`):**
+  1. `DHKDL*` (`IN` vào tài khoản `thongtinnhantien_kdl` của đúng `kdl_ma`, `transferAmount >= hdtkdl_tongtienthanhtoan`): chuyển `hoadonkdltheokdl` sang `DA_THANH_TOAN`, sinh tự động toàn bộ vé `ve_dv_kdl` & `ve_dtq_kdl` thuộc KDL đó (và đồng bộ đơn tổng nếu tất cả KDL con đã thanh toán).
+  2. `TTPS*` (`IN` vào tài khoản `thongtinnhantien_stmdtdl` của Sàn, `transferAmount >= pttps_tongtien`): bật `phieutattoanphisan.pttps_trangthai = TRUE` (KDL tất toán phí sàn).
+  3. `TTTG*` (`IN` vào tài khoản `thongtinnhantien_kdl` của KDL nhận trợ giá, `transferAmount >= pttg_tongtien`): bật `phieutrogiagiamgiasan.pttg_trangthai = TRUE` (Sàn trả tiền trợ giá giảm giá Sàn cho KDL).
+- **Trải nghiệm Thanh toán Realtime & Bộ Giả lập Webhook Local (`NODE_ENV=development`):** Màn hình thanh toán đơn đa KDL hiển thị đồng thời các Thẻ VietQR riêng từng KDL và tự động cập nhật realtime (`polling 3–5s` / `SSE`) ngay khi SePay báo tiền vào; khi chạy ở `NODE_ENV=development`, cung cấp sẵn công cụ/script Giả lập bắn Webhook SePay đúng chuẩn header `Authorization: Apikey <secret>` để kiểm thử toàn bộ luồng thanh toán đơn, tất toán phí sàn và trả trợ giá ngay trên máy local mà không phải chuyển khoản thật.
+- **Hoàn tiền cho Khách hàng (`hoantien_kdl` + `thongtinnhantien_kh` — KHÔNG dùng SePay):** Tài khoản Khách hàng chỉ lưu thông tin nhận tiền; khi hoàn tiền sự cố hoặc hoàn tiền thừa hủy đơn đã thanh toán, KDL (hoặc Sàn) tải ảnh biên lai lên `hoantien_kdl` (`CHO_KHACH_XAC_NHAN`), Khách hàng bấm **"Xác nhận đã nhận tiền"** (`DA_HOAN_TIEN`) hoặc **"Khiếu nại chưa nhận được tiền"** (`KHIEU_NAI_CHUA_NHAN`), kèm job định kỳ mỗi giờ tự chốt `DA_HOAN_TIEN` cho các phiếu `CHO_KHACH_XAC_NHAN` đã quá `72 giờ` từ `ht_kdl_thoidiemchuyen` mà không có khiếu nại.
 
 ---
 
@@ -247,7 +252,8 @@ Trong schema, `dichvu_kdl` không có trực tiếp cột `kdl_ma` (mà đi qua 
 - Mọi route (trừ trang đăng nhập) bọc bằng `React.lazy(() => import(...))` + `<Suspense fallback={<PageSkeleton />}>`.
 - Modal/hộp thoại nặng chỉ mount khi `open === true`. Ảnh danh sách gắn `loading="lazy"` + `aspect-ratio` cố định. Debounce ô tìm kiếm `300ms`.
 
-### 5.3. Responsive toàn dải `320px → 3440px` (`FE-RSP`)
+### 5.3. Design System & Responsive toàn dải `320px → 3440px` (`FE-RSP`)
+- **Bảng màu & Phong cách chủ đạo (Sáng hiện đại — Du lịch sinh thái & Biển đảo):** Tông chính Xanh ngọc / Xanh biển (`#0F766E` – `#0284C7`), điểm nhấn Cam san hô (`#F97316`) cho Giá tiền & nút Đặt vé/CTA, nền sáng dịu (`#F8FAFC`); 2 cổng quản trị (`KDL Dashboard` và `Admin Sàn Dashboard`) dùng Sidebar trái thu gọn được và tách tông màu nhận diện riêng biệt để không nhầm lẫn khi mở song song.
 - **Mobile-first**, mở rộng cấu hình Tailwind thêm `'3xl': '1920px'` (màn 27") và `'4xl': '2560px'` (màn 29"/34" ultrawide) + `maxWidth: { reading: '72ch' }`.
 - Khung chính dùng `min-h-dvh` và `w-full` + padding ngang co giãn liên tục — **cấm đặt trần cứng `max-w-7xl` (1280px)** gây khoảng trắng chết trên màn lớn; chỉ giới hạn bề rộng đoạn văn mô tả dài bằng `max-w-reading`.
 - Không xuất hiện thanh cuộn ngang trang ở mọi kích thước `>= 320px`; bảng nhiều cột bọc `overflow-x-auto` + ghim cột đầu (`sticky left-0`).
@@ -355,3 +361,15 @@ Một module có giao diện chỉ được báo **Hoàn thành** khi đủ **7 
 1. **Backend:** `(B1)` Migration (nếu đổi DB, chờ chủ dự án chạy) → `(B2)` Model (`client = db`, SQL `$1`, có `LIMIT`) → `(B3)` Service (cô lập `kdl_ma`/`kh_ma`, `AppError`, transaction) → `(B4)` Validator → `(B5)` Controller (`respond`) → `(B6)` Route (`verifyToken`, `requireRole`, `validate`) → `(B7)` Mount vào `routes/index.js` / `server.js` + unit test `node:test`.
 2. **Frontend:** `(F1)` Service (`unwrap`, named export) → `(F2)` Hook (`loading/error/reload` + phân trang `seq`) → `(F3)` Page/Component (ẩn mọi `*_ma`, đủ Loading/Empty/Error, responsive `320→3440px`) → `(F4)` Khai báo Route `React.lazy` + gắn Menu Sidebar.
 3. **Kiểm chứng thật:** Chạy `node --test` (BE) + `vite build` (FE) không lỗi, rà không còn `console.log` nhạy cảm, báo cáo kèm đề xuất lệnh Git (chưa tự commit).
+
+---
+
+## 8. Lộ trình Triển khai Cuốn chiếu 6 Chặng E2E (Đã chốt)
+
+Mỗi chặng triển khai trọn gói cả **Backend + Frontend + Kiểm thử**, đảm bảo mở trình duyệt chạy thử và nghiệm thu được ngay sau từng chặng:
+1. **Chặng 1 — Nền tảng, Seed CSDL, Xác thực & Hồ sơ Ngân hàng/SePay:** Khởi tạo `Cụm Điểm Tham Quan/backend` & `frontend`, Migration 75 bảng + Seed 5 bảng tĩnh (`tinh`, `xa`, `trangthaiduyet`, `trangthaidon`, `phuongthucthanhtoan = 'THANH_TOAN_QR'`), Ngân hàng VietQR, Admin Sàn & dữ liệu mẫu; Đăng ký/Đăng nhập 3 vai trò (`KH`, `KDL`, `SAN`), Hồ sơ, Cấu hình nhận tiền SePay riêng từng tài khoản (`SAN`, `KDL`) & Tài khoản nhận hoàn (`KH`).
+2. **Chặng 2 — Danh mục Gốc Sàn, Cấu hình KDL, Sản phẩm DV/DTQ & Kiểm duyệt:** Cây ngành dịch vụ & lịch sử chiết khấu, Loại DV/DTQ, Đối tượng vé, Ngân hàng; Khu dịch vụ, Danh mục riêng, Khung giờ, Chính sách phí hủy, Quản lý DV/DTQ + Giá + Tồn vé ngày, Luồng Gửi duyệt (chặn bắt buộc có TK SePay + Phí hủy) – Kiểm duyệt Sàn & Xem trước `Preview` mở tab mới.
+3. **Chặng 3 — Trang chủ, Khám phá Mobile-first, Bản đồ Leaflet & Kho Voucher:** Trang chủ & Khám phá toàn sàn, Khám phá chuyên sâu theo từng KDL (`/khu-du-lich/:slug/kham-pha`), Bản đồ tọa độ GPS Leaflet/OpenStreetMap, Thích DV/DTQ, Theo dõi KDL, Quản lý & Săn lưu Mã giảm giá Sàn + KDL.
+4. **Chặng 4 — Lịch trình, Đặt đơn Đa KDL, Thanh toán QR Realtime (SePay) & Xuất trình/Quét vé Check-in:** Giỏ lịch trình (tối đa 10 LT mở), Đặt đơn khóa dòng chống oversell/deadlock (xử lý tự động cả đơn `0đ`), Màn thanh toán nhiều Thẻ VietQR cập nhật realtime + Công cụ giả lập SePay Webhook ở môi trường dev, Thẻ Xuất trình vé điện tử Mobile (`[KH-19]`) & Soát vé KDL bằng Camera quét QR trình duyệt / mã vé / check-in đoàn (`[KDL-14]`).
+5. **Chặng 5 — Hủy đơn, Sự cố, Hoàn tiền Minh chứng + Khách xác nhận & Quyết toán 2 chiều SePay:** Hủy đơn (`CHO_THANH_TOAN` & `DA_THANH_TOAN` tự sinh phiếu hoàn tiền thừa + nhân bản lịch trình mới), Báo sự cố + Thẩm định Sàn, Quét VietQR tài khoản khách & Lưu ảnh minh chứng chuyển tiền + Nút Khách hàng xác nhận đã nhận tiền (tự chốt 72h / phân xử khiếu nại), Tất toán phí sàn (`phieutattoanphisan`) & Trả trợ giá Voucher Sàn (`phieutrogiagiamgiasan`).
+6. **Chặng 6 — Đánh giá & Phản hồi, Hệ thống Thông báo đa phương tiện & Dashboard Thống kê:** Đánh giá DV/DTQ/Phục vụ KDL (tính điểm sao trung bình gộp 3 bảng) + Phản hồi KDL, Hộp thư & Gửi thông báo chủ động đính kèm file/ảnh, và 2 màn hình Thống kê – Báo cáo – Cảnh báo chất lượng chuyên sâu cho KDL (`[KDL-18]`) & Toàn sàn (`[SAN-14]`).

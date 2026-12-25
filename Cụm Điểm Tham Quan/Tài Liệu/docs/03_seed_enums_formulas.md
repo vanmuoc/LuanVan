@@ -11,7 +11,14 @@
   - `CHO_THANH_TOAN` — "Chờ thanh toán": Khởi tạo khi KH bấm Đặt đơn (đã khóa & trừ tồn vé + voucher, hiện mã VietQR chuyển thẳng vào `thongtinnhantien_kdl` mặc định của từng KDL kèm `hdtkdl_madoisoat`, **chưa sinh vé**). Cho phép hủy miễn phí (`0đ`) hoặc tự động hủy sau `24 giờ` quá hạn thanh toán.
   - `DA_THANH_TOAN` — "Đã thanh toán": Kích hoạt **tự động qua SePay Webhook** ngay khi KDL nhận được tiền chuyển khoản khớp `hdtkdl_madoisoat` → **tự động sinh `ctlt_*_soluong` vé** vào `ve_dv_kdl` / `ve_dtq_kdl` cho phần đơn KDL đó (khi mọi KDL con đều `DA_THANH_TOAN` thì đơn tổng tự lên `DA_THANH_TOAN`). Giữ nguyên `DA_THANH_TOAN` trong lúc đang check-in từng vé. Mở quyền **Check-in vé** cho KDL (đúng ngày `DATE(thoidiemdukien)`), mở quyền **Báo sự cố** cho KH, và chỉ cho phép **Hủy toàn đơn** khi `0` vé nào check-in, còn hạn `pphd_kdl_thoigiandoi` & trước `MIN(thoidiemdukien)`.
   - `HOAN_THANH` — "Đã hoàn thành": Cấp `hoadonkdltheokdl` tự kích hoạt khi **100% vé thuộc KDL đó đã check-in** (hoặc sau khi qua giờ kết thúc ca phục vụ cuối cùng của KDL đó trong đơn, vé bỏ dở giữ `NULL`). Cấp `hoadonkhudulich` tự kích hoạt khi **100% KDL con đều `HOAN_THANH`**. Mở quyền **Đánh giá** riêng cho từng KDL đã `HOAN_THANH` (chỉ trên DV/DTQ có `>= 1` vé đã check-in), mở quyền lập **Phiếu tất toán phí sàn (`phieutattoanphisan`)** & **Phiếu trả trợ giá giảm giá Sàn (`phieutrogiagiamgiasan`)**, và khi đơn tổng `HOAN_THANH` thì mở khóa cho KH **Đặt đơn mới**.
-  - `DA_HUY` — "Đã hủy": Kích hoạt khi hủy lúc `CHO_THANH_TOAN` hoặc đủ 3 điều kiện hủy lúc `DA_THANH_TOAN` (hoàn tồn vé, vô hiệu hóa vé đã sinh nếu có, mở khóa cho KH **Đặt đơn mới**).
+  - `DA_HUY` — "Đã hủy": Kích hoạt khi hủy lúc `CHO_THANH_TOAN` hoặc đủ 3 điều kiện hủy lúc `DA_THANH_TOAN` (hoàn tồn vé, vô hiệu hóa vé đã sinh nếu có, tự động tạo phiếu `hoantien_kdl` nếu có tiền thừa hoàn lại khách, mở khóa cho KH **Đặt đơn mới**).
+- **`hoantien_kdl.ht_kdl_trangthai`** *(4 mã trạng thái phiếu hoàn tiền khách hàng cố định — đồng bộ `ht_kdl_trangthaihoantien = TRUE` khi và chỉ khi đạt `DA_HOAN_TIEN`; hoàn tiền khách hàng **không** dùng SePay)*:
+  - `CHO_CHUYEN_TIEN` — "Chờ chuyển tiền": Phiếu hoàn vừa được tạo (tự động khi hủy đơn `DA_THANH_TOAN` có tiền thừa, hoặc do Admin Sàn lập khi duyệt sự cố), chờ KDL (hoặc Sàn) quét VietQR tài khoản `thongtinnhantien_kh` của khách để chuyển khoản.
+  - `CHO_KHACH_XAC_NHAN` — "Chờ khách xác nhận": Người chuyển (`KDL` hoặc `SAN`) đã tải lên ảnh minh chứng chuyển tiền `ht_kdl_hinhanh` (ghi nhận `ht_kdl_thoidiemchuyen`); mở nút **"Xác nhận đã nhận tiền"** và **"Khiếu nại chưa nhận được tiền"** trên giao diện Khách hàng. Nếu sau **72 giờ** kể từ `ht_kdl_thoidiemchuyen` khách không khiếu nại thì hệ thống tự động chuyển sang `DA_HOAN_TIEN`.
+  - `KHIEU_NAI_CHUA_NHAN` — "Khiếu nại chưa nhận được tiền": Khách hàng báo chưa nhận được tiền kèm `ht_kdl_lydokhieunai`; đẩy về Admin Sàn đối chiếu minh chứng (yêu cầu KDL cập nhật lại minh chứng về `CHO_KHACH_XAC_NHAN` hoặc Sàn chốt `DA_HOAN_TIEN`).
+  - `DA_HOAN_TIEN` — "Đã hoàn tiền": Hoàn tất phiếu hoàn (`ht_kdl_trangthaihoantien = TRUE`, ghi `ht_kdl_thoidiemhoantien`).
+- **`phuongthucthanhtoan`** *(1 mã `pttt_ma` dữ liệu tĩnh nạp sẵn, **không có UI CRUD**)*:
+  - `THANH_TOAN_QR` — `"Thanh toán bằng mã QR"` (phương thức duy nhất hiện tại: quét VietQR chuyển khoản ngân hàng).
 - **`doi_tuong_ve`**: Người lớn, Trẻ em, Sinh viên, Người cao tuổi, ... *(Admin sàn quản lý)*
 - **`tinh` / `xa`**: Nạp sẵn dữ liệu hành chính Việt Nam, không có UI CRUD.
 - **`santhuongmaidientudulich`**: Nạp sẵn 1 (hoặc nhóm) tài khoản Admin sàn.
@@ -38,13 +45,14 @@ Gọi $G_i = \text{hdtkdl\_tongtiendichvu}_i + \text{hdtkdl\_tongtiendiemthamqua
   - `hdtkdl_tongtienthanhtoan = MAX(0, G_i - hdtkdl_tongtiengiamkdl - hdtkdl_tongtiengiamsan)`
 - **Doanh thu ròng thuộc về KDL $i$ (Sàn tự chịu chi phí Voucher Sàn):**
   - `hdtkdl_tienkdlthucnhan = MAX(0, G_i - hdtkdl_tongtiengiamkdl - (hdtkdl_tongtienchieckhaudv + hdtkdl_tongtienchieckhaudtq))`
-  - Khi thống kê doanh thu thực nhận sau hoàn tiền sự cố: lấy `MAX(0, hdtkdl_tienkdlthucnhan - SUM(ht_kdl_sotienhoan đã hoàn của phần đơn KDL đó))` *(giữ nguyên giá trị `hdtkdl_tienkdlthucnhan` gốc trên dòng hóa đơn để bảo toàn lịch sử đối chiếu)*.
+  - Khi thống kê doanh thu thực nhận sau hoàn tiền sự cố: lấy `MAX(0, hdtkdl_tienkdlthucnhan - SUM(ht_kdl_sotienhoan đã hoàn của các phiếu sự cố ycxlsc_kdl_ma IS NOT NULL thuộc phần đơn KDL đó))` *(giữ nguyên giá trị `hdtkdl_tienkdlthucnhan` gốc trên dòng hóa đơn để bảo toàn lịch sử đối chiếu)*.
 - **Quyết toán 2 chiều qua SePay sau khi phần đơn KDL đạt `HOAN_THANH`:**
   - **Sàn chuyển trả tiền đã giảm (Voucher Sàn) cho KDL (`phieutrogiagiamgiasan`):** `pttg_tongtien = SUM(hdtkdl_tongtiengiamsan)` của các đơn gom trong phiếu.
   - **KDL tất toán phí chiết khấu Sàn cho Sàn (`phieutattoanphisan`):** `pttps_tongtien = SUM(hdtkdl_tongtienchieckhaudv + hdtkdl_tongtienchieckhaudtq)` của các đơn `HOAN_THANH` gom trong phiếu.
-- **Phí hủy đơn khi hủy đơn đã thanh toán (`DA_HUY`):**
+- **Phí hủy đơn & Hoàn tiền thừa khi hủy đơn đã thanh toán (`DA_HUY`):**
   - Chọn **1** bản ghi `phuphihuydonkdl` có `pphd_kdl_thoigian` gần nhất trước lúc hủy: `pphdkdl_sotien = MIN(hdtkdl_tongtienthanhtoan, G_i * pphd_kdl_phantram / 100)`.
-  - Giữ nguyên `hdtkdl_tongtienthanhtoan` ban đầu để lưu vết giao dịch SePay, cập nhật `hdtkdl_tongtienphuphi = pphdkdl_sotien` (tiền KDL hoàn lại khách = `hdtkdl_tongtienthanhtoan - hdtkdl_tongtienphuphi`), và cập nhật `hdtkdl_tienkdlthucnhan` của đơn hủy = phí hủy sau trừ `%` chiết khấu Sàn (phần phí sàn trên phí hủy được đưa vào `phieutattoanphisan`; đơn hủy không thanh toán trợ giá Voucher Sàn).
+  - Giữ nguyên `hdtkdl_tongtienthanhtoan` ban đầu để lưu vết giao dịch SePay, cập nhật `hdtkdl_tongtienphuphi = pphdkdl_sotien`, cập nhật `hdtkdl_tienkdlthucnhan` của đơn hủy = phí hủy sau trừ `%` chiết khấu Sàn (phần phí sàn trên phí hủy được đưa vào `phieutattoanphisan`; đơn hủy không thanh toán trợ giá Voucher Sàn).
+  - Nếu tiền thừa phải hoàn trả khách `hdtkdl_tongtienthanhtoan - hdtkdl_tongtienphuphi > 0`, tự động sinh phiếu `hoantien_kdl` (`ycxlsc_kdl_ma = NULL`, `ht_kdl_sotienhoan = hdtkdl_tongtienthanhtoan - hdtkdl_tongtienphuphi`) gắn với tài khoản `thongtinnhantien_kh` khách chọn để KDL chuyển hoàn kèm lưu ảnh minh chứng và khách bấm xác nhận đã nhận tiền.
 - Các cột tổng cấp `hoadonkhudulich` luôn bằng `SUM(...)` tương ứng của các dòng `hoadonkdltheokdl` con.
 
 ## 4. Công thức Đánh giá & Toàn bộ Quy ước Dữ liệu đã chốt
