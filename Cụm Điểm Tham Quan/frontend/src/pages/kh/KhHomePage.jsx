@@ -1,19 +1,49 @@
 import { Link } from 'react-router-dom';
 import {
-  Compass,
-  QrCode,
-  MapPin,
-  ShieldCheck,
-  Building2,
-  UserCircle2,
   ArrowRight,
+  Building2,
+  Compass,
+  MapPin,
+  MapPinned,
+  QrCode,
+  ShieldCheck,
   Sparkles,
+  Ticket,
+  UserCircle2,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePublicHome } from '../../hooks/usePublicHome';
+import { KdlCard } from '../../components/kh/KdlCard';
+import { ProductCard } from '../../components/kh/ProductCard';
+import { KdlClusterMapView } from '../../components/kh/KdlClusterMapView';
+import { PageSkeleton } from '../../components/common/PageSkeleton';
+import { ErrorState } from '../../components/common/EmptyState';
 import { ROUTES } from '../../constants/routes';
+
+function SectionHeader({ icon: Icon, title, description, to, cta }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <h2 className="text-lg sm:text-xl font-bold text-slate-900 inline-flex items-center gap-2">
+          <Icon className="w-5 h-5 text-brand-700" />
+          {title}
+        </h2>
+        {description && <p className="text-sm text-slate-600">{description}</p>}
+      </div>
+      {to && (
+        <Link to={to} className="touch-target inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-ocean-700">
+          {cta || 'Xem tất cả'}
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export default function KhHomePage() {
   const { khSession } = useAuth();
+  const { data, loading, error, reload } = usePublicHome();
+  const home = data || { top_kdl: [], popular_dich_vu: [], popular_dtq: [], map_pins: [] };
 
   return (
     <div className="space-y-8">
@@ -50,6 +80,13 @@ export default function KhHomePage() {
               </Link>
             )}
             <Link
+              to={ROUTES.KDL_LIST}
+              className="touch-target inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-sm font-semibold backdrop-blur transition"
+            >
+              <Compass className="w-4 h-4" />
+              <span>Khám phá toàn sàn</span>
+            </Link>
+            <Link
               to={ROUTES.KDL_REGISTER}
               className="touch-target inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-sm font-semibold backdrop-blur transition"
             >
@@ -60,46 +97,82 @@ export default function KhHomePage() {
         </div>
       </section>
 
-      {/* 3 Thẻ điểm nhấn hệ sinh thái */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2.5 shadow-sm">
-          <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
-            <MapPin className="w-5 h-5" />
-          </div>
-          <h2 className="text-base font-bold text-slate-900">Bản đồ GPS &amp; Khám phá theo Cụm</h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Định vị chính xác Khu du lịch trên bản đồ Leaflet / OpenStreetMap, lọc sâu theo từng Khu dịch vụ và khung giờ phục vụ trong ngày.
-          </p>
-        </div>
+      {error ? (
+        <ErrorState message={error.message} onRetry={reload} />
+      ) : loading ? (
+        <PageSkeleton rows={6} />
+      ) : (
+        <>
+          <section className="space-y-4">
+            <SectionHeader
+              icon={MapPin}
+              title="Khu du lịch nổi bật"
+              description="Điểm đến được du khách đánh giá cao nhất trên Sàn."
+              to={ROUTES.KDL_LIST}
+            />
+            {home.top_kdl.length === 0 ? (
+              <p className="text-sm text-slate-500">Chưa có khu du lịch nào trên Sàn.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {home.top_kdl.slice(0, 6).map((kdl) => (
+                  <KdlCard key={kdl.kdl_ma} kdl={kdl} />
+                ))}
+              </div>
+            )}
+          </section>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2.5 shadow-sm">
-          <div className="w-11 h-11 rounded-xl bg-ocean-50 text-ocean-700 flex items-center justify-center">
-            <QrCode className="w-5 h-5" />
-          </div>
-          <h2 className="text-base font-bold text-slate-900">Thanh toán VietQR &amp; Vé điện tử lẻ</h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Quét mã QR chuyển thẳng về từng Khu du lịch, SePay tự động kích hoạt đơn và phát hành từng thẻ vé QR riêng lẻ để check-in linh hoạt.
-          </p>
-        </div>
+          <section className="space-y-4">
+            <SectionHeader
+              icon={Ticket}
+              title="Dịch vụ phổ biến"
+              description="Chỉ gồm dịch vụ đã được Sàn duyệt."
+              to={ROUTES.DICH_VU_LIST}
+            />
+            {home.popular_dich_vu.length === 0 ? (
+              <p className="text-sm text-slate-500">Chưa có dịch vụ nào được duyệt.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {home.popular_dich_vu.slice(0, 4).map((dv) => (
+                  <ProductCard key={dv.dvkdl_ma} kind="dich-vu" item={dv} />
+                ))}
+              </div>
+            )}
+          </section>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2.5 shadow-sm">
-          <div className="w-11 h-11 rounded-xl bg-accent-50 text-accent-600 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <h2 className="text-base font-bold text-slate-900">Hoàn tiền minh bạch có Xác nhận</h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Lưu sẵn tài khoản nhận tiền cá nhân; mọi khoản hoàn tiền đều kèm ảnh biên lai minh chứng và nút xác nhận đã nhận tiền ngay trên ứng dụng.
-          </p>
-        </div>
-      </section>
+          <section className="space-y-4">
+            <SectionHeader
+              icon={MapPinned}
+              title="Điểm tham quan được yêu thích"
+              description="Những điểm tham quan được mua nhiều nhất."
+              to={ROUTES.DTQ_LIST}
+            />
+            {home.popular_dtq.length === 0 ? (
+              <p className="text-sm text-slate-500">Chưa có điểm tham quan nào được duyệt.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {home.popular_dtq.slice(0, 4).map((dtq) => (
+                  <ProductCard key={dtq.dtq_ma} kind="diem-tham-quan" item={dtq} />
+                ))}
+              </div>
+            )}
+          </section>
 
-      {/* Lối tắt kiểm thử nhanh 3 cổng của Chặng 1 */}
+          <section className="space-y-4">
+            <SectionHeader
+              icon={MapPin}
+              title="Bản đồ cụm điểm tham quan"
+              description="Chạm vào ghim để mở nhanh trang Khu du lịch ở tab mới."
+            />
+            <KdlClusterMapView pins={home.map_pins} />
+          </section>
+        </>
+      )}
+
+      {/* Lối tắt kiểm thử nhanh 3 cổng */}
       <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Compass className="w-5 h-5 text-brand-700" />
-          <h2 className="text-base sm:text-lg font-bold text-slate-900">
-            Truy cập nhanh 3 Phân hệ đã hoàn thiện ở Chặng 1
-          </h2>
+          <h2 className="text-base sm:text-lg font-bold text-slate-900">Truy cập nhanh 3 Phân hệ</h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Link
@@ -130,6 +203,11 @@ export default function KhHomePage() {
             </p>
           </Link>
         </div>
+        <p className="text-xs text-slate-500 inline-flex items-center gap-1.5">
+          <ShieldCheck className="w-4 h-4 text-brand-700" />
+          Vé điện tử QR &amp; hoàn tiền có xác nhận minh bạch trên từng đơn.
+          <QrCode className="w-4 h-4 text-slate-400" />
+        </p>
       </section>
     </div>
   );

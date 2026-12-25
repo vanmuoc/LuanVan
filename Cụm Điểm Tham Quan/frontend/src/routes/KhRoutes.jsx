@@ -10,6 +10,10 @@ const KhProfilePage = lazy(() => import('../pages/kh/KhProfilePage'));
 const KhDichVuDetailPage = lazy(() => import('../pages/kh/DichVuDetailPage'));
 const KhDtqDetailPage = lazy(() => import('../pages/kh/DtqDetailPage'));
 const KhKdlDetailPage = lazy(() => import('../pages/kh/KdlDetailPage'));
+const KdlListPage = lazy(() => import('../pages/kh/KdlListPage'));
+const KdlExploreByAreaPage = lazy(() => import('../pages/kh/KdlExploreByAreaPage'));
+const DichVuListPage = lazy(() => import('../pages/kh/DichVuListPage'));
+const DtqListPage = lazy(() => import('../pages/kh/DtqListPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
 export function renderKhRoutes() {
@@ -19,31 +23,13 @@ export function renderKhRoutes() {
       <Route path="/dang-nhap" element={<KhLoginPage />} />
       <Route path="/dang-ky" element={<KhRegisterPage />} />
 
-      {/* Các trang khám phá công khai sẽ triển khai tại Chặng 3 */}
-      <Route
-        path="/khu-du-lich"
-        element={<MilestonePlaceholderPage title="Khám phá Khu du lịch toàn sàn" milestone="Chặng 3" />}
-      />
-      <Route
-        path="/khu-du-lich/:slug"
-        element={<KhKdlDetailPage />}
-      />
-      <Route
-        path="/khu-du-lich/:slug/kham-pha"
-        element={<MilestonePlaceholderPage title="Khám phá DV & Điểm tham quan theo KDL" milestone="Chặng 3" />}
-      />
-      <Route
-        path="/dich-vu"
-        element={<MilestonePlaceholderPage title="Khám phá Dịch vụ du lịch" milestone="Chặng 3" />}
-      />
-      <Route
-        path="/dich-vu/:slug"
-        element={<KhDichVuDetailPage />}
-      />
-      <Route
-        path="/diem-tham-quan"
-        element={<MilestonePlaceholderPage title="Khám phá Điểm tham quan" milestone="Chặng 3" />}
-      />
+      {/* Các trang khám phá công khai (Gói 3A) */}
+      <Route path="/khu-du-lich" element={<KdlListPage />} />
+      <Route path="/khu-du-lich/:slug" element={<KhKdlDetailPage />} />
+      <Route path="/khu-du-lich/:slug/kham-pha" element={<KdlExploreByAreaPage />} />
+      <Route path="/dich-vu" element={<DichVuListPage />} />
+      <Route path="/dich-vu/:slug" element={<KhDichVuDetailPage />} />
+      <Route path="/diem-tham-quan" element={<DtqListPage />} />
       <Route
         path="/diem-tham-quan/:slug"
         element={<KhDtqDetailPage />}

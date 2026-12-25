@@ -1,6 +1,7 @@
 const express = require('express');
 const danhMucChungRoutes = require('./common/danhMucChungRoutes');
 const publicDetailRoutes = require('./common/publicDetailRoutes');
+const publicExploreRoutes = require('./common/publicExploreRoutes');
 const { khAuthPublicRoutes, khProtectedRoutes } = require('./kh/khachHangRoutes');
 const { kdlAuthPublicRoutes, kdlProtectedRoutes } = require('./kdl/khuDuLichRoutes');
 const { sanAuthPublicRoutes, sanProtectedRoutes } = require('./san/sanRoutes');
@@ -14,6 +15,7 @@ router.get('/health', (_req, res) => ok(res, { status: 'ok', timestamp: new Date
 // Nhánh công khai & xác thực (/api/public/*)
 router.use('/public/danh-muc', danhMucChungRoutes);
 router.use('/public/chi-tiet', optionalVerifyToken, publicDetailRoutes);
+router.use('/public/kham-pha', publicExploreRoutes);
 router.use('/public/auth/kh', khAuthPublicRoutes);
 router.use('/public/auth/kdl', kdlAuthPublicRoutes);
 router.use('/public/auth/san', sanAuthPublicRoutes);

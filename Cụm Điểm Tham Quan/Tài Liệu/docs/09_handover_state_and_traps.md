@@ -15,7 +15,7 @@ Tài liệu này là **cầu nối kỹ thuật bắt buộc đọc ngay sau `AG
 | **Chặng 2** | **`2B`** | Cấu hình nền KDL (Khu dịch vụ, Danh mục riêng, Khung giờ, Phí hủy, Đề xuất danh mục) | `kdl` | `1` | `KDL-03..05`, `KDL-11`, `KDL-13` | **`[DONE]`** |
 | **Chặng 2** | **`2C`** | Quản lý Dịch vụ & Điểm tham quan KDL (Media, Giá theo đối tượng/ca, Tồn vé ngày) | `kdl` | `2A`, `2B` | `KDL-06..07`, `KDL-09..10` | **`[DONE]`** |
 | **Chặng 2** | **`2D`** | Luồng Gửi duyệt – Kiểm duyệt Sàn & Trang chi tiết KDL/DV/DTQ kèm chế độ `Preview` | `kdl`, `san`, `kh` | `2C` | `KDL-08`, `SAN-06..07`, `KH-05` | **`[DONE]`** |
-| **Chặng 3** | **`3A`** | Trang chủ, Khám phá toàn sàn, Khám phá theo KDL & Bản đồ Leaflet GPS | `kh`, `common` | `2D` | `KH-04..05`, `KH-18` | `[PENDING]` |
+| **Chặng 3** | **`3A`** | Trang chủ, Khám phá toàn sàn, Khám phá theo KDL & Bản đồ Leaflet GPS | `kh`, `common` | `2D` | `KH-04..05`, `KH-18` | **`[DONE]`** |
 | **Chặng 3** | **`3B`** | Tương tác Khách hàng: Yêu thích DV/DTQ & Theo dõi KDL | `kh` | `2D` | `KH-06..07` | `[PENDING]` |
 | **Chặng 3** | **`3C`** | Quản lý Mã giảm giá KDL, Mã giảm giá Sàn & Kho săn lưu Voucher Khách hàng | `kdl`, `san`, `kh` | `1` (hoặc `2D`) | `KDL-12`, `SAN-08`, `KH-08` | `[PENDING]` |
 | **Chặng 4** | **`4A`** | Giỏ Lịch trình đa KDL (Tối đa 10 LT mở, chi tiết DV/DTQ theo ca & Clone LT) | `kh` | `2D` | `KH-09..10`, `KH-12` | `[PENDING]` |
@@ -42,7 +42,7 @@ flowchart LR
   S2A --> S2C["2C (DONE)"]
   S2B --> S2C
   S2C --> S2D["2D (DONE)"]
-  S2D --> S3A["3A (Khám phá & Bản đồ)"]
+  S2D --> S3A["3A (DONE: Khám phá & Bản đồ)"]
   S2D --> S3B["3B (Thích & Theo dõi)"]
   S2D --> S4A["4A (Giỏ Lịch trình)"]
   S3C --> S4B["4B (Đặt đơn Đa KDL)"]
@@ -60,22 +60,22 @@ flowchart LR
 ```
 
 - **Đợt song song 1 (ngay sau Chặng 1):** Model 1 làm **`2A`** (`san/*`) · Model 2 làm **`2B`** (`kdl/*`) — **0 file trùng nhau**! (đã xong)
-- **Hiện trạng:** Chặng 2 (`2A`, `2B`, `2C`, `2D`) đã `[DONE]` — backend `48/48` test PASS, frontend `vite build` PASS, đã kiểm chứng API/browser thật. Gói kế tiếp nên làm là **`3A` / `3B` / `3C`**.
-- **Đợt song song 2 (ngay sau `2D`):** Model 1 làm **`3A`** · Model 2 làm **`3B`** · Model 3 làm **`3C`** (hoặc **`4A`**).
+- **Hiện trạng:** Chặng 2 (`2A`, `2B`, `2C`, `2D`) và Gói `3A` đã `[DONE]` — backend `56/56` test PASS, frontend `vite build` PASS, đã kiểm chứng API/browser thật (kể cả mobile 375px). Gói kế tiếp nên làm là **`3B` / `3C`**.
+- **Đợt song song 2 (ngay sau `2D`/`3A`):** Model 1 làm **`3B`** · Model 2 làm **`3C`** (hoặc **`4A`**).
 - **Đợt song song 3 (ngay sau `4D`):** Model 1 làm **`5A -> 5B`** · Model 2 làm **`5C`** · Model 3 làm **`6A`**.
 
 ### 2.2. Năm nguyên tắc cô lập File khi nhiều Model cùng làm việc
 1. **Mỗi Gói có file Test riêng biệt:** Đặt tên `backend/tests/slice_<MãGói>.test.js` (ví dụ `slice_2A.test.js`, `slice_2B.test.js`). Trình chạy `node --test` tự động quét mọi `tests/*.test.js`. **CẤM** sửa `chang1.test.js` hoặc `architectureGuard.test.js`.
 2. **Không đụng file của Actor khác:** Gói của `san` chỉ tạo file trong `{models,services,controllers,validators,routes}/san/` và `frontend/src/{services,components}/san/`, `pages/admin/`. Gói của `kdl` chỉ tạo trong `*/kdl/`.
 3. **Cách nối Route Backend không gây xung đột:** `backend/src/routes/index.js` đã mount sẵn `/api/public/*`, `/api/kh`, `/api/kdl`, `/api/san`. Khi thêm module mới, tạo file route riêng (≤ 40 dòng, vd `backend/src/routes/san/sanCatalogRoutes.js`) rồi chỉ nối 1 dòng `sanProtectedRoutes.use('/...', ...)` vào cuối `sanRoutes.js` (hoặc `khuDuLichRoutes.js` / `khachHangRoutes.js` / `routes/index.js` nếu là `/api/public/...`).
-4. **Cách nối Route Frontend không làm mất Menu:** Toàn bộ hằng số `ROUTES` trong `frontend/src/constants/routes.js` và toàn bộ Menu Sidebar trong `KhRoutes.jsx`, `KdlRoutes.jsx`, `AdminRoutes.jsx` **đã được khai báo sẵn 100%**. Các route thuộc Gói `2A`–`2D` đã được thay bằng trang thật; các route từ `3A` trở đi vẫn trỏ vào `<MilestonePlaceholderPage />`. Model chỉ việc thêm `const NewPage = lazy(() => import(...))` và thay đúng `<MilestonePlaceholderPage ... />` của route thuộc Gói mình đang làm bằng `<NewPage />`! **CẤM** xóa các route/menu khác.
+4. **Cách nối Route Frontend không làm mất Menu:** Toàn bộ hằng số `ROUTES` trong `frontend/src/constants/routes.js` và toàn bộ Menu Sidebar trong `KhRoutes.jsx`, `KdlRoutes.jsx`, `AdminRoutes.jsx` **đã được khai báo sẵn 100%**. Các route thuộc Gói `2A`–`2D` và `3A` đã được thay bằng trang thật; các route từ `3B` trở đi vẫn trỏ vào `<MilestonePlaceholderPage />`. Model chỉ việc thêm `const NewPage = lazy(() => import(...))` và thay đúng `<MilestonePlaceholderPage ... />` của route thuộc Gói mình đang làm bằng `<NewPage />`! **CẤM** xóa các route/menu khác.
 5. **Bắt buộc chạy Rào chắn Tự động trước khi bàn giao:** Mọi Model trước khi báo xong phải chạy:
    - `npm test --prefix "Cụm Điểm Tham Quan/backend"` (trong đó `architectureGuard.test.js` sẽ tự động kiểm tra trần số dòng, ranh giới kiến trúc 1 chiều, chống bịa tên bảng/cột SQL và chống rò rỉ cột mật khẩu/secret!).
    - `npm run build --prefix "Cụm Điểm Tham Quan/frontend"` (đảm bảo `0` lỗi import/JSX).
 
 ---
 
-## 3. Danh mục Hạ tầng & Helper Đã Có Sẵn (Chặng 1 + Chặng 2, CẤM VIẾT LẠI — CHỈ IMPORT DÙNG)
+## 3. Danh mục Hạ tầng & Helper Đã Có Sẵn (Chặng 1 + Chặng 2 + 3A, CẤM VIẾT LẠI — CHỈ IMPORT DÙNG)
 
 ### 3.1. Backend (`Cụm Điểm Tham Quan/backend/src/`)
 
@@ -98,6 +98,8 @@ flowchart LR
 | `middlewares/validate.js` | `{ validate }` | `validate(fn)` gán lại `req.body = fn(req.body || {})`. |
 | `middlewares/upload.js` | `{ createImageUploader, createKdlMediaUploader }` | Lưu file tên UUID vào `uploads/<subDir>`, tự gắn `file._publicUrl` và `req._uploadedFiles` để `errorHandler` tự xóa file rác nếu request lỗi. (Gói `6A` có thể mở rộng thêm `createAttachmentUploader` cho file PDF/DOCX thông báo). |
 | `validators/common/rules.js` | `{ throwIfErrors, reqStr, optStr, validatePhoneVN, validateEmail, validatePassword, validateGps, validateDateISO, normalizeAccountHolder, validateAccountNumber, parseOptionalBoolean }` | Bộ hàm validate thuần dùng chung toàn hệ thống. |
+| `models/common/publicExploreModel.js` · `publicKdlExploreModel.js` · `publicDtqExploreModel.js` · `publicExploreShared.js` | Các hàm `listKdl/countKdl/findKdl/mapPins/listKhudichvu/listDanhMucDv/listDanhMucDtq/listKhungGio`, `listDichVu/countDichVu`, `listDiemThamQuan/countDiemThamQuan/listNganhWithDescendants` | Truy vấn Khám phá công khai: KDL nổi bật + ghim `dc_gps`, danh sách DV/DTQ **chỉ lấy lịch sử duyệt mới nhất `DA_DUYET`**, giá thấp nhất hiện hành (`DISTINCT ON` + `gdvkdl_thoidiem`/`gtq_thoidiem`), tồn ngày `*_tonngay`. |
+| `services/common/publicExploreService.js` · `controllers/common/publicExploreController.js` · `routes/common/publicExploreRoutes.js` | `{ getHome, listKhuDuLich, listDichVu, listDiemThamQuan, getKdlSanPham }` & 5 handler | API `/api/public/kham-pha/*`: trang chủ, danh sách toàn sàn, `:slug/san-pham`; chuẩn hóa `*_slug` (`encodeEntitySlug`) và giải mã `kdl_slug`; validate `ngay`/`gia_tu`/`gia_den` → `422`. |
 
 ### 3.2. Frontend (`Cụm Điểm Tham Quan/frontend/src/`)
 
@@ -120,6 +122,10 @@ flowchart LR
 | `components/common/ProductDetailView.jsx` | `{ ProductDetailView }` | Khối chi tiết DV/DTQ dùng chung `kind="dich-vu" \| "diem-tham-quan"` (media, mô tả, khung giờ, bảng giá, lượt xem/thích/mua). |
 | `components/common/PreviewModeBanner.jsx` | `{ PreviewModeBanner }` | Banner vàng “Chế độ xem trước nội bộ” + ghi chú lý do/trạng thái duyệt khi KDL chính chủ hoặc Sàn xem DV/DTQ chưa `DA_DUYET`. |
 | `components/common/ModerationBoard.jsx` | `{ ModerationBoard }` | Bảng kiểm duyệt dùng chung cho Sàn (`items`, `columns`, `onDecide`, `reload`); tự render modal quyết định + validate lý do ≥ 5 ký tự, **không import service** (page truyền hook vào). |
+| `components/kh/KdlCard.jsx` · `ProductCard.jsx` | `{ KdlCard }`, `{ ProductCard }` | Thẻ Khu du lịch & Dịch vụ/Điểm tham quan (`kind="dich-vu" \| "diem-tham-quan"`): ảnh bìa, giá thấp nhất, tên bọc `EntityNewTabLink`, **không import service**. |
+| `components/kh/ExploreFilterBar.jsx` · `ExploreFilterFields.jsx` | `{ ExploreFilterBar }`, `{ ExploreFilterFields }` | Thanh lọc Khám phá: inline trên desktop, **ngăn kéo trượt mobile** (mọi ô/nút cao ≥ 44px), nhận `kind`, `filters`, `onChange`, `onReset`, `options`, `wardOptions`. |
+| `components/kh/ExplorePagination.jsx` · `KdlClusterMapView.jsx` | `{ ExplorePagination }`, `{ KdlClusterMapView }` | Phân trang (nút chạm ≥ 44px) & bản đồ **Leaflet** nhiều Marker KDL từ `dc_gps`, Popup render `<EntityNewTabLink />`. |
+| `hooks/usePublicHome.js` · `usePublicExplore.js` · `useKdlExplore.js` | `{ usePublicHome, useExploreOptions, useXaOptions }`, `{ usePublicExplore }`, `{ useKdlExplore }` | Nạp Trang chủ + danh mục bộ lọc + Xã theo Tỉnh; danh sách khám phá theo `kind`; khám phá theo KDL. Có `seqRef` chống race-condition khi đổi bộ lọc/trang nhanh. |
 
 ---
 
