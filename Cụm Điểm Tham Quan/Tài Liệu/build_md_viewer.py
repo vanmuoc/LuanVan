@@ -37,6 +37,24 @@ def collect_docs():
                 "path": str(p),
                 "content": text,
             })
+    # 2b. All docs/playbooks/*.md sorted
+    playbooks_dir = DOCS_DIR / "playbooks"
+    if playbooks_dir.exists():
+        for p in sorted(playbooks_dir.glob("*.md")):
+            text = p.read_text(encoding="utf-8")
+            first_h = ""
+            for line in text.splitlines():
+                if line.startswith("# "):
+                    first_h = line[2:].strip()
+                    break
+            items.append({
+                "id": f"playbook_{p.stem}",
+                "title": first_h or p.name,
+                "subtitle": f"playbooks/{p.name}",
+                "group": "Playbook Thi công Đa Model (playbooks/)",
+                "path": str(p),
+                "content": text,
+            })
     # 3. Report in parent folder if present
     report = ROOT.parent / "BaoCao_ChinhSua_CDM.md"
     if report.exists():

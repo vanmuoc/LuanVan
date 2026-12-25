@@ -10,9 +10,12 @@ Tài liệu này là **điểm vào bắt buộc đầu tiên** ở mọi phiên
 
 - **Mô hình quan niệm (CDM):** [cụm điểm tham quan.cdm](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/c%E1%BB%A5m%20%C4%91i%E1%BB%83m%20tham%20quan.cdm) (70 thực thể + 5 kết hợp n-n = 75 bảng, 107 mối kết hợp — đồng bộ 100% với SQL)
 - **Schema PostgreSQL (nguồn sự thật cột/bảng/ràng buộc):** [schema_postgresql.sql](file:///D:/Lu%E1%BA%ADn%20V%C4%83n/C%E1%BB%A5m%20%C4%90i%E1%BB%83m%20Tham%20Quan/T%C3%A0i%20Li%E1%BB%87u/schema_postgresql.sql) (75 bảng, 85 index)
+- **Hồ sơ Hiện trạng, Giao thức Đa Mô hình & 22 Bẫy SQL (BẮT BUỘC ĐỌC KHI CODE):** `docs/09_handover_state_and_traps.md`
+- **Playbook Thi công Chi tiết 16 Gói (`2A → 6B`):** `docs/playbooks/chang_2.md` → `docs/playbooks/chang_6.md`
 
 | Khi làm tác vụ | Bắt buộc đọc thêm |
 |---|---|
+| **Bắt đầu code bất kỳ Gói nào ở Chặng 2 → 6** | **`docs/09_handover_state_and_traps.md` + `docs/playbooks/chang_<N>.md`** |
 | Phân quyền / kiểm tra truy cập | `docs/01_actors_permissions.md` + `docs/08_architecture.md` (§5.4) |
 | Luồng liên vai trò / SePay / thông báo | `docs/02_business_flows.md` |
 | Enum, công thức tiền, đánh giá & quy ước dữ liệu | `docs/03_seed_enums_formulas.md` |
