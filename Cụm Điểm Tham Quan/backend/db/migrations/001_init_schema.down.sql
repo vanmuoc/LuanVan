@@ -1,0 +1,84 @@
+-- =============================================================================
+-- Rollback Migration 001: Xóa toàn bộ 75 bảng theo thứ tự ngược khóa ngoại
+-- LƯU Ý (DB-RO): Chỉ chủ dự án chủ động chạy khi cần làm sạch môi trường dev.
+-- =============================================================================
+
+BEGIN;
+
+DROP TABLE IF EXISTS thongbao_san_hinh_anh CASCADE;
+DROP TABLE IF EXISTS thongbao_san_file CASCADE;
+DROP TABLE IF EXISTS thongbao_san CASCADE;
+DROP TABLE IF EXISTS thongbao_kh_hinh_anh CASCADE;
+DROP TABLE IF EXISTS thongbao_kh_file CASCADE;
+DROP TABLE IF EXISTS thongbao_kh CASCADE;
+DROP TABLE IF EXISTS minhchungsuco_ha_kdl CASCADE;
+DROP TABLE IF EXISTS giaodich_sepay CASCADE;
+DROP TABLE IF EXISTS hoantien_kdl CASCADE;
+DROP TABLE IF EXISTS yeucauxulysuco_dtq CASCADE;
+DROP TABLE IF EXISTS phuphi_hdkdl CASCADE;
+DROP TABLE IF EXISTS ve_dv_kdl CASCADE;
+DROP TABLE IF EXISTS ve_dtq_kdl CASCADE;
+DROP TABLE IF EXISTS chitietlichtrinh_dvkdl CASCADE;
+DROP TABLE IF EXISTS danhgiaphucvukdl CASCADE;
+DROP TABLE IF EXISTS danhgiakdl CASCADE;
+DROP TABLE IF EXISTS danhgiadiemthamquan CASCADE;
+DROP TABLE IF EXISTS chitiettrangthai_hdkdl_theokdl CASCADE;
+DROP TABLE IF EXISTS chitiettrangthai_hdkdl CASCADE;
+DROP TABLE IF EXISTS chitietlichtrinh_dtq CASCADE;
+DROP TABLE IF EXISTS videodtq CASCADE;
+DROP TABLE IF EXISTS thich_dtq CASCADE;
+DROP TABLE IF EXISTS hinhanhdtq CASCADE;
+DROP TABLE IF EXISTS giathamquan CASCADE;
+DROP TABLE IF EXISTS dtq_tonngay CASCADE;
+DROP TABLE IF EXISTS chitiet_ttd_dtq CASCADE;
+DROP TABLE IF EXISTS videodvkdl CASCADE;
+DROP TABLE IF EXISTS thich_dvkdl CASCADE;
+DROP TABLE IF EXISTS kdv_dichvu CASCADE;
+DROP TABLE IF EXISTS hinhanhdvkdl CASCADE;
+DROP TABLE IF EXISTS gia_dvkdl CASCADE;
+DROP TABLE IF EXISTS dvkdl_tonngay CASCADE;
+DROP TABLE IF EXISTS chitiet_tt_duyet_dvkdl CASCADE;
+DROP TABLE IF EXISTS thongbao_kdl_hinh_anh CASCADE;
+DROP TABLE IF EXISTS thongbao_kdl_file CASCADE;
+DROP TABLE IF EXISTS hoadonkdltheokdl CASCADE;
+DROP TABLE IF EXISTS phieutrogiagiamgiasan CASCADE;
+DROP TABLE IF EXISTS phieutattoanphisan CASCADE;
+DROP TABLE IF EXISTS hoadonkhudulich CASCADE;
+DROP TABLE IF EXISTS lichtrinh CASCADE;
+DROP TABLE IF EXISTS khunggio_dtq CASCADE;
+DROP TABLE IF EXISTS diem_tham_quan CASCADE;
+DROP TABLE IF EXISTS khunggio_dvkdl CASCADE;
+DROP TABLE IF EXISTS dichvu_kdl CASCADE;
+DROP TABLE IF EXISTS khunggiophucvu CASCADE;
+DROP TABLE IF EXISTS videogioithieukdl CASCADE;
+DROP TABLE IF EXISTS thongtinnhantien_kdl CASCADE;
+DROP TABLE IF EXISTS thongbao_kdl CASCADE;
+DROP TABLE IF EXISTS kh_theodoi_kdl CASCADE;
+DROP TABLE IF EXISTS phuphihuydonkdl CASCADE;
+DROP TABLE IF EXISTS kho_mggkdl_kh CASCADE;
+DROP TABLE IF EXISTS magiamgiakhudulich CASCADE;
+DROP TABLE IF EXISTS khudichvu CASCADE;
+DROP TABLE IF EXISTS hinhanhgioithieukdl CASCADE;
+DROP TABLE IF EXISTS danhmucdv_kdl CASCADE;
+DROP TABLE IF EXISTS danhmucdiemthamquan CASCADE;
+DROP TABLE IF EXISTS khudulich CASCADE;
+DROP TABLE IF EXISTS dia_chi CASCADE;
+DROP TABLE IF EXISTS kho_mggs_kh CASCADE;
+DROP TABLE IF EXISTS xa CASCADE;
+DROP TABLE IF EXISTS thongtinnhantien_kh CASCADE;
+DROP TABLE IF EXISTS thongtinnhantien_stmdtdl CASCADE;
+DROP TABLE IF EXISTS phichieckhausan CASCADE;
+DROP TABLE IF EXISTS magiamgiasan CASCADE;
+DROP TABLE IF EXISTS trangthaidon CASCADE;
+DROP TABLE IF EXISTS trangthaiduyet CASCADE;
+DROP TABLE IF EXISTS tinh CASCADE;
+DROP TABLE IF EXISTS santhuongmaidientudulich CASCADE;
+DROP TABLE IF EXISTS phuongthucthanhtoan CASCADE;
+DROP TABLE IF EXISTS nganhdichvu CASCADE;
+DROP TABLE IF EXISTS nganhang CASCADE;
+DROP TABLE IF EXISTS loaidiemthamquan CASCADE;
+DROP TABLE IF EXISTS loaidichvukdl CASCADE;
+DROP TABLE IF EXISTS khachhang CASCADE;
+DROP TABLE IF EXISTS doi_tuong_ve CASCADE;
+
+COMMIT;
