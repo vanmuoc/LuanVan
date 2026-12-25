@@ -26,6 +26,21 @@ async function getDoiTuongVe(_req, res) {
   return ok(res, data);
 }
 
+async function getLoaiDichVu(_req, res) {
+  const data = await danhMucChungService.getDanhMucLoaiDichVu();
+  return ok(res, data);
+}
+
+async function getLoaiDiemThamQuan(_req, res) {
+  const data = await danhMucChungService.getDanhMucLoaiDiemThamQuan();
+  return ok(res, data);
+}
+
+async function getNganhDichVu(_req, res) {
+  const data = await danhMucChungService.getDanhMucNganhDichVu();
+  return ok(res, data);
+}
+
 async function getPhuongThucThanhToan(_req, res) {
   const data = await danhMucChungService.getDanhMucPhuongThucThanhToan();
   return ok(res, data);
@@ -37,5 +52,8 @@ module.exports = {
   getXa,
   getNganHang,
   getDoiTuongVe,
+  getLoaiDichVu,
+  getLoaiDiemThamQuan,
+  getNganhDichVu,
   getPhuongThucThanhToan,
 };

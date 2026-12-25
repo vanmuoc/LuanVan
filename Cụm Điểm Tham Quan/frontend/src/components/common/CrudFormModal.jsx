@@ -1,0 +1,72 @@
+import { CenterModal } from './CenterModal';
+
+const INPUT_CLS =
+  'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none';
+
+export function CrudFormModal({ open, title, fields, form, saving, onChange, onClose, onSubmit }) {
+  return (
+    <CenterModal open={open} title={title} onClose={onClose}>
+      <form onSubmit={onSubmit} className="space-y-4">
+        {fields.map((field) => (
+          <div key={field.key}>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">
+              {field.label}
+              {field.required ? ' *' : ''}
+            </label>
+            {field.type === 'textarea' ? (
+              <textarea
+                rows={3}
+                required={field.required}
+                value={form[field.key] ?? ''}
+                onChange={(e) => onChange(field.key, e.target.value)}
+                placeholder={field.placeholder}
+                className={INPUT_CLS}
+              />
+            ) : field.type === 'select' ? (
+              <select
+                required={field.required}
+                value={String(form[field.key] ?? '')}
+                onChange={(e) => onChange(field.key, e.target.value)}
+                className={INPUT_CLS}
+              >
+                <option value="">{field.placeholder || '— Chọn —'}</option>
+                {(field.options || []).map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type={field.type || 'text'}
+                required={field.required}
+                value={form[field.key] ?? ''}
+                onChange={(e) => onChange(field.key, e.target.value)}
+                placeholder={field.placeholder}
+                className={INPUT_CLS}
+              />
+            )}
+            {field.hint && <p className="text-xs text-slate-400 mt-1">{field.hint}</p>}
+          </div>
+        ))}
+        <div className="flex justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className="touch-target px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="touch-target px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold disabled:opacity-60"
+          >
+            {saving ? 'Đang lưu...' : 'Lưu'}
+          </button>
+        </div>
+      </form>
+    </CenterModal>
+  );
+}

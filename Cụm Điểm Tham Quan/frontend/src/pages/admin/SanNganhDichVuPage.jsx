@@ -1,0 +1,261 @@
+import { useMemo, useState } from 'react';
+import { Network, Plus } from 'lucide-react';
+import { useSanNganhTree } from '../../hooks/useSanNganhTree';
+import { useToast } from '../../contexts/ToastContext';
+import { toApiError } from '../../config/http';
+import { PageSkeleton } from '../../components/common/PageSkeleton';
+import { EmptyState, ErrorState } from '../../components/common/EmptyState';
+import { CenterModal } from '../../components/common/CenterModal';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { NganhTreeItem } from '../../components/san/NganhTreeItem';
+import { ChietKhauHistoryModal } from '../../components/san/ChietKhauHistoryModal';
+
+const EMPTY_FORM = { ndv_ten: '', ndv_mota: '', ndv_icon: '', ndv_ma_cha: '' };
+const INPUT_CLS =
+  'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none';
+
+export default function SanNganhDichVuPage() {
+  const tree = useSanNganhTree();
+  const toast = useToast();
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const [discountTarget, setDiscountTarget] = useState(null);
+
+  const childrenMap = useMemo(() => {
+    const map = new Map();
+    for (const node of tree.nodes) {
+      const key = node.ndv_ma_cha || '__root__';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(node);
+    }
+    return map;
+  }, [tree.nodes]);
+
+  const roots = childrenMap.get('__root__') || [];
+
+  const parentOptions = useMemo(() => {
+    const excluded = new Set();
+    if (editing) {
+      const walk = (ma) => {
+        for (const child of childrenMap.get(ma) || []) {
+          excluded.add(child.ndv_ma);
+          walk(child.ndv_ma);
+        }
+      };
+      excluded.add(editing.ndv_ma);
+      walk(editing.ndv_ma);
+    }
+    return tree.nodes
+      .filter((n) => !excluded.has(n.ndv_ma))
+      .map((n) => ({ value: n.ndv_ma, label: n.ndv_ten }));
+  }, [tree.nodes, editing, childrenMap]);
+
+  if (tree.loading) return <PageSkeleton rows={3} />;
+  if (tree.error) return <ErrorState message={tree.error.message} onRetry={tree.reload} />;
+
+  const openCreate = (parent) => {
+    setEditing(null);
+    setForm({ ...EMPTY_FORM, ndv_ma_cha: parent?.ndv_ma || '' });
+    setFormOpen(true);
+  };
+
+  const openEdit = (node) => {
+    setEditing(node);
+    setForm({
+      ndv_ten: node.ndv_ten || '',
+      ndv_mota: node.ndv_mota || '',
+      ndv_icon: node.ndv_icon || '',
+      ndv_ma_cha: node.ndv_ma_cha || '',
+    });
+    setFormOpen(true);
+  };
+
+  const submitForm = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        ndv_ten: form.ndv_ten,
+        ndv_mota: form.ndv_mota,
+        ndv_icon: form.ndv_icon,
+        ndv_ma_cha: form.ndv_ma_cha || null,
+      };
+      if (editing) await tree.update(editing.ndv_ma, payload);
+      else await tree.create(payload);
+      setFormOpen(false);
+      toast.success(editing ? 'Đã cập nhật ngành dịch vụ' : 'Đã thêm ngành dịch vụ');
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmRemove = async () => {
+    setRemoving(true);
+    try {
+      await tree.remove(deleteTarget.ndv_ma);
+      setDeleteTarget(null);
+      toast.success('Đã xóa ngành dịch vụ');
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    } finally {
+      setRemoving(false);
+    }
+  };
+
+  const openDiscount = async (node) => {
+    setDiscountTarget(node);
+    try {
+      await tree.loadHistory(node.ndv_ma);
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+            <Network className="w-6 h-6 text-brand-700" />
+            <span>Cây Ngành dịch vụ &amp; Lịch sử % Chiết khấu</span>
+          </h1>
+          <p className="text-sm text-slate-500">
+            Chỉ ngành lá (không có ngành con) mới được gán sản phẩm và cấu hình % phí chiết khấu sàn. Mỗi lần
+            cập nhật là một mốc lịch sử bất biến.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => openCreate(null)}
+          className="touch-target inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Thêm ngành gốc</span>
+        </button>
+      </div>
+
+      {roots.length === 0 ? (
+        <EmptyState
+          title="Chưa có ngành dịch vụ nào"
+          description="Tạo ngành gốc đầu tiên để bắt đầu xây dựng cây ngành dịch vụ."
+        />
+      ) : (
+        <div className="bg-white border border-slate-200 rounded-2xl px-3 sm:px-4 py-2">
+          {roots.map((node) => (
+            <NganhTreeItem
+              key={node.ndv_ma}
+              node={node}
+              childrenMap={childrenMap}
+              onAddChild={openCreate}
+              onEdit={openEdit}
+              onDelete={setDeleteTarget}
+              onDiscount={openDiscount}
+            />
+          ))}
+        </div>
+      )}
+
+      <CenterModal
+        open={formOpen}
+        title={editing ? 'Cập nhật ngành dịch vụ' : 'Thêm ngành dịch vụ'}
+        onClose={() => setFormOpen(false)}
+      >
+        <form onSubmit={submitForm} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Tên ngành dịch vụ *</label>
+            <input
+              type="text"
+              required
+              maxLength={100}
+              value={form.ndv_ten}
+              onChange={(e) => setForm((f) => ({ ...f, ndv_ten: e.target.value }))}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Ngành cha</label>
+            <select
+              value={form.ndv_ma_cha || ''}
+              onChange={(e) => setForm((f) => ({ ...f, ndv_ma_cha: e.target.value }))}
+              className={INPUT_CLS}
+            >
+              <option value="">— Ngành gốc (không có cha) —</option>
+              {parentOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-slate-400 mt-1">
+              Không thể chọn chính nó hoặc ngành con của nó để tránh tạo vòng lặp cây.
+            </p>
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Mô tả</label>
+            <textarea
+              rows={3}
+              maxLength={2000}
+              value={form.ndv_mota}
+              onChange={(e) => setForm((f) => ({ ...f, ndv_mota: e.target.value }))}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Icon (URL hoặc emoji)</label>
+            <input
+              type="text"
+              value={form.ndv_icon}
+              onChange={(e) => setForm((f) => ({ ...f, ndv_icon: e.target.value }))}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div className="flex justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setFormOpen(false)}
+              disabled={saving}
+              className="touch-target px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="touch-target px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold disabled:opacity-60"
+            >
+              {saving ? 'Đang lưu...' : 'Lưu'}
+            </button>
+          </div>
+        </form>
+      </CenterModal>
+
+      <ChietKhauHistoryModal
+        open={Boolean(discountTarget)}
+        node={discountTarget}
+        history={tree.history}
+        loading={tree.historyLoading}
+        onClose={() => setDiscountTarget(null)}
+        onSubmit={async (node, phantram) => {
+          await tree.addChietKhau(node.ndv_ma, phantram);
+          toast.success('Đã ghi nhận mốc chiết khấu mới');
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xóa ngành dịch vụ"
+        message={`Bạn có chắc muốn xóa ngành "${deleteTarget?.ndv_ten}"? Chỉ xóa được khi ngành không có ngành con, biểu phí hay sản phẩm đang sử dụng.`}
+        loading={removing}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmRemove}
+      />
+    </div>
+  );
+}

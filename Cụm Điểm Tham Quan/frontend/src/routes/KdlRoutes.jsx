@@ -27,6 +27,11 @@ import KdlLoginPage from '../pages/auth/KdlLoginPage';
 const KdlRegisterPage = lazy(() => import('../pages/auth/KdlRegisterPage'));
 const KdlOverviewPage = lazy(() => import('../pages/kdl/KdlOverviewPage'));
 const KdlProfilePage = lazy(() => import('../pages/kdl/KdlProfilePage'));
+const KdlKhuDichVuPage = lazy(() => import('../pages/kdl/KdlKhuDichVuPage'));
+const KdlDanhMucPage = lazy(() => import('../pages/kdl/KdlDanhMucPage'));
+const KdlKhungGioPage = lazy(() => import('../pages/kdl/KdlKhungGioPage'));
+const KdlPhiHuyPage = lazy(() => import('../pages/kdl/KdlPhiHuyPage'));
+const KdlDeXuatDanhMucPage = lazy(() => import('../pages/kdl/KdlDeXuatDanhMucPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
 const KDL_MENU_GROUPS = [
@@ -100,13 +105,13 @@ export function renderKdlRoutes() {
       <Route path="/kdl" element={<KdlLayoutShell />}>
         <Route index element={<KdlOverviewPage />} />
         <Route path="ho-so" element={<KdlProfilePage />} />
-        <Route path="khu-dich-vu" element={<MilestonePlaceholderPage title="Quản lý Khu dịch vụ nội bộ" milestone="Chặng 2" />} />
-        <Route path="danh-muc" element={<MilestonePlaceholderPage title="Danh mục Dịch vụ & Điểm tham quan" milestone="Chặng 2" />} />
-        <Route path="khung-gio" element={<MilestonePlaceholderPage title="Khung giờ phục vụ" milestone="Chặng 2" />} />
-        <Route path="phi-huy" element={<MilestonePlaceholderPage title="Chính sách phí hủy đơn" milestone="Chặng 2" />} />
+        <Route path="khu-dich-vu" element={<KdlKhuDichVuPage />} />
+        <Route path="danh-muc" element={<KdlDanhMucPage />} />
+        <Route path="khung-gio" element={<KdlKhungGioPage />} />
+        <Route path="phi-huy" element={<KdlPhiHuyPage />} />
         <Route path="dich-vu" element={<MilestonePlaceholderPage title="Quản lý Dịch vụ, Giá & Tồn vé" milestone="Chặng 2" />} />
         <Route path="diem-tham-quan" element={<MilestonePlaceholderPage title="Quản lý Điểm tham quan, Giá & Tồn vé" milestone="Chặng 2" />} />
-        <Route path="de-xuat-danh-muc" element={<MilestonePlaceholderPage title="Đề xuất thêm danh mục gốc lên Sàn" milestone="Chặng 2" />} />
+        <Route path="de-xuat-danh-muc" element={<KdlDeXuatDanhMucPage />} />
         <Route path="ma-giam-gia" element={<MilestonePlaceholderPage title="Quản lý Mã giảm giá KDL" milestone="Chặng 3" />} />
         <Route path="don-hang" element={<MilestonePlaceholderPage title="Đơn hàng, Camera Quét QR Check-in & Minh chứng hoàn tiền" milestone="Chặng 4 & 5" />} />
         <Route path="tat-toan-phi-san" element={<MilestonePlaceholderPage title="Tất toán phí sàn qua SePay" milestone="Chặng 5" />} />

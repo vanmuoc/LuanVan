@@ -1,6 +1,7 @@
 const express = require('express');
 const profileCtrl = require('../../controllers/kdl/kdlProfileController');
 const bankCtrl = require('../../controllers/kdl/kdlBankController');
+const configRouter = require('./kdlConfigRoutes');
 const { verifyToken, requireRole } = require('../../middlewares/auth');
 const { validate } = require('../../middlewares/validate');
 const { createImageUploader, createKdlMediaUploader } = require('../../middlewares/upload');
@@ -29,5 +30,6 @@ protectedRouter.get('/tai-khoan-nhan-tien', bankCtrl.listBankAccounts);
 protectedRouter.post('/tai-khoan-nhan-tien', validate(v.validateKdlBankAccount), bankCtrl.createBankAccount);
 protectedRouter.put('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', validate(v.validateKdlBankAccount), bankCtrl.updateBankAccount);
 protectedRouter.delete('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', bankCtrl.deleteBankAccount);
+protectedRouter.use(configRouter);
 
 module.exports = { kdlAuthPublicRoutes: publicRouter, kdlProtectedRoutes: protectedRouter };

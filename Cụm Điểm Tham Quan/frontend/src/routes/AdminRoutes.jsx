@@ -26,6 +26,10 @@ import SanLoginPage from '../pages/auth/SanLoginPage';
 
 const SanOverviewPage = lazy(() => import('../pages/admin/SanOverviewPage'));
 const SanConfigPage = lazy(() => import('../pages/admin/SanConfigPage'));
+const SanNganhDichVuPage = lazy(() => import('../pages/admin/SanNganhDichVuPage'));
+const SanPhanLoaiPage = lazy(() => import('../pages/admin/SanPhanLoaiPage'));
+const SanDoiTuongVePage = lazy(() => import('../pages/admin/SanDoiTuongVePage'));
+const SanNganHangPage = lazy(() => import('../pages/admin/SanNganHangPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
 // Đúng theo docs/07 §0 (bảng tĩnh tinh, xa, trangthaiduyet, trangthaidon, phuongthucthanhtoan KHÔNG có mục CRUD)
@@ -100,10 +104,10 @@ export function renderAdminRoutes() {
         <Route path="cau-hinh-san" element={<SanConfigPage />} />
         <Route path="duyet-dich-vu" element={<MilestonePlaceholderPage title="Kiểm duyệt Dịch vụ Khu du lịch" milestone="Chặng 2" />} />
         <Route path="duyet-diem-tham-quan" element={<MilestonePlaceholderPage title="Kiểm duyệt Điểm tham quan" milestone="Chặng 2" />} />
-        <Route path="nganh-dich-vu" element={<MilestonePlaceholderPage title="Cây Ngành dịch vụ & Lịch sử Phí chiết khấu" milestone="Chặng 2" />} />
-        <Route path="phan-loai" element={<MilestonePlaceholderPage title="Loại Dịch vụ & Loại Điểm tham quan" milestone="Chặng 2" />} />
-        <Route path="doi-tuong-ve" element={<MilestonePlaceholderPage title="Quản lý Đối tượng vé" milestone="Chặng 2" />} />
-        <Route path="ngan-hang" element={<MilestonePlaceholderPage title="Quản lý Danh mục Ngân hàng VietQR" milestone="Chặng 2" />} />
+        <Route path="nganh-dich-vu" element={<SanNganhDichVuPage />} />
+        <Route path="phan-loai" element={<SanPhanLoaiPage />} />
+        <Route path="doi-tuong-ve" element={<SanDoiTuongVePage />} />
+        <Route path="ngan-hang" element={<SanNganHangPage />} />
         <Route path="ma-giam-gia" element={<MilestonePlaceholderPage title="Quản lý Mã giảm giá Toàn sàn" milestone="Chặng 3" />} />
         <Route path="hoa-don" element={<MilestonePlaceholderPage title="Giám sát Hóa đơn & Nhật ký Webhook SePay" milestone="Chặng 4 & 5" />} />
         <Route path="tro-gia-kdl" element={<MilestonePlaceholderPage title="Thanh toán tiền Trợ giá Giảm giá Sàn cho KDL" milestone="Chặng 5" />} />

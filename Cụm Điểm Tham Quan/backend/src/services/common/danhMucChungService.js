@@ -17,6 +17,18 @@ async function getDanhMucDoiTuongVe() {
   return danhMucChungModel.listDoiTuongVe();
 }
 
+async function getDanhMucLoaiDichVu() {
+  return danhMucChungModel.listLoaiDichVu();
+}
+
+async function getDanhMucLoaiDiemThamQuan() {
+  return danhMucChungModel.listLoaiDiemThamQuan();
+}
+
+async function getDanhMucNganhDichVu() {
+  return danhMucChungModel.listNganhDichVu();
+}
+
 async function getDanhMucPhuongThucThanhToan() {
   return danhMucChungModel.listPhuongThucThanhToan();
 }
@@ -39,6 +51,9 @@ module.exports = {
   getDanhMucXa,
   getDanhMucNganHang,
   getDanhMucDoiTuongVe,
+  getDanhMucLoaiDichVu,
+  getDanhMucLoaiDiemThamQuan,
+  getDanhMucNganhDichVu,
   getDanhMucPhuongThucThanhToan,
   getBootstrapStaticCatalogs,
 };
