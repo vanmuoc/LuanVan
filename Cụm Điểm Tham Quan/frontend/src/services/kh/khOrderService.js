@@ -9,4 +9,5 @@ export const khOrderService = {
   list: (params) => axiosClient.get(BASE, { params }).then(unwrap),
   detail: (hdToken) => axiosClient.get(`${BASE}/${encodeURIComponent(hdToken)}`).then(unwrap),
   devSimulateSePay: (payload) => axiosClient.post(`${BASE}/dev-simulate-sepay`, payload).then(unwrap),
+  myTickets: () => axiosClient.get('/kh/ve-cua-toi').then(unwrap),
 };

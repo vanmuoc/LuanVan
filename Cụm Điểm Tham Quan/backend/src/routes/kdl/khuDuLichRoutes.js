@@ -14,7 +14,6 @@ const mediaUp = createKdlMediaUploader('kdl');
 const avatarUp = createImageUploader('kdl');
 const regFields = mediaUp.fields([{ name: 'avatar', maxCount: 1 }, { name: 'images', maxCount: 12 }, { name: 'videos', maxCount: 4 }]);
 const medFields = mediaUp.fields([{ name: 'images', maxCount: 12 }, { name: 'videos', maxCount: 4 }]);
-
 const publicRouter = express.Router();
 publicRouter.post('/dang-ky', regFields, validate(v.validateKdlRegister), profileCtrl.register);
 publicRouter.post('/dang-nhap', validate(v.validateKdlLogin), profileCtrl.login);
@@ -35,5 +34,6 @@ protectedRouter.delete('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', bankCtrl.delet
 protectedRouter.use(configRouter);
 protectedRouter.use(productRouter);
 protectedRouter.use('/ma-giam-gia', voucherRouter);
+protectedRouter.use('/don-hang', require('./kdlOrderRoutes'));
 
 module.exports = { kdlAuthPublicRoutes: publicRouter, kdlProtectedRoutes: protectedRouter };

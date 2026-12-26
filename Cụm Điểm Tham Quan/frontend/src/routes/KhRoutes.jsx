@@ -12,6 +12,7 @@ const KhVoucherCenterPage = lazy(() => import('../pages/kh/KhVoucherCenterPage')
 const KhSavedVouchersPage = lazy(() => import('../pages/kh/KhSavedVouchersPage'));
 const KhItineraryPage = lazy(() => import('../pages/kh/KhItineraryPage'));
 const KhOrdersPage = lazy(() => import('../pages/kh/KhOrdersPage'));
+const KhMyTicketsPage = lazy(() => import('../pages/kh/KhMyTicketsPage'));
 const KhDichVuDetailPage = lazy(() => import('../pages/kh/DichVuDetailPage'));
 const KhDtqDetailPage = lazy(() => import('../pages/kh/DtqDetailPage'));
 const KhKdlDetailPage = lazy(() => import('../pages/kh/KdlDetailPage'));
@@ -62,7 +63,7 @@ export function renderKhRoutes() {
         path="/tai-khoan/ve-cua-toi"
         element={
           <ProtectedRoute role="KH">
-            <MilestonePlaceholderPage title="Xuất trình vé điện tử tại cổng" milestone="Chặng 4" />
+            <KhMyTicketsPage />
           </ProtectedRoute>
         }
       />

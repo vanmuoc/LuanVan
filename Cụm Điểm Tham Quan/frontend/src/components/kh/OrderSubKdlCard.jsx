@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom';
 import { CheckCircle2, Clock3, QrCode, Ticket } from 'lucide-react';
 import { EntityNewTabLink } from '../common/EntityNewTabLink';
+import { ROUTES } from '../../constants/routes';
 import { buildVietQrUrl, formatCurrencyVND, formatDateVN, formatDateTimeVN } from '../../utils/formatters';
 import { ORDER_STATUS_STYLE, orderStatusLabel } from '../../utils/orderStatus';
 
@@ -71,6 +73,12 @@ function TicketList({ ve }) {
           </li>
         ))}
       </ul>
+      <Link
+        to={ROUTES.KH_VE_CUA_TOI}
+        className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800"
+      >
+        <QrCode className="w-3.5 h-3.5" /> Xuất trình vé
+      </Link>
     </div>
   );
 }

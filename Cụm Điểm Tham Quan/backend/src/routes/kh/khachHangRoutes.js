@@ -1,5 +1,6 @@
 const express = require('express');
 const ctrl = require('../../controllers/kh/khachHangController');
+const orderCtrl = require('../../controllers/kh/khOrderController');
 const khSocialRoutes = require('./khSocialRoutes');
 const khVoucherRoutes = require('./khVoucherRoutes');
 const khItineraryRoutes = require('./khItineraryRoutes');
@@ -25,6 +26,7 @@ protectedRouter.use('/tuong-tac', khSocialRoutes);
 protectedRouter.use('/kho-ma', khVoucherRoutes);
 protectedRouter.use('/lich-trinh', khItineraryRoutes);
 protectedRouter.use('/don-hang', khOrderRoutes);
+protectedRouter.get('/ve-cua-toi', orderCtrl.myTickets);
 protectedRouter.get('/ho-so', ctrl.getProfile);
 protectedRouter.put('/ho-so', validate(validateKhUpdateProfile), ctrl.updateProfile);
 protectedRouter.put('/doi-mat-khau', validate(validateKhChangePassword), ctrl.changePassword);

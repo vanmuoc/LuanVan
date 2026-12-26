@@ -41,17 +41,26 @@ const updateResult = (gdspMa, madoisoat, dakhop, ketqua, client = db) => client.
   [gdspMa, madoisoat, dakhop, ketqua]
 );
 
-const findInvoiceByMadoisoat = async (madoisoat, kdlMa, client = db) => (await client.query(
-  `SELECT s.hd_kdl_ma, s.kdl_ma, s.hdtkdl_tongtienthanhtoan, h.kh_ma,
-          k.kdl_ten, lt.lt_ten
-   FROM hoadonkdltheokdl s
-   JOIN hoadonkhudulich h ON h.hd_kdl_ma = s.hd_kdl_ma
-   JOIN lichtrinh lt ON lt.lt_ma = h.lt_ma
-   JOIN khudulich k ON k.kdl_ma = s.kdl_ma
-   WHERE s.hdtkdl_madoisoat = $1 AND s.kdl_ma = $2
-   LIMIT 1`,
-  [madoisoat, kdlMa]
-)).rows[0] || null;
+// Khóa dòng phần đơn trước rồi mới đọc thông tin hiển thị: 2 webhook đồng thời không thể cùng phát hành vé.
+const findInvoiceByMadoisoat = async (madoisoat, kdlMa, client = db) => {
+  const sub = (await client.query(
+    `SELECT hd_kdl_ma, kdl_ma, hdtkdl_tongtienthanhtoan
+     FROM hoadonkdltheokdl
+     WHERE hdtkdl_madoisoat = $1 AND kdl_ma = $2
+     FOR UPDATE`,
+    [madoisoat, kdlMa]
+  )).rows[0];
+  if (!sub) return null;
+  const info = (await client.query(
+    `SELECT h.kh_ma, k.kdl_ten, lt.lt_ten
+     FROM hoadonkhudulich h
+     JOIN lichtrinh lt ON lt.lt_ma = h.lt_ma
+     JOIN khudulich k ON k.kdl_ma = $2
+     WHERE h.hd_kdl_ma = $1`,
+    [sub.hd_kdl_ma, sub.kdl_ma]
+  )).rows[0] || {};
+  return { ...sub, ...info };
+};
 
 const findOwnedSubOrder = async (hdMa, khMa, kdlMa, client = db) => (await client.query(
   `SELECT s.hd_kdl_ma, s.kdl_ma, s.hdtkdl_madoisoat, s.hdtkdl_tongtienthanhtoan

@@ -15,7 +15,8 @@ const INVOICE_SELECT = `
          lt.lt_ten, kh.kh_ten, lp.ttd_ma AS trangthai, lp.cttt_hdkdl_thoidiem AS thoidiem_trangthai,
          (SELECT COUNT(*)::int FROM hoadonkdltheokdl s WHERE s.hd_kdl_ma = h.hd_kdl_ma) AS so_kdl,
          (SELECT COUNT(*)::int FROM (${LATEST_SUB}) ls
-           WHERE ls.hd_kdl_ma = h.hd_kdl_ma AND ls.ttd_ma = 'DA_THANH_TOAN') AS so_da_thanh_toan,
+           WHERE ls.hd_kdl_ma = h.hd_kdl_ma
+             AND ls.ttd_ma IN ('DA_THANH_TOAN', 'HOAN_THANH')) AS so_da_thanh_toan,
          (SELECT COUNT(*)::int FROM (${LATEST_SUB}) ls
            WHERE ls.hd_kdl_ma = h.hd_kdl_ma AND ls.ttd_ma = 'HOAN_THANH') AS so_hoan_thanh,
          (SELECT COUNT(*)::int FROM ve_dv_kdl v WHERE v.lt_ma = h.lt_ma)

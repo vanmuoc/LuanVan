@@ -1,6 +1,7 @@
 const previewService = require('../../services/kh/khPreviewService');
 const checkoutService = require('../../services/kh/khCheckoutService');
 const queryService = require('../../services/kh/khOrderQueryService');
+const ticketPassService = require('../../services/kh/khTicketPassService');
 const sepayService = require('../../services/common/sepayWebhookService');
 const { ok, created } = require('../../shared/http/respond');
 
@@ -25,4 +26,8 @@ async function devSimulateSePay(req, res) {
   return ok(res, await sepayService.simulateForOrder(req.auth.kh_ma, req.body));
 }
 
-module.exports = { preview, checkout, list, detail, devSimulateSePay };
+async function myTickets(req, res) {
+  return ok(res, await ticketPassService.listMyTickets(req.auth.kh_ma));
+}
+
+module.exports = { preview, checkout, list, detail, devSimulateSePay, myTickets };
