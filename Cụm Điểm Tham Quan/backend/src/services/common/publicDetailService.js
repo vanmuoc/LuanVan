@@ -1,5 +1,6 @@
 const model = require('../../models/common/publicDetailModel');
 const { decodeEntitySlug, encodeEntitySlug } = require('../../shared/utils/slugToken');
+const { calcMarkupPrice } = require('../../shared/utils/money');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 
@@ -13,6 +14,31 @@ function notFound(message) {
 
 function addKdlSlug(row) {
   return { ...row, kdl_slug: encodeEntitySlug(row.kdl_ten, row.kdl_ma) };
+}
+
+/**
+ * Chuyển giá lưu trong DB (giá KDL nhận) sang giá hiển thị cho khách (net + phí sàn).
+ * Khách vãng lai / KH tuyệt đối không nhận được giá gốc KDL nhận hay % phí sàn.
+ */
+function formatPricesForViewer(row, includeBreakdown) {
+  const feePct = row.pcks_phantram ?? '0';
+  const bangGia = Array.isArray(row.bang_gia)
+    ? row.bang_gia.map((item) => {
+        const m = calcMarkupPrice(item.gia, feePct);
+        if (includeBreakdown) {
+          return {
+            ...item,
+            gia: m.gia_khach,
+            gia_kdl_nhan: m.gia_kdl_nhan,
+            phi_san: m.phi_san,
+          };
+        }
+        return { ...item, gia: m.gia_khach };
+      })
+    : [];
+  const next = { ...row, bang_gia: bangGia };
+  if (!includeBreakdown) delete next.pcks_phantram;
+  return next;
 }
 
 async function getKhuDuLich(slug) {
@@ -33,14 +59,16 @@ async function getDichVu(slug, auth) {
   const row = await model.findDichVu(ma);
   if (!row) throw notFound(NOT_FOUND_DV);
   const approved = row.ttduyet_ma === 'DA_DUYET';
+  const privileged = canPreview(row, auth);
   if (approved) {
     await model.incrementDichVuView(ma);
     row.dvkdl_luotxem = Number(row.dvkdl_luotxem || 0) + 1;
-  } else if (!canPreview(row, auth)) {
+  } else if (!privileged) {
     throw notFound(NOT_FOUND_DV);
   }
+  const shaped = formatPricesForViewer(row, privileged);
   return {
-    ...addKdlSlug(row),
+    ...addKdlSlug(shaped),
     dvkdl_slug: encodeEntitySlug(row.dvkdl_ten, row.dvkdl_ma),
     is_preview: !approved,
     ly_do: approved ? null : row.noidung || null,
@@ -52,14 +80,16 @@ async function getDiemThamQuan(slug, auth) {
   const row = await model.findDiemThamQuan(ma);
   if (!row) throw notFound(NOT_FOUND_DTQ);
   const approved = row.ttduyet_ma === 'DA_DUYET';
+  const privileged = canPreview(row, auth);
   if (approved) {
     await model.incrementDiemThamQuanView(ma);
     row.dtq_luotxem = Number(row.dtq_luotxem || 0) + 1;
-  } else if (!canPreview(row, auth)) {
+  } else if (!privileged) {
     throw notFound(NOT_FOUND_DTQ);
   }
+  const shaped = formatPricesForViewer(row, privileged);
   return {
-    ...addKdlSlug(row),
+    ...addKdlSlug(shaped),
     dtq_slug: encodeEntitySlug(row.dtq_ten, row.dtq_ma),
     is_preview: !approved,
     ly_do: approved ? null : row.noidung || null,

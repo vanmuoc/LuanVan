@@ -96,7 +96,7 @@
 
 ### [KDL-06] Quản lý Dịch vụ (`dichvu_kdl`)
 - **Actor:** KDL
-- **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Dịch vụ (/kdl/dich-vu)`
+- **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Dịch vụ (/kdl/dich-vu)` → trang tạo/sửa chia 2 cột (`/kdl/dich-vu/tao-moi`, `/kdl/dich-vu/:id/chinh-sua`) kèm **Xem trước trực quan như khách hàng** (`Trang chi tiết` / `Thẻ danh sách`), xem thumbnail ảnh & chọn ảnh bìa, mục nhập **Bảng giá nhanh** (tùy chọn khi Lưu nháp, bắt buộc ≥ 1 giá khi Gửi duyệt) và 2 nút `Lưu nháp` / `Lưu & Gửi duyệt`.
 - **Bảng đọc (`READ`):** `dichvu_kdl`, `danhmucdv_kdl`, `loaidichvukdl`, `nganhdichvu`, `khudichvu`, `khunggiophucvu`, `chitiet_tt_duyet_dvkdl`
 - **Bảng ghi (`WRITE`):** `dichvu_kdl` (`INSERT`/`UPDATE`/`DELETE`), `kdv_dichvu` (`INSERT`/`DELETE`), `khunggio_dvkdl` (`INSERT`/`DELETE`), `hinhanhdvkdl` (`INSERT`/`UPDATE`/`DELETE`), `videodvkdl` (`INSERT`/`UPDATE`/`DELETE`), `chitiet_tt_duyet_dvkdl` (`INSERT`)
 - **Giao diện / Đầu vào:** Nhập `dvkdl_ten`, `dvkdl_mota`, `dvkdl_sovetoidatrongngay`, chọn `dmdvkdl_ma`, `ldvkql_ma` *(tùy chọn)*, `ndv_ma`, tích chọn **ít nhất 1** `khudichvu`, tích chọn nhiều `khunggiophucvu`, tải album ảnh/video (ảnh chính đặt `hadvkdl_thutu = 0`).
@@ -110,7 +110,7 @@
 
 ### [KDL-07] Quản lý Điểm tham quan (`diem_tham_quan`)
 - **Actor:** KDL
-- **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Điểm tham quan (/kdl/diem-tham-quan)`
+- **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Điểm tham quan (/kdl/diem-tham-quan)` → trang tạo/sửa chia 2 cột (`/kdl/diem-tham-quan/tao-moi`, `/kdl/diem-tham-quan/:id/chinh-sua`) kèm **Xem trước trực quan như khách hàng** (`Trang chi tiết` / `Thẻ danh sách`), xem thumbnail ảnh & chọn ảnh bìa, mục nhập **Bảng giá nhanh** (tùy chọn khi Lưu nháp, bắt buộc ≥ 1 giá khi Gửi duyệt) và 2 nút `Lưu nháp` / `Lưu & Gửi duyệt`.
 - **Bảng đọc (`READ`):** `diem_tham_quan`, `danhmucdiemthamquan`, `loaidiemthamquan`, `nganhdichvu`, `khudichvu`, `khunggiophucvu`, `chitiet_ttd_dtq`
 - **Bảng ghi (`WRITE`):** `diem_tham_quan` (`INSERT`/`UPDATE`/`DELETE`), `khunggio_dtq` (`INSERT`/`DELETE`), `hinhanhdtq` (`INSERT`/`UPDATE`/`DELETE`), `videodtq` (`INSERT`/`UPDATE`/`DELETE`), `chitiet_ttd_dtq` (`INSERT`)
 - **Giao diện / Đầu vào:** Nhập `dtq_ten`, `dtq_mota`, `dtq_sovetoidatrongngay`, chọn `dmdtq_ma`, `kdv_ma`, `ldtq_ma`, `ndv_ma`, tích chọn các `khunggiophucvu`, tải album ảnh/video (ảnh chính đặt `hadtq_sothutu = 0`).
@@ -120,7 +120,7 @@
 
 ### [KDL-08] Gửi yêu cầu duyệt Dịch vụ / Điểm tham quan
 - **Actor:** KDL
-- **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Dịch vụ (/kdl/dich-vu)` và `Điểm tham quan (/kdl/diem-tham-quan)` → Nút thao tác **Gửi duyệt** trên từng dòng
+- **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Dịch vụ (/kdl/dich-vu)` và `Điểm tham quan (/kdl/diem-tham-quan)` → Nút thao tác **Gửi duyệt** trên từng dòng (hoặc nút `Lưu & Gửi duyệt` ở trang tạo/sửa)
 - **Bảng đọc (`READ`):** `dichvu_kdl` / `diem_tham_quan`, `danhmucdv_kdl` / `danhmucdiemthamquan`, `chitiet_tt_duyet_dvkdl` / `chitiet_ttd_dtq`, `khunggio_dvkdl` / `khunggio_dtq`, `gia_dvkdl` / `giathamquan`, `hinhanhdvkdl` / `hinhanhdtq`, `thongtinnhantien_kdl`, `phuphihuydonkdl`, `santhuongmaidientudulich`
 - **Bảng ghi (`WRITE`):** `chitiet_tt_duyet_dvkdl` hoặc `chitiet_ttd_dtq` (`INSERT`), `thongbao_san` (`INSERT`)
 - **Giao diện / Đầu vào:** Bấm nút "Gửi duyệt" trên dịch vụ hoặc điểm tham quan, kèm ghi chú (nếu có).
@@ -133,7 +133,7 @@
 - **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Dịch vụ` và `Điểm tham quan` → Nút/Hộp thoại **Bảng giá theo ca & đối tượng vé**
 - **Bảng đọc (`READ`):** `dichvu_kdl` / `diem_tham_quan`, `doi_tuong_ve`, `khunggiophucvu`, `khunggio_dvkdl` / `khunggio_dtq`, `gia_dvkdl` / `giathamquan`
 - **Bảng ghi (`WRITE`):** `gia_dvkdl` hoặc `giathamquan` (`INSERT`)
-- **Giao diện / Đầu vào:** Chọn DV/DTQ, chọn đối tượng vé (`dtv_ma`), chọn khung giờ (`kgpvkdl_ma`), nhập mức giá mới và thời điểm bắt đầu áp dụng.
+- **Giao diện / Đầu vào:** Chọn DV/DTQ, chọn đối tượng vé (`dtv_ma`), chọn khung giờ (`kgpvkdl_ma`), nhập **Giá KDL thực nhận (`net`)** và thời điểm bắt đầu áp dụng; hệ thống tự cộng `%` phí chiết khấu Sàn (làm tròn half-up đến `1đ`) để hiển thị **giá khách hàng thấy**.
 - **Điều kiện chặn (Validate):** DV/DTQ và khung giờ thuộc `req.auth.kdl_ma`; cặp `(DV/DTQ, khung giờ)` đã được bật ở bảng nối `khunggio_*`; `gia >= 0`.
 - **Xử lý chính:** Chỉ `INSERT` thêm mốc giá mới theo thời điểm (không `UPDATE` đè lịch sử giá cũ để bảo toàn đối chiếu).
 - **Hệ quả kéo theo:** Các lượt thêm vào lịch trình từ mốc áp dụng trở đi lấy mức giá mới; các hóa đơn đã chốt trước đó không bị đổi giá; **việc thêm mức giá mới ở `[KDL-09]` và chỉnh tồn vé ngày ở `[KDL-10]` vẫn giữ nguyên trạng thái `DA_DUYET`** (chỉ sửa nội dung/ảnh ở `[KDL-06]`/`[KDL-07]` mới quay về `CHUA_GUI_DUYET`).

@@ -71,7 +71,7 @@ export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs sm:text-sm text-slate-500">
-            Nhập <strong>Giá niêm yết khách trả (VNĐ)</strong>. Hệ thống tự tính số tiền KDL thực nhận sau phí sàn và giữ nguyên trạng thái duyệt.
+            Nhập <strong>Giá KDL thực nhận (VNĐ)</strong>. Hệ thống tự cộng phí sàn để ra <strong>giá khách thấy</strong> và giữ nguyên trạng thái duyệt.
           </p>
           <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
             Phí sàn: {Number(feePct).toFixed(2).replace(/\.00$/, '')}%
@@ -112,11 +112,12 @@ export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
                           className={`${INPUT} ${changed ? 'border-ocean-500 bg-ocean-50/40' : ''}`}
                         />
                         {bd.hasPrice ? (
-                          <p className="text-[11px] text-slate-500 mt-1">
-                            Thực nhận: <strong className="text-emerald-700">{bd.kdlNhan}</strong>
+                          <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                            Khách thấy: <strong className="text-brand-700">{bd.khachTra}</strong>
+                            <span className="block text-slate-400">+{bd.phiSan} phí sàn ({bd.feePctText}%)</span>
                           </p>
                         ) : baseline[k] ? (
-                          <p className="text-[11px] text-slate-400 mt-1">Hiện tại: {formatCurrencyVND(baseline[k])}</p>
+                          <p className="text-[11px] text-slate-400 mt-1">Hiện tại (KDL nhận): {formatCurrencyVND(baseline[k])}</p>
                         ) : null}
                       </td>
                     );

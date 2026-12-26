@@ -20,13 +20,17 @@ JOIN tinh t ON t.th_ma = x.th_ma
 JOIN khudichvu kdv ON kdv.kdv_ma = dtq.kdv_ma
 LEFT JOIN loaidiemthamquan l ON l.ldtq_ma = dtq.ldtq_ma
 JOIN nganhdichvu n ON n.ndv_ma = dtq.ndv_ma
+LEFT JOIN LATERAL (
+  SELECT p.pcks_phantram FROM phichieckhausan p
+  WHERE p.ndv_ma = dtq.ndv_ma ORDER BY p.pcks_thoidiem DESC LIMIT 1
+) pcks ON TRUE
 JOIN LATERAL (
   SELECT c.ttduyet_ma FROM chitiet_ttd_dtq c
   WHERE c.dtq_ma = dtq.dtq_ma
   ORDER BY c.ctd_dtq_thoidiem DESC LIMIT 1
 ) s ON TRUE
 LEFT JOIN LATERAL (
-  SELECT MIN(pr.gia) AS gia_thap_nhat FROM (
+  SELECT MIN(pr.gia) + ROUND(MIN(pr.gia) * COALESCE(pcks.pcks_phantram, 0) / 100.0, 0) AS gia_thap_nhat FROM (
     SELECT DISTINCT ON (g.dtv_ma, g.kgpvkdl_ma) g.gtq_gia AS gia
     FROM giathamquan g WHERE g.dtq_ma = dtq.dtq_ma
     ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gtq_thoidiem DESC

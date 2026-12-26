@@ -34,6 +34,12 @@ const KdlPhiHuyPage = lazy(() => import('../pages/kdl/KdlPhiHuyPage'));
 const KdlDeXuatDanhMucPage = lazy(() => import('../pages/kdl/KdlDeXuatDanhMucPage'));
 const KdlDichVuPage = lazy(() => import('../pages/kdl/KdlDichVuPage'));
 const KdlDiemThamQuanPage = lazy(() => import('../pages/kdl/KdlDiemThamQuanPage'));
+const KdlDichVuEditorPage = lazy(() =>
+  import('../pages/kdl/KdlProductEditorPage').then((m) => ({ default: m.KdlDichVuEditorPage }))
+);
+const KdlDtqEditorPage = lazy(() =>
+  import('../pages/kdl/KdlProductEditorPage').then((m) => ({ default: m.KdlDtqEditorPage }))
+);
 const KdlVoucherPage = lazy(() => import('../pages/kdl/KdlVoucherPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
@@ -113,7 +119,11 @@ export function renderKdlRoutes() {
         <Route path="khung-gio" element={<KdlKhungGioPage />} />
         <Route path="phi-huy" element={<KdlPhiHuyPage />} />
         <Route path="dich-vu" element={<KdlDichVuPage />} />
+        <Route path="dich-vu/tao-moi" element={<KdlDichVuEditorPage />} />
+        <Route path="dich-vu/:id/chinh-sua" element={<KdlDichVuEditorPage />} />
         <Route path="diem-tham-quan" element={<KdlDiemThamQuanPage />} />
+        <Route path="diem-tham-quan/tao-moi" element={<KdlDtqEditorPage />} />
+        <Route path="diem-tham-quan/:id/chinh-sua" element={<KdlDtqEditorPage />} />
         <Route path="de-xuat-danh-muc" element={<KdlDeXuatDanhMucPage />} />
         <Route path="ma-giam-gia" element={<KdlVoucherPage />} />
         <Route path="don-hang" element={<MilestonePlaceholderPage title="Đơn hàng, Camera Quét QR Check-in & Minh chứng hoàn tiền" milestone="Chặng 4 & 5" />} />

@@ -62,7 +62,20 @@ async function countKdl(filters = {}) {
 }
 
 async function findKdl(ma) {
-  return one(`${KDL_SELECT} WHERE kdl.kdl_ma = $1 LIMIT 1`, [ma]);
+  return one(
+    `SELECT kdl.kdl_ma, kdl.kdl_ten, kdl.kdl_mota, kdl.kdl_hinhanh,
+            kdl.kdl_danhgia, kdl.kdl_theodoi,
+            dc.dc_mota, dc.dc_gps, x.xa_ma, x.xa_ten, t.th_ma, t.th_ten,
+            (SELECT h.hsgtkdl_link FROM hinhanhgioithieukdl h
+             WHERE h.kdl_ma = kdl.kdl_ma ORDER BY h.hsgtkdl_thutu ASC LIMIT 1) AS anh_bia,
+            (SELECT COALESCE(json_agg(json_build_object(
+               'ma', h.hsgtkdl_ma, 'ten', h.hsgtkdl_ten, 'link', h.hsgtkdl_link, 'thutu', h.hsgtkdl_thutu
+             ) ORDER BY h.hsgtkdl_thutu), '[]'::json)
+             FROM hinhanhgioithieukdl h WHERE h.kdl_ma = kdl.kdl_ma) AS hinh_anh
+     ${KDL_FROM}
+     WHERE kdl.kdl_ma = $1 LIMIT 1`,
+    [ma]
+  );
 }
 
 async function mapPins() {

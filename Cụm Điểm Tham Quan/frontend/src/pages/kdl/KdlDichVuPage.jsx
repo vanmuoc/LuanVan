@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CalendarDays, ConciergeBell, Plus, Send, Tags } from 'lucide-react';
 import { useKdlDichVu } from '../../hooks/useKdlDichVu';
 import { useProductSchedule } from '../../hooks/useProductSchedule';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
+import { ROUTES } from '../../constants/routes';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { CrudTable } from '../../components/common/CrudTable';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
-import { ProductFormModal } from '../../components/kdl/ProductFormModal';
 import { PriceMatrixModal } from '../../components/kdl/PriceMatrixModal';
 import { DailyStockBatchModal } from '../../components/kdl/DailyStockBatchModal';
 import { PriceStockScheduleModal } from '../../components/kdl/PriceStockScheduleModal';
@@ -40,14 +41,13 @@ const BTN_ICON = 'touch-target p-2 rounded-lg text-slate-600 hover:bg-slate-100'
 
 export default function KdlDichVuPage() {
   const {
-    items, loading, error, reload, options, detail, loadOptions, loadDetail,
-    create, update, remove, addMedia, removeMedia, addGia, addTon, listTon, submitForReview,
+    items, loading, error, reload, options, loadOptions, loadDetail,
+    remove, addGia, addTon, listTon, submitForReview,
   } = useKdlDichVu();
+  const navigate = useNavigate();
   const toast = useToast();
   const sched = useProductSchedule({ idKey: 'dvkdl_ma', loadDetail, listTon, addGia, addTon });
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [submitTarget, setSubmitTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -57,13 +57,9 @@ export default function KdlDichVuPage() {
     loadOptions().catch((err) => toast.error(toApiError(err).message));
   }, [loadOptions, toast]);
 
-  const openForm = async (item) => {
-    setEditing(null);
-    if (item) {
-      try { setEditing(await loadDetail(item.dvkdl_ma)); }
-      catch (err) { toast.error(toApiError(err).message); return; }
-    }
-    setFormOpen(true);
+  const openForm = (item) => {
+    if (item) navigate(`${ROUTES.KDL_DICH_VU}/${encodeURIComponent(item.dvkdl_ma)}/chinh-sua`);
+    else navigate(ROUTES.KDL_DICH_VU_NEW);
   };
 
   const handleDelete = async () => {
@@ -87,8 +83,6 @@ export default function KdlDichVuPage() {
 
   if (loading) return <PageSkeleton rows={5} />;
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
-
-  const formItem = editing && detail?.dvkdl_ma === editing.dvkdl_ma ? detail : editing;
 
   return (
     <div className="space-y-6">
@@ -133,20 +127,6 @@ export default function KdlDichVuPage() {
             )}
           </>
         )}
-      />
-
-      <ProductFormModal
-        open={formOpen}
-        kind="dv"
-        item={formItem}
-        options={options}
-        onClose={() => setFormOpen(false)}
-        onAddMedia={addMedia}
-        onRemoveMedia={removeMedia}
-        onSubmit={async (payload) => {
-          if (editing) { await update(editing.dvkdl_ma, payload); toast.success('Đã cập nhật dịch vụ'); }
-          else { await create(payload); toast.success('Đã thêm dịch vụ'); }
-        }}
       />
 
       <PriceStockScheduleModal

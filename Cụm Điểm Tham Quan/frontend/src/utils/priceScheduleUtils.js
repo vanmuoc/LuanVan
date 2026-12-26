@@ -83,17 +83,19 @@ export function formatPillPrice(raw) {
 }
 
 /**
- * Tách bạch Giá Khách Trả - Phí Sàn Thu (%) - KDL Thực Nhận theo đúng công thức docs/03 §3.
+ * Mô hình Markup (đã chốt): giá đầu vào là Giá KDL thực nhận (net).
+ * Phí sàn = round_half_up_1đ(net × feePct / 100); Giá khách trả = net + Phí sàn.
  */
-export function calcCommissionBreakdown(giaRaw, feePctRaw) {
-  const khachTraCents = toCentsBigInt(giaRaw);
+export function calcCommissionBreakdown(netRaw, feePctRaw) {
+  const kdlNhanCents = toCentsBigInt(netRaw);
   const feeBps = toPctBpsBigInt(feePctRaw);
   const feePctText = feePctRaw === null || feePctRaw === undefined ? '0' : Number(feePctRaw).toFixed(2).replace(/\.00$/, '');
-  if (khachTraCents === null) {
-    return { hasPrice: false, feePctText, khachTra: '—', phiSan: '0 đ', kdlNhan: '—' };
+  if (kdlNhanCents === null) {
+    return { hasPrice: false, feePctText, khachTra: '—', phiSan: '0 đ', kdlNhan: '—', khachTraRaw: null };
   }
-  const phiSanCents = (khachTraCents * feeBps + 5000n) / 10000n;
-  const kdlNhanCents = khachTraCents > phiSanCents ? khachTraCents - phiSanCents : 0n;
+  const feeVnd = (kdlNhanCents * feeBps + 500000n) / 1000000n;
+  const phiSanCents = feeVnd * 100n;
+  const khachTraCents = kdlNhanCents + phiSanCents;
   return {
     hasPrice: true,
     feePctText,
@@ -101,6 +103,7 @@ export function calcCommissionBreakdown(giaRaw, feePctRaw) {
     phiSan: formatCentsVi(phiSanCents, true),
     kdlNhan: formatCentsVi(kdlNhanCents, true),
     pillText: formatCentsVi(khachTraCents, false),
+    khachTraRaw: String(Number(khachTraCents / 100n)),
   };
 }
 

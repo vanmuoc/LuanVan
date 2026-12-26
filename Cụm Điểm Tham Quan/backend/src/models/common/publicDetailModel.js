@@ -29,7 +29,7 @@ JOIN tinh t ON t.th_ma = x.th_ma`;
 const DV_DETAIL = `SELECT dv.dvkdl_ma, dv.dvkdl_ten, dv.dvkdl_mota, dv.dvkdl_sovetoidatrongngay,
        dv.dvkdl_luotxem, dv.dvkdl_luotthich, dv.dvkdl_luotmua,
        dv.dmdvkdl_ma, dm.dmdvkdl_ten, dm.kdl_ma, kdl.kdl_ten,
-       dv.ldvkql_ma, l.ldvkql_ten, dv.ndv_ma, n.ndv_ten,
+       dv.ldvkql_ma, l.ldvkql_ten, dv.ndv_ma, n.ndv_ten, pcks.pcks_phantram,
        t.ttduyet_ma, s.ttduyet_ten, t.noidung,
        (SELECT COALESCE(json_agg(json_build_object('ma', h.hadvkdl_ma, 'link', h.hadvkdl_link, 'mota', h.hadvkdl_mota, 'thutu', h.hadvkdl_thutu) ORDER BY h.hadvkdl_thutu), '[]'::json)
           FROM hinhanhdvkdl h WHERE h.dvkdl_ma = dv.dvkdl_ma) AS hinh_anh,
@@ -51,6 +51,9 @@ JOIN khudulich kdl ON kdl.kdl_ma = dm.kdl_ma
 LEFT JOIN loaidichvukdl l ON l.ldvkql_ma = dv.ldvkql_ma
 JOIN nganhdichvu n ON n.ndv_ma = dv.ndv_ma
 LEFT JOIN LATERAL (
+  SELECT p.pcks_phantram FROM phichieckhausan p WHERE p.ndv_ma = dv.ndv_ma ORDER BY p.pcks_thoidiem DESC LIMIT 1
+) pcks ON TRUE
+LEFT JOIN LATERAL (
   SELECT c.ttduyet_ma, c.ct_tt_duyet_dvkdl_noidung AS noidung
   FROM chitiet_tt_duyet_dvkdl c WHERE c.dvkdl_ma = dv.dvkdl_ma
   ORDER BY c.ct_tt_duyet_dvkdl_thoidiem DESC LIMIT 1
@@ -60,7 +63,7 @@ LEFT JOIN trangthaiduyet s ON s.ttduyet_ma = t.ttduyet_ma`;
 const DTQ_DETAIL = `SELECT dtq.dtq_ma, dtq.dtq_ten, dtq.dtq_mota, dtq.dtq_sovetoidatrongngay,
        dtq.dtq_luotxem, dtq.dtq_luotthich, dtq.dtq_luotmua,
        dtq.dmdtq_ma, dm.dmdtq_ten, dm.kdl_ma, kdl.kdl_ten,
-       dtq.kdv_ma, kdv.kdv_ten, dtq.ldtq_ma, l.ldtq_ten, dtq.ndv_ma, n.ndv_ten,
+       dtq.kdv_ma, kdv.kdv_ten, dtq.ldtq_ma, l.ldtq_ten, dtq.ndv_ma, n.ndv_ten, pcks.pcks_phantram,
        t.ttduyet_ma, s.ttduyet_ten, t.noidung,
        (SELECT COALESCE(json_agg(json_build_object('ma', h.hadtq_ma, 'link', h.hadtq_link, 'mota', h.hadtq_mota, 'thutu', h.hadtq_sothutu) ORDER BY h.hadtq_sothutu), '[]'::json)
           FROM hinhanhdtq h WHERE h.dtq_ma = dtq.dtq_ma) AS hinh_anh,
@@ -82,6 +85,9 @@ JOIN khudulich kdl ON kdl.kdl_ma = dm.kdl_ma
 JOIN khudichvu kdv ON kdv.kdv_ma = dtq.kdv_ma
 JOIN loaidiemthamquan l ON l.ldtq_ma = dtq.ldtq_ma
 JOIN nganhdichvu n ON n.ndv_ma = dtq.ndv_ma
+LEFT JOIN LATERAL (
+  SELECT p.pcks_phantram FROM phichieckhausan p WHERE p.ndv_ma = dtq.ndv_ma ORDER BY p.pcks_thoidiem DESC LIMIT 1
+) pcks ON TRUE
 LEFT JOIN LATERAL (
   SELECT c.ttduyet_ma, c.ctd_dtq_noidung AS noidung
   FROM chitiet_ttd_dtq c WHERE c.dtq_ma = dtq.dtq_ma

@@ -33,4 +33,27 @@ function maxZero(cents) {
   return v > 0n ? v : 0n;
 }
 
-module.exports = { toCents, fromCents, multiplyPercent, maxZero };
+/**
+ * Mô hình Markup (đã chốt): giá KDL nhập là giá KDL thực nhận (net).
+ * Phí sàn = round_half_up_1đ(net * feePercent / 100); giá khách thấy = net + phí sàn.
+ */
+function calcMarkupPrice(netAmount, feePercent = '0') {
+  const netCents = toCents(netAmount);
+  const feeStr = feePercent === null || feePercent === undefined || String(feePercent).trim() === ''
+    ? '0'
+    : String(feePercent).trim();
+  const pctBasis = toCents(feeStr);
+  const feeVnd = (netCents * pctBasis + 500000n) / 1000000n;
+  const feeCents = feeVnd * 100n;
+  const customerCents = netCents + feeCents;
+  return {
+    netCents,
+    feeCents,
+    customerCents,
+    gia_kdl_nhan: fromCents(netCents),
+    phi_san: fromCents(feeCents),
+    gia_khach: fromCents(customerCents),
+  };
+}
+
+module.exports = { toCents, fromCents, multiplyPercent, maxZero, calcMarkupPrice };

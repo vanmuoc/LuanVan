@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Palmtree,
@@ -29,7 +30,21 @@ export function CustomerLayout() {
   const { khSession, logoutRole } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const headerRef = useRef(null);
   const isAccountArea = location.pathname.startsWith('/tai-khoan');
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof window === 'undefined') return undefined;
+    const sync = () => {
+      document.documentElement.style.setProperty('--app-header-h', `${Math.round(el.getBoundingClientRect().height)}px`);
+    };
+    sync();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const handleLogout = () => {
     logoutRole('KH');
@@ -54,7 +69,7 @@ export function CustomerLayout() {
       </div>
 
       {/* Header chính */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+      <header ref={headerRef} className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="w-full px-4 sm:px-6 lg:px-10 2xl:px-14 h-16 flex items-center justify-between gap-4">
           <Link to={ROUTES.HOME} className="flex items-center gap-2.5 shrink-0">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-700 to-ocean-600 text-white flex items-center justify-center shadow-sm">

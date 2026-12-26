@@ -32,19 +32,24 @@ AND soluongconlai > 0
 AND tong_thanh_tien_goc_toan_don >= COALESCE(mgg_san_giatridontoithieu, 0) -- (với mã sàn)
 ```
 
-## 3. Công thức tiền chuẩn trên hóa đơn & Quyết toán 2 chiều SePay
-Gọi $G_i = \text{hdtkdl\_tongtiendichvu}_i + \text{hdtkdl\_tongtiendiemthamquan}_i$ là **tổng thành tiền gốc các chi tiết thuộc KDL $i$**, và $G_{\text{tổng}} = \sum_i G_i$ là **tổng thành tiền gốc toàn đơn** (tính bằng đơn vị xu nguyên `BigInt`, không dùng `float`):
-- `ctlt_*_thanhtien = ctlt_*_soluong * ctlt_*_dongia`
-- `ctlt_*_tongtienchieckhau = ctlt_*_thanhtien * phichieckhausan.pcks_phantram / 100` *(lấy `pcks_thoidiem` gần nhất `<= thời điểm đặt` của ngành lá `ndv_ma`)*
+## 3. Công thức tiền chuẩn trên hóa đơn & Quyết toán 2 chiều SePay *(Mô hình Markup đã chốt)*
+- **Quy ước giá lưu trữ & hiển thị (`gia_dvkdl.gdvkdl_gia`, `giathamquan.gtq_gia`):**
+  - Giá KDL nhập và lưu trong `gia_dvkdl` / `giathamquan` là **Giá KDL thực nhận (`net`)**.
+  - Phí chiết khấu Sàn (làm tròn half-up đến `1đ`): `phi_san = round_1đ(gia_kdl_nhan * pcks_phantram / 100)` *(lấy `pcks_thoidiem` gần nhất `<= thời điểm xem/đặt` của ngành lá `ndv_ma`)*.
+  - **Giá hiển thị cho Khách hàng (`ctlt_*_dongia`):** `gia_khach = gia_kdl_nhan + phi_san`. *(API công khai/KH tuyệt đối không trả `gia_kdl_nhan`, `phi_san`, `pcks_phantram`; chỉ KDL chính chủ và Admin Sàn xem được tách lớp.)*
+- Gọi $G_i = \text{hdtkdl\_tongtiendichvu}_i + \text{hdtkdl\_tongtiendiemthamquan}_i$ là **tổng thành tiền gốc khách trả** của các chi tiết thuộc KDL $i$, và $G_{\text{tổng}} = \sum_i G_i$ là **tổng thành tiền gốc khách trả toàn đơn** (tính bằng đơn vị xu nguyên `BigInt`, không dùng `float`):
+- `ctlt_*_thanhtien = ctlt_*_soluong * ctlt_*_dongia` *(theo `gia_khach`)*
+- `ctlt_*_tongtienchieckhau = ctlt_*_soluong * round_1đ(gia_kdl_nhan * pcks_phantram / 100)` *(cố định theo `gia_kdl_nhan` gốc, không lấy `%` trên `gia_khach` để KDL không bị hụt phí)*
 - `hdtkdl_tongtiendichvu = SUM(ctlt_dvkdl_thanhtien)` *(theo `kdl_ma`)* · `hdtkdl_tongtiendiemthamquan = SUM(ctlt_dtq_thanhtien)` *(theo `kdl_ma`)*
 - `hdtkdl_tongtienchieckhaudv = SUM(ctlt_dvkdl_tongtienchieckhau)` · `hdtkdl_tongtienchieckhaudtq = SUM(ctlt_dtq_tongtienchieckhau)`
-- **Tất cả mã giảm giá đều tính `%` trên tổng thành tiền gốc các chi tiết:**
-  - **Giảm giá KDL (`mgg_kdl_ma`):** `hdtkdl_tongtiengiamkdl = MIN(G_i, G_i * mgg_kdl_phantram / 100, COALESCE(mgg_kdl_sotiengiamtoidamoilan, G_i))`
+- **Tất cả mã giảm giá đều tính `%` trên tổng thành tiền gốc khách trả ($G_i$ / $G_{\text{tổng}}$):**
+  - **Giảm giá KDL (`mgg_kdl_ma`):** `hdtkdl_tongtiengiamkdl = MIN(G_i, G_i * mgg_kdl_phantram / 100, COALESCE(mgg_kdl_sotiengiamtoidamoilan, G_i))` *(KDL chịu phần giảm này)*
   - **Giảm giá Sàn (`mgg_san_ma`) & phân bổ về từng KDL:** Tổng giảm sàn chuẩn = `G_tong * mgg_san_phantramgiam / 100`; phân bổ về từng KDL $i$: `hdtkdl_tongtiengiamsan = MIN(G_i - hdtkdl_tongtiengiamkdl, G_i * mgg_san_phantramgiam / 100)` *(phần lẻ xu làm tròn dồn vào dòng KDL cuối; `hd_kdl_tongtiengiamsan = SUM(hdtkdl_tongtiengiamsan)`)*.
 - **Số tiền Khách quét VietQR chuyển thẳng cho KDL $i$:**
   - `hdtkdl_tongtienthanhtoan = MAX(0, G_i - hdtkdl_tongtiengiamkdl - hdtkdl_tongtiengiamsan)`
 - **Doanh thu ròng thuộc về KDL $i$ (Sàn tự chịu chi phí Voucher Sàn):**
   - `hdtkdl_tienkdlthucnhan = MAX(0, G_i - hdtkdl_tongtiengiamkdl - (hdtkdl_tongtienchieckhaudv + hdtkdl_tongtienchieckhaudtq))`
+  - Ví dụ (`gia_kdl_nhan = 100.000đ`, phí `10%`, `phi_san = 10.000đ`, `G_i = 110.000đ`, Voucher KDL `10%` + Voucher Sàn `10%`): giảm KDL `11.000đ`, giảm Sàn `11.000đ`, khách trả `88.000đ`, KDL thực nhận `89.000đ`, KDL tất toán phí sàn `10.000đ`, Sàn trợ giá `11.000đ`.
   - Khi thống kê doanh thu thực nhận sau hoàn tiền sự cố: lấy `MAX(0, hdtkdl_tienkdlthucnhan - SUM(ht_kdl_sotienhoan đã hoàn của các phiếu sự cố ycxlsc_kdl_ma IS NOT NULL thuộc phần đơn KDL đó))` *(giữ nguyên giá trị `hdtkdl_tienkdlthucnhan` gốc trên dòng hóa đơn để bảo toàn lịch sử đối chiếu)*.
 - **Quyết toán 2 chiều qua SePay sau khi phần đơn KDL đạt `HOAN_THANH`:**
   - **Sàn chuyển trả tiền đã giảm (Voucher Sàn) cho KDL (`phieutrogiagiamgiasan`):** `pttg_tongtien = SUM(hdtkdl_tongtiengiamsan)` của các đơn gom trong phiếu.

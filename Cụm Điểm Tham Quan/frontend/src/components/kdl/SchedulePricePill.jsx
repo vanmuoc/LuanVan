@@ -51,8 +51,8 @@ export function SchedulePricePill({ cell, onClick }) {
             <span className="font-bold text-white">{breakdown.kdlNhan}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-slate-300">Sàn thu ({breakdown.feePctText}%):</span>
-            <span className="font-bold text-amber-400">-{breakdown.phiSan}</span>
+            <span className="text-slate-300">Phí sàn ({breakdown.feePctText}%):</span>
+            <span className="font-bold text-amber-400">+{breakdown.phiSan}</span>
           </div>
           <div className="border-t border-slate-700 pt-1.5 flex items-center justify-between">
             <span className="text-slate-200">Khách trả:</span>

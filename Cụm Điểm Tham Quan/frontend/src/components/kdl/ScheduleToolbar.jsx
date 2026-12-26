@@ -33,7 +33,7 @@ export function ScheduleToolbar({
       </div>
 
       <p className="text-center text-xs sm:text-sm italic text-ocean-700 font-medium">
-        * Số tiền hiển thị là Giá Khách Hàng Trả (Rê chuột vào ô giá để xem khấu trừ Phí sàn &amp; Thực nhận · Bấm vào ô để đặt giá hoặc mở bán nhanh)
+        * Số tiền hiển thị là Giá Khách Hàng Trả (đã gồm phí sàn · Rê chuột để xem Giá KDL nhận &amp; + Phí sàn · Bấm vào ô để đặt giá hoặc mở bán nhanh)
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
