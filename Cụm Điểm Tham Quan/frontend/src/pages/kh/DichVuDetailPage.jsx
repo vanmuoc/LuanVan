@@ -1,15 +1,18 @@
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ChevronLeft } from 'lucide-react';
+import { CalendarPlus, ChevronLeft } from 'lucide-react';
 import { useEntityDetail } from '../../hooks/useEntityDetail';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { ProductDetailView } from '../../components/common/ProductDetailView';
 import { FavoriteToggleButton } from '../../components/kh/FavoriteToggleButton';
+import { AddToItineraryModal } from '../../components/kh/AddToItineraryModal';
 import { ROUTES } from '../../constants/routes';
 
 export default function KhDichVuDetailPage() {
   const { slug } = useParams();
   const { data, loading, error, reload } = useEntityDetail('dich-vu', slug);
+  const [adding, setAdding] = useState(false);
 
   return (
     <div className="py-6 space-y-4">
@@ -18,7 +21,19 @@ export default function KhDichVuDetailPage() {
           <ChevronLeft className="w-4 h-4" />
           Danh sách dịch vụ
         </Link>
-        {data && <FavoriteToggleButton type="dich-vu" slug={slug} count={data.dvkdl_luotthich} />}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            disabled={!data || data.is_preview}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+            title={data?.is_preview ? 'Sản phẩm chưa được duyệt nên chưa thể thêm vào lịch trình' : undefined}
+          >
+            <CalendarPlus className="w-4 h-4" />
+            Thêm vào lịch trình
+          </button>
+          {data && <FavoriteToggleButton type="dich-vu" slug={slug} count={data.dvkdl_luotthich} />}
+        </div>
       </div>
       {loading ? (
         <PageSkeleton rows={3} />
@@ -27,6 +42,15 @@ export default function KhDichVuDetailPage() {
       ) : (
         <ProductDetailView kind="dich-vu" data={data} />
       )}
+
+      <AddToItineraryModal
+        open={adding}
+        onClose={() => setAdding(false)}
+        loai="dich-vu"
+        productSlug={slug}
+        data={data}
+        onAdded={reload}
+      />
     </div>
   );
 }

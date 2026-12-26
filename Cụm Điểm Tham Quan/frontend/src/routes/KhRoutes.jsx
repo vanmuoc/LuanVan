@@ -10,6 +10,8 @@ const KhProfilePage = lazy(() => import('../pages/kh/KhProfilePage'));
 const KhFavoritesPage = lazy(() => import('../pages/kh/KhFavoritesPage'));
 const KhVoucherCenterPage = lazy(() => import('../pages/kh/KhVoucherCenterPage'));
 const KhSavedVouchersPage = lazy(() => import('../pages/kh/KhSavedVouchersPage'));
+const KhItineraryPage = lazy(() => import('../pages/kh/KhItineraryPage'));
+const KhOrdersPage = lazy(() => import('../pages/kh/KhOrdersPage'));
 const KhDichVuDetailPage = lazy(() => import('../pages/kh/DichVuDetailPage'));
 const KhDtqDetailPage = lazy(() => import('../pages/kh/DtqDetailPage'));
 const KhKdlDetailPage = lazy(() => import('../pages/kh/KdlDetailPage'));
@@ -44,7 +46,7 @@ export function renderKhRoutes() {
         path="/lich-trinh"
         element={
           <ProtectedRoute role="KH">
-            <MilestonePlaceholderPage title="Lịch trình chuyến đi của tôi" milestone="Chặng 4" />
+            <KhItineraryPage />
           </ProtectedRoute>
         }
       />
@@ -68,7 +70,7 @@ export function renderKhRoutes() {
         path="/tai-khoan/don-hang"
         element={
           <ProtectedRoute role="KH">
-            <MilestonePlaceholderPage title="Đơn hàng, Hủy đơn & Xác nhận hoàn tiền" milestone="Chặng 4 & 5" />
+            <KhOrdersPage />
           </ProtectedRoute>
         }
       />

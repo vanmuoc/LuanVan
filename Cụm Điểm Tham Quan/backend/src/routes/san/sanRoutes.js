@@ -3,6 +3,7 @@ const ctrl = require('../../controllers/san/sanController');
 const catalogRouter = require('./sanCatalogRoutes');
 const moderationRouter = require('./sanModerationRoutes');
 const voucherRouter = require('./sanVoucherRoutes');
+const invoiceRouter = require('./sanInvoiceMonitorRoutes');
 const { verifyToken, requireRole } = require('../../middlewares/auth');
 const { validate } = require('../../middlewares/validate');
 const { ROLES } = require('../../shared/constants');
@@ -28,5 +29,6 @@ protectedRouter.delete('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', ctrl.deleteBan
 protectedRouter.use(catalogRouter);
 protectedRouter.use(moderationRouter);
 protectedRouter.use('/ma-giam-gia', voucherRouter);
+protectedRouter.use('/hoa-don', invoiceRouter);
 
 module.exports = { sanAuthPublicRoutes: publicRouter, sanProtectedRoutes: protectedRouter };
