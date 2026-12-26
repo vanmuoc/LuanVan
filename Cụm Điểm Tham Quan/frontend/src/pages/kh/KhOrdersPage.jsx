@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ArrowLeft, CalendarRange, Loader2, QrCode, ReceiptText } from 'lucide-react';
+import { ArrowLeft, CalendarRange, Loader2, QrCode, ReceiptText, XCircle } from 'lucide-react';
 import { useKhOrders } from '../../hooks/useKhOrders';
+import { useKhPayees } from '../../hooks/useKhPayees';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { OrderSubKdlCard } from '../../components/kh/OrderSubKdlCard';
 import { MultiKdlVietQrPaymentModal } from '../../components/kh/MultiKdlVietQrPaymentModal';
+import { CancelOrderModal } from '../../components/kh/CancelOrderModal';
 import { formatCurrencyVND, formatDateVN, formatDateTimeVN } from '../../utils/formatters';
 import { ORDER_STATUS_STYLE, ORDER_STATUS_TABS, orderStatusLabel } from '../../utils/orderStatus';
 
@@ -47,8 +49,9 @@ function OrderCard({ order, onOpen }) {
   );
 }
 
-function OrderDetail({ detail, onBack, onPay }) {
+function OrderDetail({ detail, onBack, onPay, onCancel }) {
   const pendingCount = detail.don_con.filter(needsPayment).length;
+  const canCancel = ['CHO_THANH_TOAN', 'DA_THANH_TOAN'].includes(detail.trang_thai);
   return (
     <div className="space-y-4">
       <button
@@ -68,7 +71,18 @@ function OrderDetail({ detail, onBack, onPay }) {
               {formatDateTimeVN(detail.thoidiemlap)}
             </p>
           </div>
-          <StatusBadge status={detail.trang_thai} />
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={detail.trang_thai} />
+            {canCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+              >
+                <XCircle className="w-3.5 h-3.5" /> Hủy đơn
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="mt-3 grid gap-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-xs sm:grid-cols-2">
@@ -121,7 +135,9 @@ function OrderDetail({ detail, onBack, onPay }) {
 
 export default function KhOrdersPage() {
   const orders = useKhOrders();
+  const payees = useKhPayees();
   const [payOpen, setPayOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   if (orders.detailLoading) {
     return (
@@ -136,13 +152,26 @@ export default function KhOrdersPage() {
   if (orders.detail) {
     return (
       <div className="py-6">
-        <OrderDetail detail={orders.detail} onBack={() => { setPayOpen(false); orders.closeDetail(); }} onPay={() => setPayOpen(true)} />
+        <OrderDetail
+          detail={orders.detail}
+          onBack={() => { setPayOpen(false); setCancelOpen(false); orders.closeDetail(); }}
+          onPay={() => setPayOpen(true)}
+          onCancel={() => setCancelOpen(true)}
+        />
         <MultiKdlVietQrPaymentModal
           open={payOpen}
           detail={orders.detail}
           onClose={() => setPayOpen(false)}
           onRefresh={orders.refreshDetail}
           onSimulate={orders.simulateSePay}
+        />
+        <CancelOrderModal
+          open={cancelOpen}
+          hdToken={orders.detail.hd_token}
+          payees={payees}
+          onPreview={orders.cancelPreview}
+          onCancel={orders.cancel}
+          onClose={() => setCancelOpen(false)}
         />
       </div>
     );

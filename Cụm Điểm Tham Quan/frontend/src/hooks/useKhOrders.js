@@ -75,6 +75,18 @@ export function useKhOrders() {
     return result;
   }, [refreshDetail]);
 
+  const cancelPreview = useCallback((hdToken) => khOrderService.cancelPreview(hdToken), []);
+
+  // Hủy xong trả kết quả ngay cho modal, rồi nạp lại danh sách + chi tiết ở nền.
+  // Không dùng `select` (bật `detailLoading`) vì trang sẽ unmount modal và mất màn hình
+  // "Đơn hàng đã hủy"; `refreshDetail` cập nhật chi tiết mà không nháy trang.
+  const cancel = useCallback(async (hdToken, payload) => {
+    const result = await khOrderService.cancel(hdToken, payload);
+    reload();
+    refreshDetail();
+    return result;
+  }, [reload, refreshDetail]);
+
   const closeDetail = useCallback(() => {
     setDetail(null);
     setDetailError(null);
@@ -97,6 +109,8 @@ export function useKhOrders() {
     select,
     refreshDetail,
     simulateSePay,
+    cancelPreview,
+    cancel,
     closeDetail,
   };
 }

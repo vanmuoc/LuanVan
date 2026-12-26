@@ -2,6 +2,7 @@ const app = require('./src/app');
 const env = require('./src/config/env');
 const db = require('./src/config/db');
 const checkinService = require('./src/services/kdl/kdlOrderCheckinService');
+const cancelService = require('./src/services/kh/khCancelOrderService');
 
 const server = app.listen(env.PORT, () => {
   console.log(`[BACKEND] Sàn TMĐT Du lịch đang chạy tại http://localhost:${env.PORT}`);
@@ -15,6 +16,14 @@ if (env.NODE_ENV !== 'test') {
     });
   }, 5 * 60 * 1000);
   timer.unref();
+
+  // Timer 10 phút tự hủy đơn CHO_THANH_TOAN quá 24 giờ chưa thanh toán.
+  const cancelTimer = setInterval(() => {
+    cancelService.autoCancelExpiredUnpaidOrders().catch((err) => {
+      console.error('[BACKEND] Lỗi tự động hủy đơn quá hạn:', err.message);
+    });
+  }, 10 * 60 * 1000);
+  cancelTimer.unref();
 }
 
 function shutdown(signal) {
