@@ -58,18 +58,20 @@ function decorate(row, loai, savedIds) {
   };
 }
 
-async function listPublic(khMa) {
+async function listPublic(khMa, kdlSlug = null) {
+  const targetKdlMa = kdlSlug ? decodeEntitySlug(kdlSlug) : null;
   const [san, kdl, savedSan, savedKdl] = await Promise.all([
-    model.listActiveSan(),
+    targetKdlMa ? [] : model.listActiveSan(),
     model.listActiveKdl(),
-    khMa ? model.savedSanIds(khMa) : [],
+    khMa && !targetKdlMa ? model.savedSanIds(khMa) : [],
     khMa ? model.savedKdlIds(khMa) : [],
   ]);
   const setSan = new Set(savedSan);
   const setKdl = new Set(savedKdl);
+  const kdlRows = targetKdlMa ? kdl.filter((r) => r.kdl_ma === targetKdlMa) : kdl;
   return {
     san: san.map((row) => decorate(row, 'san', setSan)),
-    kdl: kdl.map((row) => decorate(row, 'kdl', setKdl)),
+    kdl: kdlRows.map((row) => decorate(row, 'kdl', setKdl)),
   };
 }
 

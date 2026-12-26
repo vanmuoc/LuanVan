@@ -2,7 +2,7 @@ import { Clock, Eye, MapPin, ShoppingBag, ThumbsUp, Ticket } from 'lucide-react'
 import { EntityNewTabLink } from './EntityNewTabLink';
 import { PreviewModeBanner } from './PreviewModeBanner';
 import { MediaGalleryViewer } from './MediaGalleryViewer';
-import { formatCurrencyVND } from '../../utils/formatters';
+import { PublicPriceScheduleBox } from './PublicPriceScheduleBox';
 
 const FIELDS = {
   'dich-vu': {
@@ -18,8 +18,6 @@ const FIELDS = {
     group: 'dmdtq_ten', sub: 'kdv_ten', slug: 'dtq_slug',
   },
 };
-
-const vnd = (value) => formatCurrencyVND(value);
 
 function Stat({ icon: Icon, label, value }) {
   return (
@@ -69,7 +67,7 @@ export function ProductDetailView({ kind, data }) {
       {data[cfg.desc] && (
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="text-base font-bold text-slate-900 mb-2">Giới thiệu</h2>
-          <p className="text-sm leading-relaxed text-slate-600 whitespace-pre-line">{data[cfg.desc]}</p>
+          <p className="text-sm leading-relaxed text-slate-600 whitespace-pre-line max-w-reading">{data[cfg.desc]}</p>
         </section>
       )}
 
@@ -91,36 +89,11 @@ export function ProductDetailView({ kind, data }) {
         )}
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-          <Ticket className="w-4 h-4 text-brand-700" />
-          Bảng giá theo đối tượng vé
-        </h2>
-        {(data.bang_gia || []).length === 0 ? (
-          <p className="text-sm text-slate-500">Chưa có mức giá nào được công bố.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="px-3 py-2 text-left font-semibold">Đối tượng vé</th>
-                  <th className="px-3 py-2 text-left font-semibold">Khung giờ</th>
-                  <th className="px-3 py-2 text-right font-semibold">Giá</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.bang_gia.map((row) => (
-                  <tr key={`${row.dtv_ma}_${row.kgpvkdl_ma}`} className="border-t border-slate-100">
-                    <td className="px-3 py-2 text-slate-700">{row.dtv_ten}</td>
-                    <td className="px-3 py-2 text-slate-600">{row.kgpvkdl_ten}</td>
-                    <td className="px-3 py-2 text-right font-semibold text-slate-900">{vnd(row.gia)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <PublicPriceScheduleBox
+        khungGio={data.khung_gio || []}
+        bangGia={data.bang_gia || []}
+        tonNgay={data.ton_ngay || []}
+      />
     </article>
   );
 }

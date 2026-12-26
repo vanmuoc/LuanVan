@@ -64,6 +64,16 @@ function validatePassword(val, field, label, errors) {
   return s;
 }
 
+function validateConfirmPassword(password, confirmVal, field, label, errors) {
+  if (confirmVal === undefined) return;
+  if (String(confirmVal ?? '') !== password) {
+    errors.push({
+      field,
+      message: `${label} không khớp với mật khẩu đã nhập`,
+    });
+  }
+}
+
 function validateGps(val, field, label, required, errors) {
   const s = String(val ?? '').trim();
   if (!s) {
@@ -129,6 +139,7 @@ module.exports = {
   validatePhoneVN,
   validateEmail,
   validatePassword,
+  validateConfirmPassword,
   validateGps,
   validateDateISO,
   normalizeAccountHolder,

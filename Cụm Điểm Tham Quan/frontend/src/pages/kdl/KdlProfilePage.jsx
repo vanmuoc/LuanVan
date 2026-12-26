@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Building2, Images, Landmark, Lock } from 'lucide-react';
+import { Building2, Images, Landmark } from 'lucide-react';
 import { useKdlProfile } from '../../hooks/useKdlProfile';
 import { useDanhMucDiaChinh } from '../../hooks/useDanhMucDiaChinh';
 import { useAuth } from '../../contexts/AuthContext';
@@ -8,6 +8,7 @@ import { toApiError } from '../../config/http';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
+import { ChangePasswordCard } from '../../components/common/ChangePasswordCard';
 import { KdlInfoGpsForm } from '../../components/kdl/KdlInfoGpsForm';
 import { KdlMediaManager } from '../../components/kdl/KdlMediaManager';
 import { KdlSePayBankSection } from '../../components/kdl/KdlSePayBankSection';
@@ -44,7 +45,6 @@ export default function KdlProfilePage() {
     dc_gps: '',
   });
   const [avatarFile, setAvatarFile] = useState(null);
-  const [pwdForm, setPwdForm] = useState({ mat_khau_cu: '', mat_khau_moi: '' });
   const [savingInfo, setSavingInfo] = useState(false);
   const [savingPwd, setSavingPwd] = useState(false);
 
@@ -86,15 +86,15 @@ export default function KdlProfilePage() {
     }
   };
 
-  const handleSavePwd = async (e) => {
-    e.preventDefault();
+  const handleSavePwd = async (payload) => {
     setSavingPwd(true);
     try {
-      await changePwd(pwdForm);
-      setPwdForm({ mat_khau_cu: '', mat_khau_moi: '' });
+      await changePwd(payload);
       toast.success('Đổi mật khẩu Khu du lịch thành công');
+      return true;
     } catch (err) {
       toast.error(toApiError(err).message);
+      return false;
     } finally {
       setSavingPwd(false);
     }
@@ -157,46 +157,13 @@ export default function KdlProfilePage() {
             onSubmit={handleSaveInfo}
           />
 
-          <form
+          <ChangePasswordCard
+            title="Đổi mật khẩu Khu du lịch"
+            className="2xl:col-span-4"
+            saving={savingPwd}
             onSubmit={handleSavePwd}
-            className="2xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-sm"
-          >
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Lock className="w-4 h-4 text-brand-700" />
-              <span>Đổi mật khẩu Khu du lịch</span>
-            </h2>
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">Mật khẩu hiện tại</label>
-              <input
-                type="password"
-                required
-                value={pwdForm.mat_khau_cu}
-                onChange={(e) => setPwdForm((f) => ({ ...f, mat_khau_cu: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">
-                Mật khẩu mới (&gt;= 8 ký tự gồm chữ &amp; số)
-              </label>
-              <input
-                type="password"
-                required
-                value={pwdForm.mat_khau_moi}
-                onChange={(e) => setPwdForm((f) => ({ ...f, mat_khau_moi: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
-            </div>
-            <div className="flex justify-end pt-2">
-              <button
-                type="submit"
-                disabled={savingPwd}
-                className="touch-target px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold disabled:opacity-60"
-              >
-                {savingPwd ? 'Đang đổi...' : 'Cập nhật mật khẩu'}
-              </button>
-            </div>
-          </form>
+            onValidationError={(msg) => toast.error(msg)}
+          />
         </div>
       )}
 

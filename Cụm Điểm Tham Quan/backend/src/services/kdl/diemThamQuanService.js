@@ -155,6 +155,9 @@ async function addTon(kdlMa, ma, payload) {
   }
   const dates = buildDateRange(payload.tu_ngay, payload.den_ngay, MAX_DAYS);
   const inserted = await priceStock.upsertTonRange(ma, payload.dtv_ma, payload.kgpvkdl_ma, dates, payload.soluongton, sovetoida);
+  if (inserted && !Array.isArray(inserted) && inserted.exceededSnapshotMax !== undefined) {
+    throw new AppError(ERROR_CODES.VALIDATION_ERROR, 422, `Có ngày đã khởi tạo với giới hạn ${inserted.exceededSnapshotMax} vé/ngày (nhỏ hơn tồn ${payload.soluongton})`);
+  }
   return { so_ngay: inserted.length, message: `Đã mở bán tồn vé cho ${inserted.length} ngày` };
 }
 async function submitForReview(kdlMa, ma) {

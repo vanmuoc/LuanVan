@@ -16,13 +16,11 @@ const MEDIA = Object.freeze({
   anh: { list: 'listAnh', insert: 'insertAnh', remove: 'deleteAnh', prefix: 'HADV', table: 'hinhanhdvkdl', col: 'hadvkdl_ma', label: 'ảnh' },
   video: { list: 'listVideo', insert: 'insertVideo', remove: 'deleteVideo', prefix: 'VDV', table: 'videodvkdl', col: 'vdvkdl_ma', label: 'video' },
 });
-function enrich(row) {
-  return row ? { ...row, dvkdl_slug: encodeEntitySlug(row.dvkdl_ten, row.dvkdl_ma) } : null;
-}
-function requireFound(row) {
+const enrich = (row) => (row ? { ...row, dvkdl_slug: encodeEntitySlug(row.dvkdl_ten, row.dvkdl_ma) } : null);
+const requireFound = (row) => {
   if (!row) throw new AppError(ERROR_CODES.NOT_FOUND, 404, NOT_FOUND);
   return row;
-}
+};
 async function assertRefs(kdlMa, payload) {
   await guard.assertDanhMucDvOwnedByKdl(payload.dmdvkdl_ma, kdlMa);
   await guard.assertLeafNganhDichVu(payload.ndv_ma);
@@ -72,7 +70,6 @@ async function updateDichVu(kdlMa, ma, payload) {
   });
   return getDichVu(kdlMa, ma);
 }
-
 async function deleteDichVu(kdlMa, ma) {
   requireFound(await model.findDichVu(ma, kdlMa));
   try {
@@ -80,14 +77,11 @@ async function deleteDichVu(kdlMa, ma) {
     if (!affected) throw new AppError(ERROR_CODES.NOT_FOUND, 404, NOT_FOUND);
   } catch (err) {
     if (err instanceof AppError) throw err;
-    if (err && err.code === '23503') {
-      throw new AppError(ERROR_CODES.FK_CONSTRAINT, 409, 'Dịch vụ đã phát sinh trong lịch trình, không thể xóa');
-    }
+    if (err && err.code === '23503') throw new AppError(ERROR_CODES.FK_CONSTRAINT, 409, 'Dịch vụ đã phát sinh trong lịch trình, không thể xóa');
     throw err;
   }
   return { deleted: true, message: 'Đã xóa dịch vụ' };
 }
-
 async function addMediaItems(ma, kind, items, client) {
   const cfg = MEDIA[kind];
   let order = (await priceStock[cfg.list](ma, client)).length;
@@ -97,14 +91,14 @@ async function addMediaItems(ma, kind, items, client) {
     order += 1;
   }
 }
-
 async function addMedia(kdlMa, ma, body) {
   requireFound(await model.findDichVu(ma, kdlMa));
   const images = body.hinh_anh || [];
   const videos = body.video || [];
   if (!images.length && !videos.length) {
     throw new AppError(ERROR_CODES.VALIDATION_ERROR, 422, 'Vui lòng chọn ít nhất 1 ảnh hoặc video để tải lên');
-  }  await withTransaction(async (client) => {
+  }
+  await withTransaction(async (client) => {
     if (images.length) await addMediaItems(ma, 'anh', images, client);
     if (videos.length) await addMediaItems(ma, 'video', videos, client);
     await model.insertStatus(ma, TT_CHUA_GUI, 'Cập nhật ảnh/video dịch vụ', client);
@@ -166,6 +160,9 @@ async function addTon(kdlMa, ma, payload) {
   }
   const dates = buildDateRange(payload.tu_ngay, payload.den_ngay, MAX_DAYS);
   const inserted = await priceStock.upsertTonRange(ma, payload.dtv_ma, payload.kgpvkdl_ma, dates, payload.soluongton, sovetoida);
+  if (inserted && !Array.isArray(inserted) && inserted.exceededSnapshotMax !== undefined) {
+    throw new AppError(ERROR_CODES.VALIDATION_ERROR, 422, `Có ngày đã khởi tạo với giới hạn ${inserted.exceededSnapshotMax} vé/ngày (nhỏ hơn tồn ${payload.soluongton})`);
+  }
   return { so_ngay: inserted.length, message: `Đã mở bán tồn vé cho ${inserted.length} ngày` };
 }
 async function submitForReview(kdlMa, ma) {

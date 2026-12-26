@@ -5,8 +5,8 @@ import { toApiError } from '../config/http';
 
 const EMPTY = { san: [], kdl: [] };
 
-/** Trang Săn voucher công khai: nạp 2 nhóm Sàn/KDL và lưu/bỏ lưu theo tài khoản KH. */
-export function useKhVouchers() {
+/** Trang Săn voucher công khai (hoặc lọc riêng theo 1 KDL): nạp voucher và lưu/bỏ lưu theo tài khoản KH. */
+export function useKhVouchers(kdlSlug = null) {
   const { khSession } = useAuth();
   const token = khSession?.token || null;
   const [data, setData] = useState(EMPTY);
@@ -17,7 +17,7 @@ export function useKhVouchers() {
   const reload = useCallback(async (opts = {}) => {
     if (!opts.silent) setLoading(true);
     try {
-      const res = await khVoucherService.listPublic();
+      const res = await khVoucherService.listPublic(kdlSlug ? { kdl_slug: kdlSlug } : null);
       setData({ san: res?.san || [], kdl: res?.kdl || [] });
       setError(null);
     } catch (err) {
@@ -25,7 +25,7 @@ export function useKhVouchers() {
     } finally {
       if (!opts.silent) setLoading(false);
     }
-  }, []);
+  }, [kdlSlug]);
 
   useEffect(() => {
     reload();

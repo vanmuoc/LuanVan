@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { CenterModal } from '../common/CenterModal';
 import { toApiError } from '../../config/http';
 import { formatCurrencyVND } from '../../utils/formatters';
+import { calcCommissionBreakdown, formatShiftRange } from '../../utils/priceScheduleUtils';
 
 const INPUT =
-  'w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none';
-
+  'w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none';
 const giaOf = (row) => row.gdvkdl_gia ?? row.gtq_gia ?? '';
 
-/** Ma trận giá [Đối tượng vé × Khung giờ]; mỗi ô ghi thêm 1 mốc giá mới (không reset duyệt). */
+/** Ma trận giá [Đối tượng vé × Khung giờ] hiển thị trực tiếp Thực nhận của KDL sau phí chiết khấu Sàn. */
 export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
   const [values, setValues] = useState({});
   const [saving, setSaving] = useState(false);
@@ -20,29 +20,35 @@ export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
     () => (options?.khung_gio || []).filter((x) => kgIds.includes(x.kgpvkdl_ma)),
     [options, kgIds.join('|')]
   );
+  const feePct = useMemo(() => {
+    const n = (options?.nganh || []).find((x) => x.ndv_ma === detail?.ndv_ma);
+    return n?.pcks_phantram_hien_hanh ?? 0;
+  }, [options, detail?.ndv_ma]);
 
   const baseline = useMemo(() => {
     const map = {};
     (detail?.bang_gia || []).forEach((row) => {
-      map[`${row.dtv_ma}|${row.kgpvkdl_ma}`] = String(giaOf(row));
+      const raw = giaOf(row);
+      map[`${row.dtv_ma}|${row.kgpvkdl_ma}`] = raw === '' ? '' : String(Math.round(Number(raw)));
     });
     return map;
   }, [detail]);
 
   useEffect(() => {
     if (open) {
-      setValues({});
+      setValues({ ...baseline });
       setError('');
     }
-  }, [open, detail]);
-
-  const key = (dtvMa, kgMa) => `${dtvMa}|${kgMa}`;
+  }, [open, baseline]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const changes = Object.entries(values).filter(([k, v]) => String(v).trim() !== '' && v !== baseline[k]);
+    const changes = Object.entries(values).filter(([k, v]) => {
+      const clean = String(v ?? '').trim();
+      return clean !== '' && clean !== (baseline[k] ?? '');
+    });
     if (!changes.length) {
-      setError('Chưa có mức giá nào thay đổi');
+      setError('Chưa có mức giá nào thay đổi so với giá hiện hành');
       return;
     }
     setSaving(true);
@@ -50,7 +56,7 @@ export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
     try {
       for (const [k, v] of changes) {
         const [dtv_ma, kgpvkdl_ma] = k.split('|');
-        await onSubmit({ dtv_ma, kgpvkdl_ma, gia: String(v) });
+        await onSubmit({ dtv_ma, kgpvkdl_ma, gia: String(v).trim() });
       }
       onClose();
     } catch (err) {
@@ -61,19 +67,26 @@ export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
   };
 
   return (
-    <CenterModal open={open} title="Ma trận giá theo Đối tượng vé × Khung giờ" onClose={onClose} maxWidth="max-w-3xl">
+    <CenterModal open={open} title="Thiết lập Ma trận Giá theo Đối tượng vé × Khung giờ" onClose={onClose} maxWidth="max-w-4xl">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-sm text-slate-500">
-          Nhập mức giá mới cho ô cần đổi. Mỗi lần lưu sẽ ghi thêm một mốc giá mới, giữ nguyên trạng thái duyệt.
-        </p>
-        <div className="overflow-x-auto border border-slate-200 rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs sm:text-sm text-slate-500">
+            Nhập <strong>Giá niêm yết khách trả (VNĐ)</strong>. Hệ thống tự tính số tiền KDL thực nhận sau phí sàn và giữ nguyên trạng thái duyệt.
+          </p>
+          <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+            Phí sàn: {Number(feePct).toFixed(2).replace(/\.00$/, '')}%
+          </span>
+        </div>
+
+        <div className="overflow-x-auto border border-slate-200 rounded-2xl">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-600">
+            <thead className="bg-slate-50 text-slate-700">
               <tr>
-                <th className="px-3 py-2 text-left font-semibold">Đối tượng vé</th>
+                <th className="px-3.5 py-2.5 text-left font-bold">Đối tượng vé</th>
                 {cols.map((kg) => (
-                  <th key={kg.kgpvkdl_ma} className="px-3 py-2 text-left font-semibold whitespace-nowrap">
-                    {kg.kgpvkdl_ten}
+                  <th key={kg.kgpvkdl_ma} className="px-3.5 py-2.5 text-left whitespace-nowrap">
+                    <p className="font-bold text-slate-800">{kg.kgpvkdl_ten}</p>
+                    <p className="text-[11px] font-normal text-slate-500">{formatShiftRange(kg.kgpvkdl_batdau, kg.kgpvkdl_ketthuc)}</p>
                   </th>
                 ))}
               </tr>
@@ -81,21 +94,30 @@ export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
             <tbody>
               {rows.map((dtv) => (
                 <tr key={dtv.dtv_ma} className="border-t border-slate-100">
-                  <td className="px-3 py-2 font-medium text-slate-700">{dtv.dtv_ten}</td>
+                  <td className="px-3.5 py-3 font-semibold text-slate-800 align-top whitespace-nowrap">{dtv.dtv_ten}</td>
                   {cols.map((kg) => {
-                    const k = key(dtv.dtv_ma, kg.kgpvkdl_ma);
-                    const current = baseline[k];
+                    const k = `${dtv.dtv_ma}|${kg.kgpvkdl_ma}`;
+                    const val = values[k] ?? '';
+                    const bd = calcCommissionBreakdown(val, feePct);
+                    const changed = String(val).trim() !== '' && String(val).trim() !== (baseline[k] ?? '');
                     return (
-                      <td key={k} className="px-3 py-2 min-w-[130px]">
+                      <td key={k} className="px-3.5 py-2.5 min-w-[165px] align-top">
                         <input
                           type="number"
                           min="0"
                           step="1000"
-                          value={values[k] ?? ''}
+                          value={val}
                           onChange={(e) => setValues((prev) => ({ ...prev, [k]: e.target.value }))}
-                          placeholder={current ? formatCurrencyVND(current) : 'Chưa có giá'}
-                          className={INPUT}
+                          placeholder="Chưa đặt giá"
+                          className={`${INPUT} ${changed ? 'border-ocean-500 bg-ocean-50/40' : ''}`}
                         />
+                        {bd.hasPrice ? (
+                          <p className="text-[11px] text-slate-500 mt-1">
+                            Thực nhận: <strong className="text-emerald-700">{bd.kdlNhan}</strong>
+                          </p>
+                        ) : baseline[k] ? (
+                          <p className="text-[11px] text-slate-400 mt-1">Hiện tại: {formatCurrencyVND(baseline[k])}</p>
+                        ) : null}
                       </td>
                     );
                   })}
@@ -104,13 +126,14 @@ export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
             </tbody>
           </table>
         </div>
-        {rows.length === 0 && <p className="text-sm text-slate-400">Chưa có đối tượng vé.</p>}
+
+        {rows.length === 0 && <p className="text-sm text-slate-400">Chưa có đối tượng vé trên Sàn.</p>}
         {cols.length === 0 && <p className="text-sm text-slate-400">Sản phẩm chưa gán khung giờ phục vụ.</p>}
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {error && <p className="text-sm font-medium text-rose-600">{error}</p>}
         <div className="flex justify-end gap-2.5">
           <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold">Hủy</button>
-          <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">
-            {saving ? 'Đang lưu...' : 'Lưu mức giá'}
+          <button type="submit" disabled={saving} className="px-5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold disabled:opacity-60">
+            {saving ? 'Đang lưu...' : 'Lưu các mức giá mới'}
           </button>
         </div>
       </form>

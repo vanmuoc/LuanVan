@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, ConciergeBell, Plus, Send, Tags } from 'lucide-react';
 import { useKdlDichVu } from '../../hooks/useKdlDichVu';
+import { useProductSchedule } from '../../hooks/useProductSchedule';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
@@ -11,6 +12,7 @@ import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { ProductFormModal } from '../../components/kdl/ProductFormModal';
 import { PriceMatrixModal } from '../../components/kdl/PriceMatrixModal';
 import { DailyStockBatchModal } from '../../components/kdl/DailyStockBatchModal';
+import { PriceStockScheduleModal } from '../../components/kdl/PriceStockScheduleModal';
 
 const STATUS = {
   CHUA_GUI_DUYET: ['Chưa gửi duyệt', 'bg-slate-100 text-slate-600'],
@@ -39,13 +41,13 @@ const BTN_ICON = 'touch-target p-2 rounded-lg text-slate-600 hover:bg-slate-100'
 export default function KdlDichVuPage() {
   const {
     items, loading, error, reload, options, detail, loadOptions, loadDetail,
-    create, update, remove, addMedia, removeMedia, addGia, addTon, submitForReview,
+    create, update, remove, addMedia, removeMedia, addGia, addTon, listTon, submitForReview,
   } = useKdlDichVu();
   const toast = useToast();
+  const sched = useProductSchedule({ idKey: 'dvkdl_ma', loadDetail, listTon, addGia, addTon });
+
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [priceTarget, setPriceTarget] = useState(null);
-  const [stockTarget, setStockTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [submitTarget, setSubmitTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -58,43 +60,19 @@ export default function KdlDichVuPage() {
   const openForm = async (item) => {
     setEditing(null);
     if (item) {
-      try {
-        setEditing(await loadDetail(item.dvkdl_ma));
-      } catch (err) {
-        toast.error(toApiError(err).message);
-        return;
-      }
+      try { setEditing(await loadDetail(item.dvkdl_ma)); }
+      catch (err) { toast.error(toApiError(err).message); return; }
     }
     setFormOpen(true);
-  };
-
-  const openPrice = async (item) => {
-    try {
-      setPriceTarget(await loadDetail(item.dvkdl_ma));
-    } catch (err) {
-      toast.error(toApiError(err).message);
-    }
-  };
-
-  const openStock = async (item) => {
-    try {
-      setStockTarget(await loadDetail(item.dvkdl_ma));
-    } catch (err) {
-      toast.error(toApiError(err).message);
-    }
   };
 
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const message = await remove(deleteTarget.dvkdl_ma);
-      toast.success(message || 'Đã xóa dịch vụ');
+      toast.success((await remove(deleteTarget.dvkdl_ma)) || 'Đã xóa dịch vụ');
       setDeleteTarget(null);
-    } catch (err) {
-      toast.error(toApiError(err).message);
-    } finally {
-      setDeleting(false);
-    }
+    } catch (err) { toast.error(toApiError(err).message); }
+    finally { setDeleting(false); }
   };
 
   const handleSubmitReview = async () => {
@@ -103,11 +81,8 @@ export default function KdlDichVuPage() {
       const res = await submitForReview(submitTarget.dvkdl_ma);
       toast.success(res?.message || 'Đã gửi yêu cầu duyệt tới Sàn');
       setSubmitTarget(null);
-    } catch (err) {
-      toast.error(toApiError(err).message);
-    } finally {
-      setSubmitting(false);
-    }
+    } catch (err) { toast.error(toApiError(err).message); }
+    finally { setSubmitting(false); }
   };
 
   if (loading) return <PageSkeleton rows={5} />;
@@ -121,20 +96,14 @@ export default function KdlDichVuPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
             <ConciergeBell className="w-6 h-6 text-brand-700" />
-            <span>Quản lý Dịch vụ, Giá &amp; Tồn vé</span>
+            <span>Quản lý Dịch vụ, Lịch giá &amp; Tồn vé</span>
           </h1>
           <p className="text-sm text-slate-500">
-            Dịch vụ thuộc danh mục nội bộ; sửa nội dung sẽ chuyển về Chưa gửi duyệt, còn thêm giá/tồn vé vẫn giữ
-            nguyên trạng thái duyệt.
+            Bấm nút <strong>Lịch giá</strong> trên từng dịch vụ để xem bảng giá trực quan theo khung giờ, thực nhận sau phí sàn và mở bán tồn vé ngày.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => openForm(null)}
-          className="touch-target inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Thêm dịch vụ</span>
+        <button type="button" onClick={() => openForm(null)} className="touch-target inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold">
+          <Plus className="w-4 h-4" /><span>Thêm dịch vụ</span>
         </button>
       </div>
 
@@ -146,14 +115,19 @@ export default function KdlDichVuPage() {
         onDelete={setDeleteTarget}
         rowActions={(item) => (
           <>
-            <button type="button" onClick={() => openPrice(item)} className={BTN_ICON} aria-label="Bảng giá" title="Ma trận giá">
+            <button
+              type="button"
+              onClick={() => sched.openSchedule(item).catch((e) => toast.error(toApiError(e).message))}
+              className="touch-target inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ocean-50 text-ocean-700 hover:bg-ocean-100 text-xs font-bold mr-1"
+              title="Xem Lịch giá & Tồn vé trực quan theo khung giờ"
+            >
+              <CalendarDays className="w-3.5 h-3.5" /> Lịch giá
+            </button>
+            <button type="button" onClick={() => sched.openPriceDirect(item).catch((e) => toast.error(toApiError(e).message))} className={BTN_ICON} title="Đặt nhanh ma trận giá">
               <Tags className="w-4 h-4" />
             </button>
-            <button type="button" onClick={() => openStock(item)} className={BTN_ICON} aria-label="Tồn vé" title="Mở bán tồn vé">
-              <CalendarDays className="w-4 h-4" />
-            </button>
             {['CHUA_GUI_DUYET', 'DA_TU_CHOI'].includes(item.ttduyet_ma) && (
-              <button type="button" onClick={() => setSubmitTarget(item)} className={BTN_ICON} aria-label="Gửi duyệt" title="Gửi Sàn duyệt">
+              <button type="button" onClick={() => setSubmitTarget(item)} className={BTN_ICON} title="Gửi Sàn duyệt">
                 <Send className="w-4 h-4" />
               </button>
             )}
@@ -170,57 +144,44 @@ export default function KdlDichVuPage() {
         onAddMedia={addMedia}
         onRemoveMedia={removeMedia}
         onSubmit={async (payload) => {
-          if (editing) {
-            await update(editing.dvkdl_ma, payload);
-            toast.success('Đã cập nhật dịch vụ');
-          } else {
-            await create(payload);
-            toast.success('Đã thêm dịch vụ');
-          }
+          if (editing) { await update(editing.dvkdl_ma, payload); toast.success('Đã cập nhật dịch vụ'); }
+          else { await create(payload); toast.success('Đã thêm dịch vụ'); }
         }}
+      />
+
+      <PriceStockScheduleModal
+        open={sched.scheduleOpen}
+        detail={sched.target}
+        options={options}
+        startDate={sched.startDate}
+        dayCount={sched.dayCount}
+        tonList={sched.tonList}
+        tonLoading={sched.tonLoading}
+        onClose={sched.closeSchedule}
+        onChangeWindow={(s, c) => sched.changeWindow(s, c).catch((e) => toast.error(toApiError(e).message))}
+        onOpenPriceMatrix={() => sched.setPriceOpen(true)}
+        onOpenStockBatch={(pf) => { sched.setStockPrefill(pf || null); sched.setStockOpen(true); }}
       />
 
       <PriceMatrixModal
-        open={Boolean(priceTarget)}
-        detail={priceTarget}
+        open={sched.priceOpen}
+        detail={sched.target}
         options={options}
-        onClose={() => setPriceTarget(null)}
-        onSubmit={async (payload) => {
-          await addGia(priceTarget.dvkdl_ma, payload);
-          toast.success('Đã thêm mức giá mới');
-        }}
+        onClose={() => sched.setPriceOpen(false)}
+        onSubmit={async (payload) => { await sched.submitGia(payload); toast.success('Đã cập nhật mức giá mới'); }}
       />
 
       <DailyStockBatchModal
-        open={Boolean(stockTarget)}
-        detail={stockTarget}
+        open={sched.stockOpen}
+        detail={sched.target}
         options={options}
-        onClose={() => setStockTarget(null)}
-        onSubmit={async (payload) => {
-          const res = await addTon(stockTarget.dvkdl_ma, payload);
-          toast.success(res?.message || 'Đã mở bán tồn vé');
-        }}
+        prefill={sched.stockPrefill}
+        onClose={() => sched.setStockOpen(false)}
+        onSubmit={async (payload) => { const res = await sched.submitTon(payload); toast.success(res?.message || 'Đã lưu lịch mở bán'); }}
       />
 
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="Xóa dịch vụ"
-        message={`Bạn có chắc muốn xóa "${deleteTarget?.dvkdl_ten || ''}"? Thao tác này không thể hoàn tác.`}
-        loading={deleting}
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
-      />
-
-      <ConfirmDialog
-        open={Boolean(submitTarget)}
-        title="Gửi Sàn duyệt dịch vụ"
-        message={`Gửi "${submitTarget?.dvkdl_ten || ''}" tới Sàn kiểm duyệt? Hệ thống sẽ kiểm tra tài khoản SePay mặc định, chính sách phí hủy, biểu phí ngành, ảnh, khung giờ và bảng giá trước khi tiếp nhận.`}
-        confirmLabel="Gửi duyệt"
-        danger={false}
-        loading={submitting}
-        onCancel={() => setSubmitTarget(null)}
-        onConfirm={handleSubmitReview}
-      />
+      <ConfirmDialog open={Boolean(deleteTarget)} title="Xóa dịch vụ" message={`Bạn có chắc muốn xóa "${deleteTarget?.dvkdl_ten || ''}"?`} loading={deleting} onCancel={() => setDeleteTarget(null)} onConfirm={handleDelete} />
+      <ConfirmDialog open={Boolean(submitTarget)} title="Gửi Sàn duyệt dịch vụ" message={`Gửi "${submitTarget?.dvkdl_ten || ''}" tới Sàn kiểm duyệt?`} confirmLabel="Gửi duyệt" danger={false} loading={submitting} onCancel={() => setSubmitTarget(null)} onConfirm={handleSubmitReview} />
     </div>
   );
 }

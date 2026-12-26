@@ -4,6 +4,7 @@ const {
   validatePhoneVN,
   validateEmail,
   validatePassword,
+  validateConfirmPassword,
   normalizeAccountHolder,
   validateAccountNumber,
 } = require('../common/rules');
@@ -28,6 +29,7 @@ function validateSanChangePassword(body = {}) {
   const errors = [];
   const mat_khau_cu = reqStr(body.mat_khau_cu, 'mat_khau_cu', 'Mật khẩu hiện tại', 200, errors);
   const mat_khau_moi = validatePassword(body.mat_khau_moi, 'mat_khau_moi', 'Mật khẩu mới', errors);
+  validateConfirmPassword(mat_khau_moi, body.xac_nhan_mat_khau, 'xac_nhan_mat_khau', 'Xác nhận mật khẩu mới', errors);
   throwIfErrors(errors);
   return { mat_khau_cu, mat_khau_moi };
 }

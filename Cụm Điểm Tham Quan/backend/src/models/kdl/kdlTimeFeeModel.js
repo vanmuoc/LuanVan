@@ -68,7 +68,15 @@ const countKhungGioUsage = (kgMa, client = db) =>
   one(
     `SELECT
        (SELECT COUNT(*)::int FROM chitietlichtrinh_dvkdl WHERE kgpvkdl_ma = $1) AS so_dv,
-       (SELECT COUNT(*)::int FROM chitietlichtrinh_dtq WHERE kgpvkdl_ma = $1) AS so_dtq`,
+       (SELECT COUNT(*)::int FROM chitietlichtrinh_dtq WHERE kgpvkdl_ma = $1) AS so_dtq,
+       (
+         (SELECT COUNT(*)::int FROM gia_dvkdl WHERE kgpvkdl_ma = $1) +
+         (SELECT COUNT(*)::int FROM giathamquan WHERE kgpvkdl_ma = $1) +
+         (SELECT COUNT(*)::int FROM dvkdl_tonngay WHERE kgpvkdl_ma = $1) +
+         (SELECT COUNT(*)::int FROM dtq_tonngay WHERE kgpvkdl_ma = $1) +
+         (SELECT COUNT(*)::int FROM khunggio_dvkdl WHERE kgpvkdl_ma = $1) +
+         (SELECT COUNT(*)::int FROM khunggio_dtq WHERE kgpvkdl_ma = $1)
+       ) AS so_phat_sinh_khac`,
     [kgMa],
     client
   );

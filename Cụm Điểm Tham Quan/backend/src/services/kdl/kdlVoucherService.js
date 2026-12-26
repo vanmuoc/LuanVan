@@ -55,7 +55,10 @@ async function updateVoucher(kdlMa, ma, payload) {
   const current = requireFound(await model.findOwned(ma, kdlMa));
   return withTransaction(async (client) => {
     const row = await model.update(ma, kdlMa, buildPayload(payload), client);
-    if (current.mgg_kdl_trangthai && !row.mgg_kdl_trangthai) await notifySavers(ma, row, client);
+    if (current.mgg_kdl_trangthai && !row.mgg_kdl_trangthai) {
+      await notifySavers(ma, row, client);
+      await model.deleteSavers(ma, client);
+    }
     if (!current.mgg_kdl_trangthai && row.mgg_kdl_trangthai) await notifyFollowers(kdlMa, row, client);
     return { ...row, message: 'Đã cập nhật mã giảm giá' };
   });

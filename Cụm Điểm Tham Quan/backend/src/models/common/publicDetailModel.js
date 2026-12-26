@@ -41,7 +41,10 @@ const DV_DETAIL = `SELECT dv.dvkdl_ma, dv.dvkdl_ten, dv.dvkdl_mota, dv.dvkdl_sov
        (SELECT COALESCE(json_agg(json_build_object('dtv_ma', x.dtv_ma, 'dtv_ten', x.dtv_ten, 'kgpvkdl_ma', x.kgpvkdl_ma, 'kgpvkdl_ten', x.kgpvkdl_ten, 'gia', x.gia, 'thoidiem', x.thoidiem) ORDER BY x.dtv_ma), '[]'::json)
           FROM (SELECT DISTINCT ON (g.dtv_ma, g.kgpvkdl_ma) g.dtv_ma, d.dtv_ten, g.kgpvkdl_ma, k.kgpvkdl_ten, g.gdvkdl_gia AS gia, g.gdvkdl_thoidiem AS thoidiem
                 FROM gia_dvkdl g JOIN doi_tuong_ve d ON d.dtv_ma = g.dtv_ma JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
-                WHERE g.dvkdl_ma = dv.dvkdl_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gdvkdl_thoidiem DESC) x) AS bang_gia
+                WHERE g.dvkdl_ma = dv.dvkdl_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gdvkdl_thoidiem DESC) x) AS bang_gia,
+       (SELECT COALESCE(json_agg(json_build_object('dtv_ma', tn.dtv_ma, 'kgpvkdl_ma', tn.kgpvkdl_ma, 'ngay', tn.dvkdlton_ngay, 'soluongton', tn.dvkdlton_soluongton, 'sovetoida', tn.dvkdlton_sovetoidatrongngay) ORDER BY tn.dvkdlton_ngay), '[]'::json)
+          FROM dvkdl_tonngay tn WHERE tn.dvkdl_ma = dv.dvkdl_ma
+            AND tn.dvkdlton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13) AS ton_ngay
 FROM dichvu_kdl dv
 JOIN danhmucdv_kdl dm ON dm.dmdvkdl_ma = dv.dmdvkdl_ma
 JOIN khudulich kdl ON kdl.kdl_ma = dm.kdl_ma
@@ -69,7 +72,10 @@ const DTQ_DETAIL = `SELECT dtq.dtq_ma, dtq.dtq_ten, dtq.dtq_mota, dtq.dtq_soveto
        (SELECT COALESCE(json_agg(json_build_object('dtv_ma', x.dtv_ma, 'dtv_ten', x.dtv_ten, 'kgpvkdl_ma', x.kgpvkdl_ma, 'kgpvkdl_ten', x.kgpvkdl_ten, 'gia', x.gia, 'thoidiem', x.thoidiem) ORDER BY x.dtv_ma), '[]'::json)
           FROM (SELECT DISTINCT ON (g.dtv_ma, g.kgpvkdl_ma) g.dtv_ma, d.dtv_ten, g.kgpvkdl_ma, k.kgpvkdl_ten, g.gtq_gia AS gia, g.gtq_thoidiem AS thoidiem
                 FROM giathamquan g JOIN doi_tuong_ve d ON d.dtv_ma = g.dtv_ma JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
-                WHERE g.dtq_ma = dtq.dtq_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gtq_thoidiem DESC) x) AS bang_gia
+                WHERE g.dtq_ma = dtq.dtq_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gtq_thoidiem DESC) x) AS bang_gia,
+       (SELECT COALESCE(json_agg(json_build_object('dtv_ma', tn.dtv_ma, 'kgpvkdl_ma', tn.kgpvkdl_ma, 'ngay', tn.dtqton_ngay, 'soluongton', tn.dtqton_soluongton, 'sovetoida', tn.dtqton_sovetoida) ORDER BY tn.dtqton_ngay), '[]'::json)
+          FROM dtq_tonngay tn WHERE tn.dtq_ma = dtq.dtq_ma
+            AND tn.dtqton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13) AS ton_ngay
 FROM diem_tham_quan dtq
 JOIN danhmucdiemthamquan dm ON dm.dmdtq_ma = dtq.dmdtq_ma
 JOIN khudulich kdl ON kdl.kdl_ma = dm.kdl_ma

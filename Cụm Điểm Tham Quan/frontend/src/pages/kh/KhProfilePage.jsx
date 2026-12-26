@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { UserCircle2, Landmark, Lock, Save } from 'lucide-react';
+import { UserCircle2, Landmark, Save } from 'lucide-react';
 import { useKhProfile } from '../../hooks/useKhProfile';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
+import { ChangePasswordCard } from '../../components/common/ChangePasswordCard';
 import { KhBankAccountSection } from '../../components/kh/KhBankAccountSection';
 
 export default function KhProfilePage() {
@@ -21,7 +22,6 @@ export default function KhProfilePage() {
     kh_ngaysinh: '',
     kh_email: '',
   });
-  const [pwdForm, setPwdForm] = useState({ mat_khau_cu: '', mat_khau_moi: '' });
   const [savingInfo, setSavingInfo] = useState(false);
   const [savingPwd, setSavingPwd] = useState(false);
 
@@ -56,15 +56,15 @@ export default function KhProfilePage() {
     }
   };
 
-  const handleSavePwd = async (e) => {
-    e.preventDefault();
+  const handleSavePwd = async (payload) => {
     setSavingPwd(true);
     try {
-      await changePwd(pwdForm);
-      setPwdForm({ mat_khau_cu: '', mat_khau_moi: '' });
+      await changePwd(payload);
       toast.success('Đổi mật khẩu thành công');
+      return true;
     } catch (err) {
       toast.error(toApiError(err).message);
+      return false;
     } finally {
       setSavingPwd(false);
     }
@@ -183,49 +183,13 @@ export default function KhProfilePage() {
             </div>
           </form>
 
-          <form
+          <ChangePasswordCard
+            title="Đổi mật khẩu"
+            className="xl:col-span-5"
+            saving={savingPwd}
             onSubmit={handleSavePwd}
-            className="xl:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-sm"
-          >
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Lock className="w-4 h-4 text-brand-700" />
-              <span>Đổi mật khẩu</span>
-            </h2>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">Mật khẩu hiện tại</label>
-              <input
-                type="password"
-                required
-                value={pwdForm.mat_khau_cu}
-                onChange={(e) => setPwdForm((f) => ({ ...f, mat_khau_cu: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">
-                Mật khẩu mới (&gt;= 8 ký tự gồm chữ &amp; số)
-              </label>
-              <input
-                type="password"
-                required
-                value={pwdForm.mat_khau_moi}
-                onChange={(e) => setPwdForm((f) => ({ ...f, mat_khau_moi: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                type="submit"
-                disabled={savingPwd}
-                className="touch-target inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold disabled:opacity-60"
-              >
-                <span>{savingPwd ? 'Đang đổi...' : 'Cập nhật mật khẩu'}</span>
-              </button>
-            </div>
-          </form>
+            onValidationError={(msg) => toast.error(msg)}
+          />
         </div>
       ) : (
         <KhBankAccountSection

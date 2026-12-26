@@ -30,7 +30,7 @@ async function deleteKhungGio(kdlMa, kgMa) {
     throw new AppError(ERROR_CODES.NOT_FOUND, 404, KHUNG_GIO_NOT_FOUND);
   }
   const usage = await model.countKhungGioUsage(kgMa);
-  if (usage.so_dv > 0 || usage.so_dtq > 0) {
+  if (usage.so_dv > 0 || usage.so_dtq > 0 || (usage.so_phat_sinh_khac || 0) > 0) {
     await model.deactivateKhungGio(kgMa, kdlMa);
     return { deactivated: true, message: DA_PHAT_SINH_MSG };
   }

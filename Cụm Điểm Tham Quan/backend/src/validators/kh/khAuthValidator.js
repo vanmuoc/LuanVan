@@ -4,6 +4,7 @@ const {
   validatePhoneVN,
   validateEmail,
   validatePassword,
+  validateConfirmPassword,
   validateDateISO,
   normalizeAccountHolder,
   validateAccountNumber,
@@ -15,6 +16,7 @@ function validateKhRegister(body = {}) {
   const kh_ten = reqStr(body.kh_ten, 'kh_ten', 'Họ và tên', 100, errors);
   const kh_sdt = validatePhoneVN(body.kh_sdt, 'kh_sdt', 'Số điện thoại', errors);
   const mat_khau = validatePassword(body.mat_khau, 'mat_khau', 'Mật khẩu', errors);
+  validateConfirmPassword(mat_khau, body.xac_nhan_mat_khau, 'xac_nhan_mat_khau', 'Xác nhận mật khẩu', errors);
   const kh_email = validateEmail(body.kh_email, 'kh_email', 'Email', false, errors);
   const kh_ngaysinh = validateDateISO(body.kh_ngaysinh, 'kh_ngaysinh', 'Ngày sinh', false, errors);
   const kh_gioitinh = parseOptionalBoolean(body.kh_gioitinh);
@@ -44,6 +46,7 @@ function validateKhChangePassword(body = {}) {
   const errors = [];
   const mat_khau_cu = reqStr(body.mat_khau_cu, 'mat_khau_cu', 'Mật khẩu hiện tại', 200, errors);
   const mat_khau_moi = validatePassword(body.mat_khau_moi, 'mat_khau_moi', 'Mật khẩu mới', errors);
+  validateConfirmPassword(mat_khau_moi, body.xac_nhan_mat_khau, 'xac_nhan_mat_khau', 'Xác nhận mật khẩu mới', errors);
   throwIfErrors(errors);
   return { mat_khau_cu, mat_khau_moi };
 }

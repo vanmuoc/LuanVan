@@ -89,6 +89,8 @@ export function useKdlDtq() {
     return res;
   }, [reload]);
 
+  const listTon = useCallback((ma, params) => kdlDtqService.listTon(ma, params), []);
+
   const submitForReview = useCallback(async (ma) => {
     const res = await kdlDtqService.submitForReview(ma);
     await reload({ silent: true });
@@ -99,6 +101,6 @@ export function useKdlDtq() {
     items, loading, error, reload,
     options, optionsLoading, loadOptions,
     detail, loadDetail,
-    create, update, remove, addMedia, removeMedia, addGia, addTon, submitForReview,
+    create, update, remove, addMedia, removeMedia, addGia, addTon, listTon, submitForReview,
   };
 }

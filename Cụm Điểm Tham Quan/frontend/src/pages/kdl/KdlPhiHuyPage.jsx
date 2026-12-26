@@ -85,21 +85,24 @@ export default function KdlPhiHuyPage() {
           <h2 className="text-lg font-bold text-slate-900">{current.pphd_kdl_ten}</h2>
           <div className="flex flex-wrap gap-x-8 gap-y-1 text-sm text-slate-600">
             <p>
-              Phí hủy:{' '}
+              Phí hủy khi đơn đã thanh toán:{' '}
               <span className="font-semibold text-rose-600">
                 {Number(current.pphd_kdl_phantram).toFixed(2)}%
               </span>
             </p>
             <p>
-              Hủy miễn phí trước:{' '}
+              Thời hạn cho phép hủy sau thanh toán:{' '}
               <span className="font-semibold text-slate-800">
                 {current.pphd_kdl_thoigiandoi === null || current.pphd_kdl_thoigiandoi === undefined
-                  ? 'Không quy định'
-                  : `${current.pphd_kdl_thoigiandoi} giờ`}
+                  ? 'Không giới hạn giờ (trước giờ khởi hành)'
+                  : `Trong vòng ${current.pphd_kdl_thoigiandoi} giờ từ lúc thanh toán`}
               </span>
             </p>
             <p>Áp dụng từ: {formatDateTimeVN(current.pphd_kdl_thoigian)}</p>
           </div>
+          <p className="text-xs text-slate-500">
+            * Đơn đang Chờ thanh toán luôn được hủy miễn phí (0đ). Đơn Đã thanh toán chỉ được hủy trong thời hạn trên, trước giờ khởi hành dự kiến và chưa check-in vé nào.
+          </p>
           {current.pphd_kdl_mota && <p className="text-sm text-slate-500">{current.pphd_kdl_mota}</p>}
         </div>
       ) : (
@@ -121,7 +124,7 @@ export default function KdlPhiHuyPage() {
                   <th className="px-4 py-3 text-left font-semibold">Thời điểm</th>
                   <th className="px-4 py-3 text-left font-semibold">Tên chính sách</th>
                   <th className="px-4 py-3 text-left font-semibold">% Phí hủy</th>
-                  <th className="px-4 py-3 text-left font-semibold">Hủy miễn phí trước</th>
+                  <th className="px-4 py-3 text-left font-semibold">Thời hạn hủy sau thanh toán</th>
                 </tr>
               </thead>
               <tbody>
@@ -134,8 +137,8 @@ export default function KdlPhiHuyPage() {
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       {row.pphd_kdl_thoigiandoi === null || row.pphd_kdl_thoigiandoi === undefined
-                        ? 'Không quy định'
-                        : `${row.pphd_kdl_thoigiandoi} giờ`}
+                        ? 'Không giới hạn giờ'
+                        : `Trong vòng ${row.pphd_kdl_thoigiandoi} giờ`}
                     </td>
                   </tr>
                 ))}
@@ -175,7 +178,7 @@ export default function KdlPhiHuyPage() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">
-                Số giờ còn được hủy
+                Số giờ tối đa sau thanh toán còn được hủy
               </label>
               <input
                 type="number"

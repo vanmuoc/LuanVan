@@ -11,6 +11,11 @@ const DECISIONS = Object.freeze({
   DINH_CHI: 'Đình chỉ',
 });
 const VALID = new Set(Object.keys(DECISIONS));
+const ALLOWED_FROM = Object.freeze({
+  DA_DUYET: new Set(['CHUA_DUYET', 'DINH_CHI']),
+  DA_TU_CHOI: new Set(['CHUA_DUYET']),
+  DINH_CHI: new Set(['DA_DUYET']),
+});
 const KINDS = Object.freeze({
   'dich-vu': { list: 'listDichVu', find: 'findDichVu', insert: 'insertDichVuStatus', label: 'dịch vụ', name: 'dvkdl_ten', ma: 'dvkdl_ma', slug: 'dvkdl_slug' },
   'diem-tham-quan': { list: 'listDiemThamQuan', find: 'findDiemThamQuan', insert: 'insertDiemThamQuanStatus', label: 'điểm tham quan', name: 'dtq_ten', ma: 'dtq_ma', slug: 'dtq_slug' },
@@ -43,11 +48,20 @@ function assertDecision(payload) {
   }
 }
 
+function assertTransition(currentStatus, nextStatus, label) {
+  if (!currentStatus) return;
+  const allowed = ALLOWED_FROM[nextStatus];
+  if (!allowed || !allowed.has(currentStatus)) {
+    throw fail(409, ERROR_CODES.CONFLICT, `Không thể chuyển trạng thái ${label} hiện tại sang ${DECISIONS[nextStatus]}`);
+  }
+}
+
 async function moderate(kind, ma, payload) {
   const cfg = KINDS[kind];
   assertDecision(payload);
   const item = await model[cfg.find](ma);
   if (!item) throw fail(404, ERROR_CODES.NOT_FOUND, `Không tìm thấy ${cfg.label}`);
+  assertTransition(item.ttduyet_ma, payload.ttduyet_ma, cfg.label);
 
   const noidung = String(payload.noidung || '').trim() || 'Sàn đã duyệt sản phẩm';
   await withTransaction(async (client) => {

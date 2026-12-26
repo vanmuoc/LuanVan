@@ -106,34 +106,31 @@ const listTon = (dvkdlMa, tuNgay, denNgay, client = db) =>
   );
 
 const upsertTonRange = async (dvkdlMa, dtvMa, kgMa, dates, soluongton, sovetoida, client = db) => {
-  const params = [dtvMa, dvkdlMa, kgMa, dates, soluongton, sovetoida];
+  const minRow = await one(
+    `SELECT MIN(dvkdlton_sovetoidatrongngay) AS min_max FROM dvkdl_tonngay
+     WHERE dtv_ma = $1 AND dvkdl_ma = $2 AND kgpvkdl_ma = $3 AND dvkdlton_ngay = ANY($4::date[])`,
+    [dtvMa, dvkdlMa, kgMa, dates],
+    client
+  );
+  if (minRow?.min_max !== null && minRow?.min_max !== undefined && Number(soluongton) > Number(minRow.min_max)) {
+    return { exceededSnapshotMax: Number(minRow.min_max) };
+  }
   await rows(
     `INSERT INTO dvkdl_tonngay (dvkdlton_ngay, dvkdlton_soluongton, dvkdlton_sovetoidatrongngay, dtv_ma, dvkdl_ma, kgpvkdl_ma)
-     SELECT d, $5, $6, $1, $2, $3 FROM unnest($4::date[]) AS d
-     ON CONFLICT DO NOTHING`,
-    params,
+     SELECT d, $5, $6, $1, $2, $3 FROM unnest($4::date[]) AS d ON CONFLICT DO NOTHING`,
+    [dtvMa, dvkdlMa, kgMa, dates, soluongton, sovetoida],
     client
   );
   return rows(
-    `UPDATE dvkdl_tonngay
-     SET dvkdlton_soluongton = $5, dvkdlton_sovetoidatrongngay = $6
+    `UPDATE dvkdl_tonngay SET dvkdlton_soluongton = $5
      WHERE dtv_ma = $1 AND dvkdl_ma = $2 AND kgpvkdl_ma = $3 AND dvkdlton_ngay = ANY($4::date[])
      RETURNING dvkdlton_ngay`,
-    params,
+    [dtvMa, dvkdlMa, kgMa, dates, soluongton],
     client
   );
 };
 
 module.exports = {
-  listAnh,
-  insertAnh,
-  deleteAnh,
-  listVideo,
-  insertVideo,
-  deleteVideo,
-  listGiaMoiNhat,
-  insertGia,
-  existsKhungGioOfProduct,
-  listTon,
-  upsertTonRange,
+  listAnh, insertAnh, deleteAnh, listVideo, insertVideo, deleteVideo,
+  listGiaMoiNhat, insertGia, existsKhungGioOfProduct, listTon, upsertTonRange,
 };

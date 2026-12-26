@@ -4,6 +4,7 @@ const {
   optStr,
   validateEmail,
   validatePassword,
+  validateConfirmPassword,
   validateGps,
   normalizeAccountHolder,
   validateAccountNumber,
@@ -15,6 +16,7 @@ function validateKdlRegister(body = {}) {
   const kdl_mota = optStr(body.kdl_mota, 'kdl_mota', 'Mô tả giới thiệu', 5000, errors);
   const kdl_email = validateEmail(body.kdl_email, 'kdl_email', 'Email đăng nhập KDL', true, errors);
   const mat_khau = validatePassword(body.mat_khau, 'mat_khau', 'Mật khẩu', errors);
+  validateConfirmPassword(mat_khau, body.xac_nhan_mat_khau, 'xac_nhan_mat_khau', 'Xác nhận mật khẩu', errors);
   const xa_ma = reqStr(body.xa_ma, 'xa_ma', 'Xã / Phường', 50, errors);
   const dc_mota = reqStr(body.dc_mota, 'dc_mota', 'Địa chỉ chi tiết', 255, errors);
   const dc_gps = validateGps(body.dc_gps, 'dc_gps', 'Tọa độ GPS trên bản đồ', true, errors);
@@ -59,6 +61,7 @@ function validateKdlChangePassword(body = {}) {
   const errors = [];
   const mat_khau_cu = reqStr(body.mat_khau_cu, 'mat_khau_cu', 'Mật khẩu hiện tại', 200, errors);
   const mat_khau_moi = validatePassword(body.mat_khau_moi, 'mat_khau_moi', 'Mật khẩu mới', errors);
+  validateConfirmPassword(mat_khau_moi, body.xac_nhan_mat_khau, 'xac_nhan_mat_khau', 'Xác nhận mật khẩu mới', errors);
   throwIfErrors(errors);
   return { mat_khau_cu, mat_khau_moi };
 }

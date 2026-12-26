@@ -5,8 +5,16 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useDanhMucDiaChinh } from '../../hooks/useDanhMucDiaChinh';
 import { GpsMapPicker } from '../../components/common/GpsMapPicker';
+import { PasswordField } from '../../components/common/PasswordField';
 import { toApiError } from '../../config/http';
 import { ROUTES } from '../../constants/routes';
+
+const INPUT_CLS =
+  'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none';
+const INIT_FORM = {
+  kdl_ten: '', kdl_email: '', mat_khau: '', xac_nhan_mat_khau: '',
+  kdl_mota: '', xa_ma: '', dc_mota: '', dc_gps: '10.008200,105.716300',
+};
 
 export default function KdlRegisterPage() {
   const { registerKdl } = useAuth();
@@ -14,20 +22,13 @@ export default function KdlRegisterPage() {
   const navigate = useNavigate();
   const { tinhList, xaList, selectedThMa, setSelectedThMa, loadingXa } = useDanhMucDiaChinh();
 
-  const [form, setForm] = useState({
-    kdl_ten: '',
-    kdl_email: '',
-    mat_khau: '',
-    kdl_mota: '',
-    xa_ma: '',
-    dc_mota: '',
-    dc_gps: '10.008200,105.716300',
-  });
+  const [form, setForm] = useState(INIT_FORM);
   const [imageFiles, setImageFiles] = useState([]);
   const [mainIndex, setMainIndex] = useState(0);
   const [videoFiles, setVideoFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
+  const pwdMismatch = form.xac_nhan_mat_khau.length > 0 && form.xac_nhan_mat_khau !== form.mat_khau;
   const selectedXa = xaList.find((x) => x.xa_ma === form.xa_ma);
   const selectedTinh = tinhList.find((t) => t.th_ma === selectedThMa);
   const fallbackGps = selectedXa?.xa_gps || selectedTinh?.th_gps || '';
@@ -41,21 +42,24 @@ export default function KdlRegisterPage() {
 
   const handleXaChange = (xaMa) => {
     const xa = xaList.find((x) => x.xa_ma === xaMa);
-    setForm((f) => ({
-      ...f,
-      xa_ma: xaMa,
-      dc_gps: xa?.xa_gps || f.dc_gps,
-    }));
+    setForm((f) => ({ ...f, xa_ma: xaMa, dc_gps: xa?.xa_gps || f.dc_gps }));
   };
 
   const handleImagePick = (e) => {
-    const files = Array.from(e.target.files || []);
-    setImageFiles(files);
+    setImageFiles(Array.from(e.target.files || []));
     setMainIndex(0);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (form.mat_khau.length < 8 || !/[A-Za-z]/.test(form.mat_khau) || !/\d/.test(form.mat_khau)) {
+      toast.error('Mật khẩu phải có ít nhất 8 ký tự, bao gồm cả chữ cái và chữ số');
+      return;
+    }
+    if (form.mat_khau !== form.xac_nhan_mat_khau) {
+      toast.error('Xác nhận mật khẩu không khớp, vui lòng kiểm tra lại');
+      return;
+    }
     if (imageFiles.length < 1) {
       toast.error('Vui lòng chọn ít nhất 1 hình ảnh giới thiệu Khu du lịch');
       return;
@@ -104,102 +108,61 @@ export default function KdlRegisterPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-1">Tên Khu du lịch *</label>
-              <input
-                type="text"
-                required
-                value={form.kdl_ten}
-                onChange={(e) => setForm((f) => ({ ...f, kdl_ten: e.target.value }))}
-                placeholder="VD: Khu Du Lịch Sinh Thái Tràng An"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">
-                Email đăng nhập (cố định không đổi sau đăng ký) *
-              </label>
-              <input
-                type="email"
-                required
-                value={form.kdl_email}
-                onChange={(e) => setForm((f) => ({ ...f, kdl_email: e.target.value }))}
-                placeholder="partner@khudulich.vn"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">Mật khẩu *</label>
-              <input
-                type="password"
-                required
-                value={form.mat_khau}
-                onChange={(e) => setForm((f) => ({ ...f, mat_khau: e.target.value }))}
-                placeholder=">= 8 ký tự gồm chữ & số"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
+              <input type="text" required value={form.kdl_ten} onChange={(e) => setForm((f) => ({ ...f, kdl_ten: e.target.value }))} placeholder="VD: Khu Du Lịch Sinh Thái Tràng An" className={INPUT_CLS} />
             </div>
 
             <div className="md:col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Email đăng nhập (cố định không đổi sau đăng ký) *</label>
+              <input type="email" required value={form.kdl_email} onChange={(e) => setForm((f) => ({ ...f, kdl_email: e.target.value }))} placeholder="partner@khudulich.vn" className={INPUT_CLS} />
+            </div>
+
+            <PasswordField
+              label="Mật khẩu *"
+              required
+              autoComplete="new-password"
+              value={form.mat_khau}
+              onChange={(e) => setForm((f) => ({ ...f, mat_khau: e.target.value }))}
+              placeholder=">= 8 ký tự gồm chữ & số"
+            />
+
+            <PasswordField
+              label="Xác nhận mật khẩu *"
+              required
+              autoComplete="new-password"
+              value={form.xac_nhan_mat_khau}
+              onChange={(e) => setForm((f) => ({ ...f, xac_nhan_mat_khau: e.target.value }))}
+              placeholder="Nhập lại mật khẩu"
+              error={pwdMismatch ? 'Xác nhận mật khẩu chưa khớp' : ''}
+            />
+
+            <div className="md:col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-1">Mô tả giới thiệu</label>
-              <textarea
-                rows={3}
-                value={form.kdl_mota}
-                onChange={(e) => setForm((f) => ({ ...f, kdl_mota: e.target.value }))}
-                placeholder="Giới thiệu nét đặc sắc, cảnh quan và trải nghiệm nổi bật của Khu du lịch..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
+              <textarea rows={3} value={form.kdl_mota} onChange={(e) => setForm((f) => ({ ...f, kdl_mota: e.target.value }))} placeholder="Giới thiệu nét đặc sắc, cảnh quan và trải nghiệm nổi bật của Khu du lịch..." className={INPUT_CLS} />
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">Tỉnh / Thành phố *</label>
-              <select
-                required
-                value={selectedThMa}
-                onChange={(e) => handleTinhChange(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              >
+              <select required value={selectedThMa} onChange={(e) => handleTinhChange(e.target.value)} className={INPUT_CLS}>
                 <option value="">-- Chọn Tỉnh / Thành phố --</option>
                 {tinhList.map((t) => (
-                  <option key={t.th_ma} value={t.th_ma}>
-                    {t.th_ten}
-                  </option>
+                  <option key={t.th_ma} value={t.th_ma}>{t.th_ten}</option>
                 ))}
               </select>
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">Xã / Phường / Thị trấn *</label>
-              <select
-                required
-                disabled={!selectedThMa || loadingXa}
-                value={form.xa_ma}
-                onChange={(e) => handleXaChange(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-100"
-              >
-                <option value="">
-                  {loadingXa ? 'Đang tải danh sách xã...' : '-- Chọn Xã / Phường --'}
-                </option>
+              <select required disabled={!selectedThMa || loadingXa} value={form.xa_ma} onChange={(e) => handleXaChange(e.target.value)} className={`${INPUT_CLS} disabled:bg-slate-100`}>
+                <option value="">{loadingXa ? 'Đang tải danh sách xã...' : '-- Chọn Xã / Phường --'}</option>
                 {xaList.map((x) => (
-                  <option key={x.xa_ma} value={x.xa_ma}>
-                    {x.xa_ten}
-                  </option>
+                  <option key={x.xa_ma} value={x.xa_ma}>{x.xa_ten}</option>
                 ))}
               </select>
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-semibold text-slate-700 mb-1">
-                Số nhà, đường / ấp / thôn chi tiết *
-              </label>
-              <input
-                type="text"
-                required
-                value={form.dc_mota}
-                onChange={(e) => setForm((f) => ({ ...f, dc_mota: e.target.value }))}
-                placeholder="VD: 335 Lộ Vòng Cung, Ấp Nhơn Mỹ"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
-              />
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Số nhà, đường / ấp / thôn chi tiết *</label>
+              <input type="text" required value={form.dc_mota} onChange={(e) => setForm((f) => ({ ...f, dc_mota: e.target.value }))} placeholder="VD: 335 Lộ Vòng Cung, Ấp Nhơn Mỹ" className={INPUT_CLS} />
             </div>
           </div>
 
@@ -278,7 +241,7 @@ export default function KdlRegisterPage() {
             </Link>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || pwdMismatch}
               className="touch-target inline-flex items-center px-7 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-sm font-bold shadow disabled:opacity-60"
             >
               {submitting ? 'Đang khởi tạo KDL...' : 'Hoàn tất Đăng ký Khu du lịch'}

@@ -3,7 +3,9 @@ const { ok } = require('../../shared/http/respond');
 
 async function listPublic(req, res) {
   const khMa = req.auth?.role === 'KH' ? req.auth.kh_ma : null;
-  return ok(res, await service.listPublic(khMa));
+  const kdlSlug = req.query?.kdl_slug ? String(req.query.kdl_slug).trim() : '';
+  const data = kdlSlug ? await service.listPublic(khMa, kdlSlug) : await service.listPublic(khMa);
+  return ok(res, data);
 }
 
 async function listWallet(req, res) {
