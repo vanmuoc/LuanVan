@@ -36,7 +36,6 @@ export function ProductCard({ kind = 'dich-vu', item }) {
   const buys = Number(item[spec.buys]) || 0;
   const likes = Number(item[spec.likes]) || 0;
   const maxPerDay = Number(item[spec.max]) || 0;
-  const eyebrow = [item[spec.group], item[spec.category]].filter(Boolean).join(' · ') || spec.label;
 
   return (
     <article className="group rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:border-brand-500/50 hover:shadow-md overflow-hidden flex flex-col">
@@ -63,9 +62,16 @@ export function ProductCard({ kind = 'dich-vu', item }) {
       </div>
 
       <div className="p-4 flex flex-col gap-1.5 flex-1">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700 line-clamp-1">
-          {eyebrow}
-        </p>
+        <div className="flex flex-col gap-0.5">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700 line-clamp-1">
+            {item[spec.group] || spec.label}
+          </p>
+          {item[spec.category] && (
+            <p className="text-[11px] font-semibold text-slate-500 line-clamp-2">
+              {item[spec.category]}
+            </p>
+          )}
+        </div>
 
         <EntityNewTabLink
           type={spec.type}

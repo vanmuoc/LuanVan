@@ -9,7 +9,10 @@ export function ProductCardSkeleton({ count = 8, gridClassName = 'grid grid-cols
         >
           <div className="aspect-[16/10] w-full bg-slate-200/80" />
           <div className="p-4 space-y-2.5 flex-1">
-            <div className="h-3 w-1/3 rounded bg-slate-200/80" />
+            <div className="space-y-1.5">
+              <div className="h-3 w-1/3 rounded bg-slate-200/80" />
+              <div className="h-3 w-3/5 rounded bg-slate-100" />
+            </div>
             <div className="h-4 w-4/5 rounded bg-slate-200/80" />
             <div className="h-3 w-3/5 rounded bg-slate-100" />
             <div className="flex gap-2 pt-1">

@@ -32,7 +32,7 @@ function StatChip({ icon: Icon, label, value }) {
 }
 
 /** Khối chi tiết công khai bố cục 2 cột dùng chung cho Dịch vụ, Điểm tham quan & Live Preview KDL. */
-export function ProductDetailView({ kind, data, disableSticky = false }) {
+export function ProductDetailView({ kind, data }) {
   const cfg = FIELDS[kind];
   const minPrice = useMemo(() => {
     const prices = (data?.bang_gia || []).map((g) => Number(g.gia)).filter((n) => Number.isFinite(n));
@@ -53,7 +53,6 @@ export function ProductDetailView({ kind, data, disableSticky = false }) {
         maxTickets={data[cfg.max]}
         shiftCount={shifts.length}
         categoryLabel={data[cfg.group] || cfg.label}
-        disableSticky={disableSticky}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

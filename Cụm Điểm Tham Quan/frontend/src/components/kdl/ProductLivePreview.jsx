@@ -117,7 +117,7 @@ export function ProductLivePreview({
 
       <div className="p-4 sm:p-5 max-h-[75dvh] overflow-y-auto">
         {mode === 'detail' ? (
-          <ProductDetailView kind={publicKind} data={previewData} disableSticky />
+          <ProductDetailView kind={publicKind} data={previewData} />
         ) : (
           <div className="max-w-sm mx-auto py-4 space-y-2">
             <p className="text-xs text-center text-slate-500">Hiển thị trên Trang chủ &amp; Danh sách Khám phá</p>

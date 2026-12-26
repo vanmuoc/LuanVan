@@ -2,18 +2,14 @@ import { Building2, Clock, MapPin, Ticket } from 'lucide-react';
 import { EntityNewTabLink } from './EntityNewTabLink';
 import { formatCurrencyVND } from '../../utils/formatters';
 
-/** Thanh tóm tắt Giá thấp nhất & thông tin Khu du lịch ghim đỉnh trang chi tiết (tắt sticky khi ở trong Live Preview). */
+/** Thanh tóm tắt Giá thấp nhất & thông tin Khu du lịch ở đầu trang chi tiết (không ghim khi cuộn). */
 export function ProductDetailSummaryBar({
-  minPrice, kdlTen, kdlSlug, maxTickets, shiftCount, categoryLabel, disableSticky = false,
+  minPrice, kdlTen, kdlSlug, maxTickets, shiftCount, categoryLabel,
 }) {
-  const stickyCls = disableSticky ? '' : 'sticky z-20';
-  const stickyStyle = disableSticky ? undefined : { top: 'var(--app-header-h, 64px)' };
-
   return (
     <section
       aria-label="Giá và thông tin khu du lịch"
-      style={stickyStyle}
-      className={`${stickyCls} rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur shadow-sm overflow-hidden`}
+      className="rounded-2xl border border-slate-200/90 bg-white shadow-sm overflow-hidden"
     >
       <div className="p-4 flex flex-col lg:flex-row lg:items-center lg:gap-6 gap-4">
         <div className="lg:pr-6 lg:border-r lg:border-slate-200 shrink-0">
