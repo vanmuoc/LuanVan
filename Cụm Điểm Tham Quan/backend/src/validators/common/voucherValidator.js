@@ -89,6 +89,7 @@ function validateKdlVoucher(body = {}) {
     mgg_kdl_phantram,
     mgg_kdl_sotiengiamtoidamoilan,
     mgg_kdl_trangthai,
+    ...(parseOptionalBoolean(body.remove_hinhanh) === true ? { remove_hinhanh: true } : {}),
   };
 }
 
@@ -126,6 +127,8 @@ function validateSanVoucher(body = {}) {
     mgg_san_giatridontoithieu,
     mgg_san_trangthai,
     thong_bao_toan_san: parseOptionalBoolean(body.thong_bao_toan_san) === true,
+    ...(parseOptionalBoolean(body.remove_hinhanh) === true ? { remove_hinhanh: true } : {}),
+    ...(parseOptionalBoolean(body.remove_video) === true ? { remove_video: true } : {}),
   };
 }
 

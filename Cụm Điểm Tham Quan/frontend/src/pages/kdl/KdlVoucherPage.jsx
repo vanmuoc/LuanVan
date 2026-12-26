@@ -51,7 +51,13 @@ const FIELDS = [
     placeholder: 'Không giới hạn',
     hint: 'Để trống nếu không giới hạn số tiền giảm.',
   },
-  { key: 'mgg_kdl_hinhanh', label: 'Ảnh voucher (URL)', placeholder: 'https://...' },
+  {
+    key: 'mgg_kdl_hinhanh',
+    label: 'Ảnh voucher',
+    type: 'image',
+    removeKey: 'remove_hinhanh',
+    hint: 'Ảnh minh họa hiển thị trên thẻ voucher.',
+  },
   { key: 'mgg_kdl_mota', label: 'Mô tả điều kiện áp dụng', type: 'textarea', placeholder: 'Mô tả ngắn gọn điều kiện sử dụng mã...' },
   {
     key: 'mgg_kdl_trangthai',
@@ -109,6 +115,7 @@ function toPayload(form) {
     mgg_kdl_ten: form.mgg_kdl_ten,
     mgg_kdl_mota: form.mgg_kdl_mota,
     mgg_kdl_hinhanh: form.mgg_kdl_hinhanh,
+    ...(form.remove_hinhanh ? { remove_hinhanh: true } : {}),
     mgg_kdl_thoigianbatdau: form.mgg_kdl_thoigianbatdau,
     mgg_kdl_thoigianketthuc: form.mgg_kdl_thoigianketthuc,
     mgg_kdl_soluongconlai: form.mgg_kdl_soluongconlai,

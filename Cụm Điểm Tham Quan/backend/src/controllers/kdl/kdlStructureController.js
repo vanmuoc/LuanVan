@@ -40,7 +40,7 @@ function handlersFor(kind) {
 }
 
 async function deXuat(req, res) {
-  const data = await service.deXuatDanhMuc(req.auth.kdl_ma, req.body);
+  const data = await service.deXuatDanhMuc(req.auth.kdl_ma, req.body, req.files || {});
   return created(res, data, data.message);
 }
 

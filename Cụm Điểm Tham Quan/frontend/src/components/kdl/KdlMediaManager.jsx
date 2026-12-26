@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, Film, Star, Trash2 } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/formatters';
+import { validatePickedFile } from '../../utils/mediaUpload';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
 export function KdlMediaManager({ images = [], videos = [], onUpload, onSetMain, onDeleteImage, onDeleteVideo, onError }) {
@@ -10,7 +11,12 @@ export function KdlMediaManager({ images = [], videos = [], onUpload, onSetMain,
 
   const handleFilesSelected = async (e) => {
     const files = Array.from(e.target.files || []);
+    if (fileInputRef.current) fileInputRef.current.value = '';
     if (!files.length) return;
+    for (const f of files) {
+      const msg = validatePickedFile(f, f.type.startsWith('video/') ? 'video' : 'image');
+      if (msg) return onError?.({ response: { data: { message: msg } } });
+    }
     const fd = new FormData();
     files.forEach((f) => fd.append(f.type.startsWith('video/') ? 'videos' : 'images', f));
     setBusy(true);
@@ -20,7 +26,6 @@ export function KdlMediaManager({ images = [], videos = [], onUpload, onSetMain,
       onError?.(err);
     } finally {
       setBusy(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -34,7 +39,7 @@ export function KdlMediaManager({ images = [], videos = [], onUpload, onSetMain,
           </p>
         </div>
         <div>
-          <input ref={fileInputRef} type="file" multiple accept="image/*,video/mp4,video/webm" onChange={handleFilesSelected} className="hidden" />
+          <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={handleFilesSelected} className="hidden" />
           <button
             type="button"
             disabled={busy}

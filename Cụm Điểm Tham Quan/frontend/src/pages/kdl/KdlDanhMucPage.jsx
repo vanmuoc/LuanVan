@@ -1,28 +1,29 @@
 import { useState } from 'react';
 import { FolderTree } from 'lucide-react';
 import { KdlCatalogTab } from '../../components/kdl/KdlCatalogTab';
+import { CatalogIconCell } from '../../components/common/CatalogIconCell';
 
 const DV_FIELDS = [
   { key: 'dmdvkdl_ten', label: 'Tên danh mục dịch vụ', required: true, placeholder: 'Ví dụ: Đồ uống' },
-  { key: 'dmdvkdl_icon', label: 'Icon (URL hoặc emoji)', placeholder: 'Ví dụ: 🥤' },
+  { key: 'dmdvkdl_icon', label: 'Icon danh mục dịch vụ', type: 'icon', placeholder: 'Hoặc nhập emoji (VD: 🥤)' },
   { key: 'dmdvkdl_mota', label: 'Mô tả', type: 'textarea' },
 ];
 
 const DV_COLUMNS = [
   { key: 'dmdvkdl_ten', label: 'Danh mục dịch vụ' },
-  { key: 'dmdvkdl_icon', label: 'Icon', render: (r) => r.dmdvkdl_icon || '—' },
+  { key: 'dmdvkdl_icon', label: 'Icon', render: (r) => <CatalogIconCell value={r.dmdvkdl_icon} alt={r.dmdvkdl_ten} /> },
   { key: 'dmdvkdl_mota', label: 'Mô tả', render: (r) => r.dmdvkdl_mota || '—' },
 ];
 
 const DTQ_FIELDS = [
   { key: 'dmdtq_ten', label: 'Tên danh mục điểm tham quan', required: true, placeholder: 'Ví dụ: Khu bảo tồn' },
-  { key: 'dmdtq_icon', label: 'Icon (URL hoặc emoji)', placeholder: 'Ví dụ: 🌿' },
+  { key: 'dmdtq_icon', label: 'Icon danh mục điểm tham quan', type: 'icon', placeholder: 'Hoặc nhập emoji (VD: 🌿)' },
   { key: 'dmdtq_mota', label: 'Mô tả', type: 'textarea' },
 ];
 
 const DTQ_COLUMNS = [
   { key: 'dmdtq_ten', label: 'Danh mục điểm tham quan' },
-  { key: 'dmdtq_icon', label: 'Icon', render: (r) => r.dmdtq_icon || '—' },
+  { key: 'dmdtq_icon', label: 'Icon', render: (r) => <CatalogIconCell value={r.dmdtq_icon} alt={r.dmdtq_ten} /> },
   { key: 'dmdtq_mota', label: 'Mô tả', render: (r) => r.dmdtq_mota || '—' },
 ];
 

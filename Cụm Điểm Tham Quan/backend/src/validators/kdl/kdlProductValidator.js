@@ -29,7 +29,21 @@ function nonNegInt(val, field, label, errors, fallback = null) {
 }
 
 function parseIdList(val, field, label, errors) {
-  const raw = Array.isArray(val) ? val : [];
+  let raw = [];
+  if (Array.isArray(val)) raw = val;
+  else if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        raw = Array.isArray(parsed) ? parsed : [trimmed];
+      } catch {
+        raw = [trimmed];
+      }
+    } else if (trimmed) {
+      raw = [trimmed];
+    }
+  }
   const ids = [...new Set(raw.map((x) => String(x ?? '').trim()).filter(Boolean))];
   if (!ids.length) errors.push({ field, message: `Vui lòng chọn ít nhất 1 ${label.toLowerCase()}` });
   if (ids.some((id) => id.length > 50)) errors.push({ field, message: `${label} không hợp lệ` });

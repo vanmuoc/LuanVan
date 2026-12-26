@@ -1,17 +1,9 @@
-const fs = require('fs');
-const path = require('path');
-const env = require('../../config/env');
 const kdlMediaModel = require('../../models/kdl/kdlMediaModel');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 const { withTransaction } = require('../../shared/utils/tx');
 const { nextCode } = require('../../shared/utils/codeGenerator');
-
-function unlinkLocalUpload(publicUrl) {
-  if (!publicUrl || !String(publicUrl).startsWith('/uploads/')) return;
-  const rel = String(publicUrl).replace(/^\/uploads\//, '');
-  fs.unlink(path.join(env.UPLOAD_DIR, rel), () => {});
-}
+const { unlinkLocalUpload } = require('../../shared/utils/uploadFiles');
 
 async function addMedia(kdlMa, images = [], videos = []) {
   if (!images.length && !videos.length) {

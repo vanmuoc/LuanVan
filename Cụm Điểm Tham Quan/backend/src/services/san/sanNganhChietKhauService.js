@@ -1,5 +1,6 @@
 const model = require('../../models/san/sanNganhChietKhauModel');
 const codeGenerator = require('../../shared/utils/codeGenerator');
+const { unlinkIfReplaced, unlinkLocalUpload } = require('../../shared/utils/uploadFiles');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 
@@ -63,6 +64,7 @@ async function update(ma, payload) {
   }
   const updated = await model.updateNganh(ma, payload);
   if (!updated) throw new AppError(ERROR_CODES.NOT_FOUND, 404, NOT_FOUND_MSG);
+  unlinkIfReplaced(current.ndv_icon, updated.ndv_icon);
   return updated;
 }
 
@@ -77,6 +79,7 @@ async function remove(ma) {
     throw conflict('Ngành dịch vụ đã có biểu phí hoặc sản phẩm đang sử dụng, không thể xóa');
   }
   await model.deleteNganh(ma);
+  unlinkLocalUpload(current.ndv_icon);
   return { deleted: true };
 }
 

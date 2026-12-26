@@ -1,5 +1,6 @@
 const model = require('../../models/san/sanBaseCatalogModel');
 const codeGenerator = require('../../shared/utils/codeGenerator');
+const { unlinkIfReplaced, unlinkLocalUpload } = require('../../shared/utils/uploadFiles');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 
@@ -24,7 +25,9 @@ const DEFS = Object.freeze({
     table: 'nganhang',
     column: 'nhg_ma',
     nameField: 'nhg_ten',
+    mediaField: 'nhg_logo',
     list: 'listNganHang',
+    find: 'findNganHang',
     byTen: 'findNganHangByTen',
     insert: 'insertNganHang',
     update: 'updateNganHang',
@@ -36,7 +39,9 @@ const DEFS = Object.freeze({
     table: 'loaidichvukdl',
     column: 'ldvkql_ma',
     nameField: 'ldvkql_ten',
+    mediaField: 'ldvkql_icon',
     list: 'listLoaiDichVu',
+    find: 'findLoaiDichVu',
     byTen: 'findLoaiDichVuByTen',
     insert: 'insertLoaiDichVu',
     update: 'updateLoaiDichVu',
@@ -48,7 +53,9 @@ const DEFS = Object.freeze({
     table: 'loaidiemthamquan',
     column: 'ldtq_ma',
     nameField: 'ldtq_ten',
+    mediaField: 'ldtq_icon',
     list: 'listLoaiDiemThamQuan',
+    find: 'findLoaiDiemThamQuan',
     byTen: 'findLoaiDiemThamQuanByTen',
     insert: 'insertLoaiDiemThamQuan',
     update: 'updateLoaiDiemThamQuan',
@@ -80,16 +87,19 @@ async function create(kind, payload) {
 async function update(kind, ma, payload) {
   const def = defOf(kind);
   if (await model[def.byTen](payload[def.nameField], ma)) throw duplicate(def, payload[def.nameField]);
+  const prev = def.find && typeof model[def.find] === 'function' ? await model[def.find](ma) : null;
   const updated = await model[def.update](ma, payload);
   if (!updated) throw new AppError(ERROR_CODES.NOT_FOUND, 404, `Không tìm thấy ${def.label.toLowerCase()}`);
+  if (def.mediaField && prev) unlinkIfReplaced(prev[def.mediaField], updated[def.mediaField]);
   return updated;
 }
 
 async function remove(kind, ma) {
   const def = defOf(kind);
+  let removed = null;
   try {
-    const affected = await model[def.remove](ma);
-    if (!affected) throw new AppError(ERROR_CODES.NOT_FOUND, 404, `Không tìm thấy ${def.label.toLowerCase()}`);
+    removed = await model[def.remove](ma);
+    if (!removed) throw new AppError(ERROR_CODES.NOT_FOUND, 404, `Không tìm thấy ${def.label.toLowerCase()}`);
   } catch (err) {
     if (err instanceof AppError) throw err;
     if (err && err.code === '23503') {
@@ -100,6 +110,9 @@ async function remove(kind, ma) {
       );
     }
     throw err;
+  }
+  if (def.mediaField && removed && typeof removed === 'object') {
+    unlinkLocalUpload(removed[def.mediaField]);
   }
   return { deleted: true };
 }

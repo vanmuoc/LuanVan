@@ -2,7 +2,8 @@ const model = require('../../models/kdl/dichVuKdlModel');
 const priceStock = require('../../models/kdl/dichVuPriceStockModel');
 const guard = require('../../shared/services/ownershipGuard');
 const reviewSubmit = require('../../shared/services/reviewSubmitService');
-const { unlinkLocalUpload } = require('./kdlMediaService');
+const { unlinkLocalUpload } = require('../../shared/utils/uploadFiles');
+const mediaHelper = require('./kdlProductMediaHelper');
 const { nextCode } = require('../../shared/utils/codeGenerator');
 const { encodeEntitySlug } = require('../../shared/utils/slugToken');
 const { buildDateRange, todayVn, shiftDate } = require('../../shared/utils/dateRange');
@@ -46,32 +47,37 @@ async function getDichVu(kdlMa, ma) {
     hinh_anh, video, bang_gia,
   });
 }
-async function createDichVu(kdlMa, payload) {
+async function createDichVu(kdlMa, payload, files = null) {
   await assertRefs(kdlMa, payload);
+  const uploaded = mediaHelper.normalizeUploadedFiles(files);
   const ma = await withTransaction(async (client) => {
     const dma = await nextCode('DV', 'dichvu_kdl', 'dvkdl_ma', 6, client);
     await model.insertDichVu(dma, payload, client);
     await model.replaceKdv(dma, payload.kdv_ma, client);
     await model.replaceKhungGio(dma, payload.kgpvkdl_ma, client);
+    await mediaHelper.appendProductMedia(priceStock, MEDIA, dma, uploaded, client);
     await model.insertStatus(dma, TT_CHUA_GUI, 'Tạo mới dịch vụ', client);
     return dma;
   });
   return getDichVu(kdlMa, ma);
 }
 
-async function updateDichVu(kdlMa, ma, payload) {
+async function updateDichVu(kdlMa, ma, payload, files = null) {
   requireFound(await model.findDichVu(ma, kdlMa));
   await assertRefs(kdlMa, payload);
+  const uploaded = mediaHelper.normalizeUploadedFiles(files);
   await withTransaction(async (client) => {
     await model.updateDichVu(ma, payload, client);
     await model.replaceKdv(ma, payload.kdv_ma, client);
     await model.replaceKhungGio(ma, payload.kgpvkdl_ma, client);
+    await mediaHelper.appendProductMedia(priceStock, MEDIA, ma, uploaded, client);
     await model.insertStatus(ma, TT_CHUA_GUI, 'Cập nhật thông tin dịch vụ', client);
   });
   return getDichVu(kdlMa, ma);
 }
 async function deleteDichVu(kdlMa, ma) {
   requireFound(await model.findDichVu(ma, kdlMa));
+  const mediaUrls = await mediaHelper.listProductMediaUrls(priceStock, ma);
   try {
     const affected = await model.deleteDichVu(ma, kdlMa);
     if (!affected) throw new AppError(ERROR_CODES.NOT_FOUND, 404, NOT_FOUND);
@@ -80,27 +86,17 @@ async function deleteDichVu(kdlMa, ma) {
     if (err && err.code === '23503') throw new AppError(ERROR_CODES.FK_CONSTRAINT, 409, 'Dịch vụ đã phát sinh trong lịch trình, không thể xóa');
     throw err;
   }
+  mediaHelper.cleanupProductMediaUrls(mediaUrls);
   return { deleted: true, message: 'Đã xóa dịch vụ' };
 }
-async function addMediaItems(ma, kind, items, client) {
-  const cfg = MEDIA[kind];
-  let order = (await priceStock[cfg.list](ma, client)).length;
-  for (const item of items) {
-    const code = await nextCode(cfg.prefix, cfg.table, cfg.col, 6, client);
-    await priceStock[cfg.insert](code, ma, { ...item, thutu: order }, client);
-    order += 1;
-  }
-}
-async function addMedia(kdlMa, ma, body) {
+async function addMedia(kdlMa, ma, body = {}, files = null) {
   requireFound(await model.findDichVu(ma, kdlMa));
-  const images = body.hinh_anh || [];
-  const videos = body.video || [];
-  if (!images.length && !videos.length) {
+  const merged = mediaHelper.mergeMediaInput(body, files);
+  if (!merged.hinh_anh.length && !merged.video.length) {
     throw new AppError(ERROR_CODES.VALIDATION_ERROR, 422, 'Vui lòng chọn ít nhất 1 ảnh hoặc video để tải lên');
   }
   await withTransaction(async (client) => {
-    if (images.length) await addMediaItems(ma, 'anh', images, client);
-    if (videos.length) await addMediaItems(ma, 'video', videos, client);
+    await mediaHelper.appendProductMedia(priceStock, MEDIA, ma, merged, client);
     await model.insertStatus(ma, TT_CHUA_GUI, 'Cập nhật ảnh/video dịch vụ', client);
   });
   return getDichVu(kdlMa, ma);

@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { NganhMatrixTable } from '../../components/san/NganhMatrixTable';
 import { NganhTreeItem } from '../../components/san/NganhTreeItem';
 import { ChietKhauHistoryModal } from '../../components/san/ChietKhauHistoryModal';
+import { MediaFileInput } from '../../components/common/MediaFileInput';
 
 const EMPTY_FORM = { ndv_ten: '', ndv_mota: '', ndv_icon: '', ndv_ma_cha: '' };
 const INPUT_CLS =
@@ -246,8 +247,13 @@ export default function SanNganhDichVuPage() {
             <textarea rows={3} maxLength={2000} value={form.ndv_mota} onChange={(e) => setForm((f) => ({ ...f, ndv_mota: e.target.value }))} className={INPUT_CLS} />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">Ảnh đại diện / Icon (URL hoặc emoji)</label>
-            <input type="text" value={form.ndv_icon} onChange={(e) => setForm((f) => ({ ...f, ndv_icon: e.target.value }))} placeholder="VD: 🎢 hoặc https://..." className={INPUT_CLS} />
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Ảnh đại diện / Icon (Tải file hoặc Emoji)</label>
+            <MediaFileInput
+              kind="icon"
+              value={form.ndv_icon}
+              placeholder="Hoặc nhập emoji (VD: 🎢)"
+              onChange={(val) => setForm((f) => ({ ...f, ndv_icon: val }))}
+            />
           </div>
           <div className="flex justify-end gap-2.5 pt-2">
             <button type="button" onClick={() => setFormOpen(false)} disabled={saving} className="touch-target px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Hủy</button>

@@ -1,6 +1,7 @@
 const model = require('../../models/kdl/kdlStructureModel');
 const codeGenerator = require('../../shared/utils/codeGenerator');
 const notificationService = require('../../shared/services/notificationService');
+const { unlinkIfReplaced, unlinkLocalUpload } = require('../../shared/utils/uploadFiles');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 
@@ -32,6 +33,7 @@ const DEFS = Object.freeze({
     table: 'danhmucdv_kdl',
     column: 'dmdvkdl_ma',
     nameField: 'dmdvkdl_ten',
+    mediaField: 'dmdvkdl_icon',
     list: 'listDanhMucDv',
     find: 'findDanhMucDv',
     byTen: 'findDanhMucDvByTen',
@@ -46,6 +48,7 @@ const DEFS = Object.freeze({
     table: 'danhmucdiemthamquan',
     column: 'dmdtq_ma',
     nameField: 'dmdtq_ten',
+    mediaField: 'dmdtq_icon',
     list: 'listDanhMucDtq',
     find: 'findDanhMucDtq',
     byTen: 'findDanhMucDtqByTen',
@@ -81,18 +84,21 @@ async function create(kind, kdlMa, payload) {
 
 async function update(kind, kdlMa, ma, payload) {
   const def = defOf(kind);
-  if (!(await model[def.find](ma, kdlMa))) throw notFound(def);
+  const current = await model[def.find](ma, kdlMa);
+  if (!current) throw notFound(def);
   if (await model[def.byTen](kdlMa, payload[def.nameField], ma)) {
     throw new AppError(ERROR_CODES.DUPLICATE_RESOURCE, 409, `${def.label} "${payload[def.nameField]}" đã tồn tại`);
   }
   const updated = await model[def.update](ma, kdlMa, payload);
   if (!updated) throw notFound(def);
+  if (def.mediaField) unlinkIfReplaced(current[def.mediaField], updated[def.mediaField]);
   return updated;
 }
 
 async function remove(kind, kdlMa, ma) {
   const def = defOf(kind);
-  if (!(await model[def.find](ma, kdlMa))) throw notFound(def);
+  const current = await model[def.find](ma, kdlMa);
+  if (!current) throw notFound(def);
   const refs = await model[def.countRefs](ma);
 
   if (kind === 'khu_dich_vu') {
@@ -115,18 +121,21 @@ async function remove(kind, kdlMa, ma) {
     }
     throw err;
   }
+  if (def.mediaField) unlinkLocalUpload(current[def.mediaField]);
   return { deleted: true };
 }
 
-async function deXuatDanhMuc(kdlMa, payload) {
+async function deXuatDanhMuc(kdlMa, payload, uploaded = {}) {
   const kdl = await model.findKdlProfile(kdlMa);
   if (!kdl) throw new AppError(ERROR_CODES.NOT_FOUND, 404, 'Không tìm thấy khu du lịch');
   const label = LOAI_LABEL[payload.loai_de_xuat];
   const ten = `[Đề xuất danh mục] ${label} - ${payload.ten_de_xuat}`;
   const moTa = payload.mo_ta ? `Mô tả: ${payload.mo_ta}` : 'Không kèm mô tả.';
   const noidung = `KDL ${kdl.kdl_ten} (${kdl.kdl_email || 'chưa cập nhật email'}) đề xuất bổ sung ${label.toLowerCase()} "${payload.ten_de_xuat}". ${moTa}`;
-  const tbs_ma = await notificationService.notifySan({ ten, noidung });
-  return { tbs_ma, message: 'Đã gửi đề xuất danh mục tới Admin Sàn' };
+  const files = (uploaded.files || []).map((f) => f._publicUrl).filter(Boolean);
+  const images = (uploaded.images || []).map((f) => ({ link: f._publicUrl, mota: f._decodedName || null }));
+  const tbs_ma = await notificationService.notifySan({ ten, noidung, files, images });
+  return { tbs_ma, files, images, message: 'Đã gửi đề xuất danh mục tới Admin Sàn' };
 }
 
 module.exports = {

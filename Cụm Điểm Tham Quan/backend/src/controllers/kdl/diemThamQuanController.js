@@ -9,17 +9,17 @@ async function detail(req, res) {
   return ok(res, await service.getDiemThamQuan(kdlMa(req), req.params.ma));
 }
 async function create(req, res) {
-  return created(res, await service.createDiemThamQuan(kdlMa(req), req.body), 'Đã thêm điểm tham quan');
+  return created(res, await service.createDiemThamQuan(kdlMa(req), req.body, req.files), 'Đã thêm điểm tham quan');
 }
 async function update(req, res) {
-  return ok(res, await service.updateDiemThamQuan(kdlMa(req), req.params.ma, req.body), 'Đã cập nhật điểm tham quan');
+  return ok(res, await service.updateDiemThamQuan(kdlMa(req), req.params.ma, req.body, req.files), 'Đã cập nhật điểm tham quan');
 }
 async function remove(req, res) {
   const data = await service.deleteDiemThamQuan(kdlMa(req), req.params.ma);
   return ok(res, data, data.message);
 }
 async function addMedia(req, res) {
-  return ok(res, await service.addMedia(kdlMa(req), req.params.ma, req.body), 'Đã thêm ảnh/video');
+  return ok(res, await service.addMedia(kdlMa(req), req.params.ma, req.body, req.files), 'Đã thêm ảnh/video');
 }
 async function removeImage(req, res) {
   const data = await service.removeMedia(kdlMa(req), req.params.ma, 'anh', req.params.itemMa);

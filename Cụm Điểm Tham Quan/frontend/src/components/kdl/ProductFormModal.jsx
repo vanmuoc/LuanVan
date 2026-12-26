@@ -21,12 +21,16 @@ function Field({ label, children }) {
 export function ProductFormModal({ open, kind, item, options, onClose, onSubmit, onAddMedia, onRemoveMedia }) {
   const isDv = kind === 'dv';
   const [form, setForm] = useState(buildProductForm(kind, item));
+  const [pendingImages, setPendingImages] = useState([]);
+  const [pendingVideos, setPendingVideos] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (open) {
       setForm(buildProductForm(kind, item));
+      setPendingImages([]);
+      setPendingVideos([]);
       setError('');
     }
   }, [open, kind, item]);
@@ -40,7 +44,9 @@ export function ProductFormModal({ open, kind, item, options, onClose, onSubmit,
     setSaving(true);
     setError('');
     try {
-      await onSubmit(buildProductPayload(kind, form));
+      const base = buildProductPayload(kind, form);
+      const payload = ma ? base : { ...base, images: pendingImages, videos: pendingVideos };
+      await onSubmit(payload);
       onClose();
     } catch (err) {
       setError(toApiError(err).message);
@@ -97,9 +103,19 @@ export function ProductFormModal({ open, kind, item, options, onClose, onSubmit,
         <Field label="Khung giờ phục vụ (chọn nhiều) *">
           <CheckboxMultiSelect options={options?.khung_gio} value={form.kg} onChange={(kg) => setForm((p) => ({ ...p, kg }))} optionValue="kgpvkdl_ma" optionLabel="kgpvkdl_ten" />
         </Field>
-        {ma && (
-          <KdlProductMediaEditor item={item} ma={ma} isDv={isDv} onAddMedia={onAddMedia} onRemoveMedia={onRemoveMedia} />
-        )}
+        <KdlProductMediaEditor
+          item={item}
+          ma={ma}
+          isDv={isDv}
+          pendingImages={pendingImages}
+          pendingVideos={pendingVideos}
+          onPendingChange={(imgs, vids) => {
+            setPendingImages(imgs);
+            setPendingVideos(vids);
+          }}
+          onAddMedia={onAddMedia}
+          onRemoveMedia={onRemoveMedia}
+        />
         {error && <p className="text-sm text-rose-600">{error}</p>}
         <div className="flex justify-end gap-2.5 pt-1">
           <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold">Hủy</button>

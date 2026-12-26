@@ -1,28 +1,29 @@
 import { useState } from 'react';
 import { Tags } from 'lucide-react';
 import { SanCatalogTab } from '../../components/san/SanCatalogTab';
+import { CatalogIconCell } from '../../components/common/CatalogIconCell';
 
 const LOAI_DV_FIELDS = [
   { key: 'ldvkql_ten', label: 'Tên loại dịch vụ', required: true, placeholder: 'Ví dụ: Vé tham quan' },
-  { key: 'ldvkql_icon', label: 'Icon (URL hoặc emoji)', placeholder: 'Ví dụ: 🎟️' },
+  { key: 'ldvkql_icon', label: 'Icon loại dịch vụ', type: 'icon', placeholder: 'Hoặc nhập emoji (VD: 🎟️)' },
   { key: 'ldvkql_mota', label: 'Mô tả', type: 'textarea' },
 ];
 
 const LOAI_DV_COLUMNS = [
   { key: 'ldvkql_ten', label: 'Tên loại dịch vụ' },
-  { key: 'ldvkql_icon', label: 'Icon', render: (r) => r.ldvkql_icon || '—' },
+  { key: 'ldvkql_icon', label: 'Icon', render: (r) => <CatalogIconCell value={r.ldvkql_icon} alt={r.ldvkql_ten} /> },
   { key: 'ldvkql_mota', label: 'Mô tả', render: (r) => r.ldvkql_mota || '—' },
 ];
 
 const LOAI_DTQ_FIELDS = [
   { key: 'ldtq_ten', label: 'Tên loại điểm tham quan', required: true, placeholder: 'Ví dụ: Bảo tàng' },
-  { key: 'ldtq_icon', label: 'Icon (URL hoặc emoji)', placeholder: 'Ví dụ: 🏛️' },
+  { key: 'ldtq_icon', label: 'Icon loại điểm tham quan', type: 'icon', placeholder: 'Hoặc nhập emoji (VD: 🏛️)' },
   { key: 'ldtq_mota', label: 'Mô tả', type: 'textarea' },
 ];
 
 const LOAI_DTQ_COLUMNS = [
   { key: 'ldtq_ten', label: 'Tên loại điểm tham quan' },
-  { key: 'ldtq_icon', label: 'Icon', render: (r) => r.ldtq_icon || '—' },
+  { key: 'ldtq_icon', label: 'Icon', render: (r) => <CatalogIconCell value={r.ldtq_icon} alt={r.ldtq_ten} /> },
   { key: 'ldtq_mota', label: 'Mô tả', render: (r) => r.ldtq_mota || '—' },
 ];
 

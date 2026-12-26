@@ -1,5 +1,6 @@
 import { Landmark } from 'lucide-react';
 import { SanCatalogTab } from '../../components/san/SanCatalogTab';
+import { CatalogIconCell } from '../../components/common/CatalogIconCell';
 
 const FIELDS = [
   { key: 'nhg_ten', label: 'Tên ngân hàng', required: true, placeholder: 'Ví dụ: Vietcombank' },
@@ -11,9 +12,9 @@ const FIELDS = [
   },
   {
     key: 'nhg_logo',
-    label: 'Logo ngân hàng (URL)',
-    placeholder: 'https://...',
-    hint: 'Dán đường dẫn ảnh logo công khai của ngân hàng.',
+    label: 'Logo ngân hàng',
+    type: 'image',
+    hint: 'Tải file ảnh logo (lưu trực tiếp vào thư mục uploads/catalogs).',
   },
 ];
 
@@ -23,12 +24,7 @@ const COLUMNS = [
   {
     key: 'nhg_logo',
     label: 'Logo',
-    render: (r) =>
-      r.nhg_logo ? (
-        <img src={r.nhg_logo} alt={r.nhg_ten} className="h-7 w-auto object-contain" />
-      ) : (
-        '—'
-      ),
+    render: (r) => <CatalogIconCell value={r.nhg_logo} alt={r.nhg_ten} sizeClass="h-7 w-auto max-w-[88px]" />,
   },
 ];
 

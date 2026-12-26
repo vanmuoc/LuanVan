@@ -6,6 +6,20 @@ export function resolveMediaUrl(url) {
   return `${BACKEND_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
+export function isMediaPath(value) {
+  if (!value || typeof value !== 'string') return false;
+  return /^(https?:\/\/|blob:|\/uploads\/|\/)/i.test(value.trim());
+}
+
+/** Tách tên file thân thiện từ đường dẫn `/uploads/<dir>/<uuid8>__<ten>.<ext>`. */
+export function getUploadFileName(url) {
+  if (!url || typeof url !== 'string') return '';
+  const clean = url.split('?')[0].split('#')[0];
+  const base = clean.slice(clean.lastIndexOf('/') + 1);
+  const sepIdx = base.indexOf('__');
+  return decodeURIComponent(sepIdx > 0 ? base.slice(sepIdx + 2) : base);
+}
+
 export function formatCurrencyVND(amountStr) {
   const num = Number(amountStr ?? 0);
   if (!Number.isFinite(num)) return '0 ₫';

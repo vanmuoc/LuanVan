@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ImageOff, Images, Play } from 'lucide-react';
+import { ExternalLink, ImageOff, Images, Play } from 'lucide-react';
 import { CenterModal } from './CenterModal';
 import { resolveMediaUrl as resolveLink } from '../../utils/formatters';
 
-/** Bộ sưu tập ảnh (lightbox) + danh sách video của một sản phẩm công khai. */
+/** Bộ sưu tập ảnh (lightbox) + trình phát video trực tiếp của sản phẩm công khai. */
 export function MediaGalleryViewer({ images = [], videos = [], name }) {
   const [preview, setPreview] = useState(null);
 
@@ -40,25 +40,36 @@ export function MediaGalleryViewer({ images = [], videos = [], name }) {
       )}
 
       {videos.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
           <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
             <Play className="w-4 h-4 text-brand-700" />
-            Video giới thiệu
+            Video giới thiệu ({videos.length})
           </h3>
-          <ul className="space-y-1.5">
-            {videos.map((video, idx) => (
-              <li key={video.ma || idx}>
-                <a
-                  href={resolveLink(video.link)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm font-medium text-brand-700 hover:text-ocean-600 hover:underline"
-                >
-                  {video.ten || `Video ${idx + 1}`}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {videos.map((video, idx) => {
+              const src = resolveLink(video.link);
+              const isLocalOrDirect = /\.(mp4|webm|mov)(\?|$)/i.test(src) || String(video.link || '').startsWith('/uploads/');
+              return (
+                <div key={video.ma || idx} className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+                  {isLocalOrDirect ? (
+                    <video src={src} controls preload="metadata" className="w-full aspect-video bg-slate-900" />
+                  ) : null}
+                  <div className="px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-700 truncate">{video.ten || `Video ${idx + 1}`}</span>
+                    <a
+                      href={src}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline shrink-0"
+                    >
+                      <span>Mở riêng</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

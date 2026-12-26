@@ -2,6 +2,7 @@ const model = require('../../models/kdl/kdlVoucherModel');
 const { nextCode } = require('../../shared/utils/codeGenerator');
 const { withTransaction } = require('../../shared/utils/tx');
 const { notifyKh } = require('../../shared/services/notificationService');
+const { unlinkIfReplaced, unlinkLocalUpload } = require('../../shared/utils/uploadFiles');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 
@@ -53,8 +54,14 @@ async function createVoucher(kdlMa, payload) {
 
 async function updateVoucher(kdlMa, ma, payload) {
   const current = requireFound(await model.findOwned(ma, kdlMa));
-  return withTransaction(async (client) => {
-    const row = await model.update(ma, kdlMa, buildPayload(payload), client);
+  const nextPayload = {
+    ...payload,
+    mgg_kdl_hinhanh: payload.remove_hinhanh
+      ? null
+      : (payload.mgg_kdl_hinhanh || current.mgg_kdl_hinhanh || null),
+  };
+  const updated = await withTransaction(async (client) => {
+    const row = await model.update(ma, kdlMa, buildPayload(nextPayload), client);
     if (current.mgg_kdl_trangthai && !row.mgg_kdl_trangthai) {
       await notifySavers(ma, row, client);
       await model.deleteSavers(ma, client);
@@ -62,11 +69,14 @@ async function updateVoucher(kdlMa, ma, payload) {
     if (!current.mgg_kdl_trangthai && row.mgg_kdl_trangthai) await notifyFollowers(kdlMa, row, client);
     return { ...row, message: 'Đã cập nhật mã giảm giá' };
   });
+  unlinkIfReplaced(current.mgg_kdl_hinhanh, updated.mgg_kdl_hinhanh);
+  return updated;
 }
 
 async function deleteVoucher(kdlMa, ma) {
-  requireFound(await model.findOwned(ma, kdlMa));
+  const current = requireFound(await model.findOwned(ma, kdlMa));
   await model.remove(ma, kdlMa);
+  unlinkLocalUpload(current.mgg_kdl_hinhanh);
   return { deleted: true, message: 'Đã xóa mã giảm giá' };
 }
 

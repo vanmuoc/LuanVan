@@ -2,6 +2,7 @@ const model = require('../../models/san/sanVoucherModel');
 const { nextCode } = require('../../shared/utils/codeGenerator');
 const { withTransaction } = require('../../shared/utils/tx');
 const { notifyKh } = require('../../shared/services/notificationService');
+const { unlinkIfReplaced, unlinkLocalUploads } = require('../../shared/utils/uploadFiles');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 
@@ -41,19 +42,32 @@ async function createVoucher(stmdtdlMa, payload) {
 
 async function updateVoucher(stmdtdlMa, ma, payload) {
   const current = requireFound(await model.findOwned(ma, stmdtdlMa));
-  return withTransaction(async (client) => {
-    const row = await model.update(ma, stmdtdlMa, payload, client);
+  const nextPayload = {
+    ...payload,
+    mgg_san_hinhanh: payload.remove_hinhanh
+      ? null
+      : (payload.mgg_san_hinhanh || current.mgg_san_hinhanh || null),
+    mgg_san_video: payload.remove_video
+      ? null
+      : (payload.mgg_san_video || current.mgg_san_video || null),
+  };
+  const updated = await withTransaction(async (client) => {
+    const row = await model.update(ma, stmdtdlMa, nextPayload, client);
     if (current.mgg_san_trangthai && !row.mgg_san_trangthai) {
       await notifySavers(ma, row, client);
       await model.deleteSavers(ma, client);
     }
     return { ...row, message: 'Đã cập nhật mã giảm giá' };
   });
+  unlinkIfReplaced(current.mgg_san_hinhanh, updated.mgg_san_hinhanh);
+  unlinkIfReplaced(current.mgg_san_video, updated.mgg_san_video);
+  return updated;
 }
 
 async function deleteVoucher(stmdtdlMa, ma) {
-  requireFound(await model.findOwned(ma, stmdtdlMa));
+  const current = requireFound(await model.findOwned(ma, stmdtdlMa));
   await model.remove(ma, stmdtdlMa);
+  unlinkLocalUploads([current.mgg_san_hinhanh, current.mgg_san_video]);
   return { deleted: true, message: 'Đã xóa mã giảm giá' };
 }
 

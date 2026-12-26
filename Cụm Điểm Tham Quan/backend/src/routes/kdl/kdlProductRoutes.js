@@ -2,17 +2,24 @@ const express = require('express');
 const dv = require('../../controllers/kdl/dichVuKdlController');
 const dtq = require('../../controllers/kdl/diemThamQuanController');
 const { validate } = require('../../middlewares/validate');
+const { createProductMediaUploader, withUpload } = require('../../middlewares/upload');
 const v = require('../../validators/kdl/kdlProductValidator');
 
 const router = express.Router();
+const productUp = withUpload(
+  createProductMediaUploader('products').fields([
+    { name: 'images', maxCount: 20 },
+    { name: 'videos', maxCount: 10 },
+  ])
+);
 
 function mount(base, c, validateBody) {
   router.get(`/${base}`, c.list);
-  router.post(`/${base}`, validate(validateBody), c.create);
+  router.post(`/${base}`, ...productUp, validate(validateBody), c.create);
   router.get(`/${base}/:ma`, c.detail);
-  router.put(`/${base}/:ma`, validate(validateBody), c.update);
+  router.put(`/${base}/:ma`, ...productUp, validate(validateBody), c.update);
   router.delete(`/${base}/:ma`, c.remove);
-  router.post(`/${base}/:ma/media`, validate(v.validateMedia), c.addMedia);
+  router.post(`/${base}/:ma/media`, ...productUp, c.addMedia);
   router.delete(`/${base}/:ma/media/anh/:itemMa`, c.removeImage);
   router.delete(`/${base}/:ma/media/video/:itemMa`, c.removeVideo);
   router.get(`/${base}/:ma/gia`, c.listGia);

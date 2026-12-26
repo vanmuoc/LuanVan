@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Send } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { FileText, ImagePlus, Send, Trash2 } from 'lucide-react';
 import { useKdlDeXuat } from '../../hooks/useKdlConfig';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
+import { UPLOAD_RULES, validatePickedFile } from '../../utils/mediaUpload';
 
 const LOAI_OPTIONS = [
   { value: 'NGANH_DV', label: 'Ngành dịch vụ' },
@@ -19,13 +20,31 @@ export default function KdlDeXuatDanhMucPage() {
   const { submitting, submit } = useKdlDeXuat();
   const toast = useToast();
   const [form, setForm] = useState(EMPTY);
+  const [images, setImages] = useState([]);
+  const [files, setFiles] = useState([]);
+  const imgRef = useRef(null);
+  const fileRef = useRef(null);
+
+  const pickAttachments = (e, kind) => {
+    const picked = Array.from(e.target.files || []);
+    e.target.value = '';
+    for (const f of picked) {
+      const msg = validatePickedFile(f, kind);
+      if (msg) return toast.error(msg);
+    }
+    if (kind === 'image') setImages((prev) => [...prev, ...picked].slice(0, 6));
+    else setFiles((prev) => [...prev, ...picked].slice(0, 5));
+    return null;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await submit(form);
+      const res = await submit({ ...form, images, files });
       toast.success(res?.message || 'Đã gửi đề xuất danh mục tới Admin Sàn');
       setForm((f) => ({ ...EMPTY, loai_de_xuat: f.loai_de_xuat }));
+      setImages([]);
+      setFiles([]);
     } catch (err) {
       toast.error(toApiError(err).message);
     }
@@ -86,6 +105,36 @@ export default function KdlDeXuatDanhMucPage() {
               placeholder="Nêu nhu cầu thực tế của du khách và lý do cần bổ sung danh mục này."
               className={INPUT_CLS}
             />
+          </div>
+          <div className="space-y-2 pt-1">
+            <label className="block text-sm font-semibold text-slate-700">Đính kèm minh họa (Tùy chọn)</label>
+            <div className="flex flex-wrap gap-2">
+              <input ref={imgRef} type="file" multiple accept={UPLOAD_RULES.image.accept} onChange={(e) => pickAttachments(e, 'image')} className="hidden" />
+              <input ref={fileRef} type="file" multiple accept={UPLOAD_RULES.file.accept} onChange={(e) => pickAttachments(e, 'file')} className="hidden" />
+              <button type="button" onClick={() => imgRef.current?.click()} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold">
+                <ImagePlus className="w-4 h-4" /> Ảnh ({images.length}/6)
+              </button>
+              <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold">
+                <FileText className="w-4 h-4" /> Tài liệu ({files.length}/5)
+              </button>
+            </div>
+            {(images.length > 0 || files.length > 0) && (
+              <ul className="space-y-1 text-xs text-slate-600">
+                {images.map((f, i) => (
+                  <li key={`i-${f.name}-${i}`} className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="truncate">[Ảnh] {f.name}</span>
+                    <button type="button" onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))} className="text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </li>
+                ))}
+                {files.map((f, i) => (
+                  <li key={`f-${f.name}-${i}`} className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="truncate">[Tài liệu] {f.name}</span>
+                    <button type="button" onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))} className="text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-[11px] text-slate-400">Ảnh tối đa 5 MB; Tài liệu (PDF, DOC/X, XLS/X, CSV, TXT, ZIP) tối đa 10 MB.</p>
           </div>
           <div className="flex justify-end pt-2">
             <button

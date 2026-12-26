@@ -10,6 +10,8 @@ import {
   Percent,
 } from 'lucide-react';
 
+import { CatalogIconCell } from '../common/CatalogIconCell';
+
 const ICON_BTN =
   'touch-target p-2 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed';
 
@@ -51,6 +53,7 @@ export function NganhTreeItem({
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
+            {node.ndv_icon && <CatalogIconCell value={node.ndv_icon} alt={node.ndv_ten} sizeClass="w-6 h-6" />}
             <span className="font-semibold text-slate-800">{node.ndv_ten}</span>
             {isLeaf ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">

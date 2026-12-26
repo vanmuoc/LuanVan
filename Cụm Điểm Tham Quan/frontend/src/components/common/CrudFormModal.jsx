@@ -1,7 +1,9 @@
 import { CenterModal } from './CenterModal';
+import { MediaFileInput } from './MediaFileInput';
 
 const INPUT_CLS =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none';
+const MEDIA_TYPES = new Set(['image', 'video', 'file', 'icon']);
 
 export function CrudFormModal({ open, title, fields, form, saving, onChange, onClose, onSubmit }) {
   return (
@@ -35,7 +37,17 @@ export function CrudFormModal({ open, title, fields, form, saving, onChange, onC
                 {field.label}
                 {field.required ? ' *' : ''}
               </label>
-              {field.type === 'textarea' ? (
+              {MEDIA_TYPES.has(field.type) ? (
+                <MediaFileInput
+                  kind={field.type}
+                  value={form[field.key] ?? ''}
+                  placeholder={field.placeholder}
+                  onChange={(val) => onChange(field.key, val)}
+                  onRemoveFlag={
+                    field.removeKey ? (flag) => onChange(field.removeKey, flag) : undefined
+                  }
+                />
+              ) : field.type === 'textarea' ? (
                 <textarea
                   rows={3}
                   required={field.required}
