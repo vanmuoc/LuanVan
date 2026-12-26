@@ -35,5 +35,5 @@ protectedRouter.use(configRouter);
 protectedRouter.use(productRouter);
 protectedRouter.use('/ma-giam-gia', voucherRouter);
 protectedRouter.use('/don-hang', require('./kdlOrderRoutes'));
-
+protectedRouter.use(require('./kdlRefundRoutes'));
 module.exports = { kdlAuthPublicRoutes: publicRouter, kdlProtectedRoutes: protectedRouter };

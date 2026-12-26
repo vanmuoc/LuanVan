@@ -1,5 +1,7 @@
 const readModel = require('../../models/kdl/kdlOrderReadModel');
 const ticketModel = require('../../models/kdl/kdlTicketReadModel');
+const refundModel = require('../../models/common/refundModel');
+const { mapRefund } = require('../common/incidentRefundDto');
 const checkinModel = require('../../models/kdl/kdlOrderCheckinModel');
 const expiryModel = require('../../models/kdl/kdlOrderExpiryModel');
 const statusService = require('./kdlSubOrderStatusService');
@@ -32,15 +34,17 @@ async function listOrders(kdlMa, query = {}) {
 async function buildDetail(kdlMa, hdMa) {
   const order = await readModel.findOrder(kdlMa, hdMa);
   if (!order) fail(404, 'Không tìm thấy phần đơn của Khu du lịch', ERROR_CODES.NOT_FOUND);
-  const [tickets, history, passed] = await Promise.all([
+  const [tickets, history, passed, refunds] = await Promise.all([
     ticketModel.listTickets(order.lt_ma, kdlMa),
     checkinModel.listSubStatuses(hdMa, kdlMa),
     expiryModel.hasPassedLastShift(hdMa, kdlMa),
+    refundModel.listForSub(hdMa, kdlMa),
   ]);
   return {
     ...mapOrder(order),
     lich_su: history,
     ve: tickets.map(mapTicket),
+    hoan_tien: refunds.map(mapRefund),
     co_the_chot: Boolean(passed?.qua_gio) && order.trangthai === 'DA_THANH_TOAN',
   };
 }

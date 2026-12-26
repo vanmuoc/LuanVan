@@ -26,6 +26,7 @@ protectedRouter.use('/tuong-tac', khSocialRoutes);
 protectedRouter.use('/kho-ma', khVoucherRoutes);
 protectedRouter.use('/lich-trinh', khItineraryRoutes);
 protectedRouter.use('/don-hang', khOrderRoutes);
+protectedRouter.use(require('./khIncidentRoutes'));
 protectedRouter.get('/ve-cua-toi', orderCtrl.myTickets);
 protectedRouter.get('/ho-so', ctrl.getProfile);
 protectedRouter.put('/ho-so', validate(validateKhUpdateProfile), ctrl.updateProfile);

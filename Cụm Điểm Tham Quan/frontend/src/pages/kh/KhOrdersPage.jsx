@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { ArrowLeft, CalendarRange, Loader2, QrCode, ReceiptText, XCircle } from 'lucide-react';
 import { useKhOrders } from '../../hooks/useKhOrders';
 import { useKhPayees } from '../../hooks/useKhPayees';
+import { useKhIncidentActions } from '../../hooks/useKdlRefunds';
+import { useToast } from '../../contexts/ToastContext';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { OrderSubKdlCard } from '../../components/kh/OrderSubKdlCard';
 import { MultiKdlVietQrPaymentModal } from '../../components/kh/MultiKdlVietQrPaymentModal';
 import { CancelOrderModal } from '../../components/kh/CancelOrderModal';
+import { ReportIncidentModal } from '../../components/kh/ReportIncidentModal';
 import { formatCurrencyVND, formatDateVN, formatDateTimeVN } from '../../utils/formatters';
 import { ORDER_STATUS_STYLE, ORDER_STATUS_TABS, orderStatusLabel } from '../../utils/orderStatus';
 
@@ -49,7 +52,7 @@ function OrderCard({ order, onOpen }) {
   );
 }
 
-function OrderDetail({ detail, onBack, onPay, onCancel }) {
+function OrderDetail({ detail, onBack, onPay, onCancel, onReportIncident, onConfirmRefund, onDisputeRefund }) {
   const pendingCount = detail.don_con.filter(needsPayment).length;
   const canCancel = ['CHO_THANH_TOAN', 'DA_THANH_TOAN'].includes(detail.trang_thai);
   return (
@@ -112,7 +115,13 @@ function OrderDetail({ detail, onBack, onPay, onCancel }) {
       )}
 
       {detail.don_con.map((sub) => (
-        <OrderSubKdlCard key={sub.kdl_slug} sub={sub} />
+        <OrderSubKdlCard
+          key={sub.kdl_slug}
+          sub={sub}
+          onReportIncident={onReportIncident}
+          onConfirmRefund={onConfirmRefund}
+          onDisputeRefund={onDisputeRefund}
+        />
       ))}
 
       {detail.lich_su.length > 0 && (
@@ -136,8 +145,11 @@ function OrderDetail({ detail, onBack, onPay, onCancel }) {
 export default function KhOrdersPage() {
   const orders = useKhOrders();
   const payees = useKhPayees();
+  const toast = useToast();
+  const incidents = useKhIncidentActions(orders.refreshDetail);
   const [payOpen, setPayOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [incidentSub, setIncidentSub] = useState(null);
 
   if (orders.detailLoading) {
     return (
@@ -154,9 +166,18 @@ export default function KhOrdersPage() {
       <div className="py-6">
         <OrderDetail
           detail={orders.detail}
-          onBack={() => { setPayOpen(false); setCancelOpen(false); orders.closeDetail(); }}
+          onBack={() => { setPayOpen(false); setCancelOpen(false); setIncidentSub(null); orders.closeDetail(); }}
           onPay={() => setPayOpen(true)}
           onCancel={() => setCancelOpen(true)}
+          onReportIncident={(sub) => setIncidentSub(sub)}
+          onConfirmRefund={async (htToken) => {
+            await incidents.confirmRefund(htToken);
+            toast.success('Đã xác nhận nhận tiền hoàn');
+          }}
+          onDisputeRefund={async (htToken, reason) => {
+            await incidents.disputeRefund(htToken, reason);
+            toast.success('Đã gửi khiếu nại tới Sàn để phân xử');
+          }}
         />
         <MultiKdlVietQrPaymentModal
           open={payOpen}
@@ -172,6 +193,17 @@ export default function KhOrdersPage() {
           onPreview={orders.cancelPreview}
           onCancel={orders.cancel}
           onClose={() => setCancelOpen(false)}
+        />
+        <ReportIncidentModal
+          open={Boolean(incidentSub)}
+          hdToken={orders.detail.hd_token}
+          sub={incidentSub}
+          payees={payees}
+          onClose={() => setIncidentSub(null)}
+          onSubmit={async (payload) => {
+            await incidents.reportIncident(payload);
+            toast.success('Đã gửi yêu cầu xử lý sự cố tới Sàn');
+          }}
         />
       </div>
     );

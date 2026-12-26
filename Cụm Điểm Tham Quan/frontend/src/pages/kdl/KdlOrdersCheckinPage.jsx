@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CalendarRange, CheckCircle2, Loader2, QrCode, RefreshCw } from 'lucide-react';
+import { ArrowLeft, CalendarRange, CheckCircle2, HandCoins, Loader2, QrCode, RefreshCw } from 'lucide-react';
 import { useKdlOrders } from '../../hooks/useKdlOrders';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
@@ -7,6 +7,7 @@ import { ErrorState } from '../../components/common/EmptyState';
 import { OrderStatusBadge } from '../../components/common/OrderStatusBadge';
 import { KdlOrderListSection } from '../../components/kdl/KdlOrderListSection';
 import { KdlTicketCheckinTable } from '../../components/kdl/KdlTicketCheckinTable';
+import { KdlRefundListSection } from '../../components/kdl/KdlRefundListSection';
 import { QrCameraScannerModal } from '../../components/kdl/QrCameraScannerModal';
 import { formatCurrencyVND, formatDateVN, formatDateTimeVN } from '../../utils/formatters';
 
@@ -127,6 +128,7 @@ export default function KdlOrdersCheckinPage() {
   const [submitting, setSubmitting] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState('');
+  const [tab, setTab] = useState('orders');
 
   useEffect(() => {
     setSelected([]);
@@ -205,7 +207,17 @@ export default function KdlOrdersCheckinPage() {
         <DetailPanel orders={orders} selected={selected} setSelected={setSelected} ghichu={ghichu}
           setGhichu={setGhichu} submitting={submitting} actions={actions} />
       ) : (
-        <KdlOrderListSection orders={orders} onOpen={orders.loadDetail} />
+        <div className="space-y-4">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+            <button type="button" onClick={() => setTab('orders')} className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition ${tab === 'orders' ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-600'}`}>
+              <QrCode className="w-4 h-4" /> Đơn hàng &amp; Check-in
+            </button>
+            <button type="button" onClick={() => setTab('refunds')} className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition ${tab === 'refunds' ? 'bg-white text-brand-700 shadow-xs' : 'text-slate-600'}`}>
+              <HandCoins className="w-4 h-4" /> Phiếu hoàn tiền
+            </button>
+          </div>
+          {tab === 'orders' ? <KdlOrderListSection orders={orders} onOpen={orders.loadDetail} /> : <KdlRefundListSection />}
+        </div>
       )}
 
       <QrCameraScannerModal open={scanning} onClose={() => setScanning(false)}

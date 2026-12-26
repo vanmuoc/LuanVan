@@ -3,6 +3,7 @@ const env = require('./src/config/env');
 const db = require('./src/config/db');
 const checkinService = require('./src/services/kdl/kdlOrderCheckinService');
 const cancelService = require('./src/services/kh/khCancelOrderService');
+const incidentRefundService = require('./src/services/common/incidentRefundService');
 
 const server = app.listen(env.PORT, () => {
   console.log(`[BACKEND] Sàn TMĐT Du lịch đang chạy tại http://localhost:${env.PORT}`);
@@ -24,6 +25,14 @@ if (env.NODE_ENV !== 'test') {
     });
   }, 10 * 60 * 1000);
   cancelTimer.unref();
+
+  // Timer 15 phút tự chốt DA_HOAN_TIEN cho phiếu hoàn tiền quá 72 giờ khách chưa phản hồi.
+  const refundTimer = setInterval(() => {
+    incidentRefundService.autoConfirmRefundsAfter72Hours().catch((err) => {
+      console.error('[BACKEND] Lỗi tự chốt hoàn tiền 72 giờ:', err.message);
+    });
+  }, 15 * 60 * 1000);
+  refundTimer.unref();
 }
 
 function shutdown(signal) {

@@ -23,7 +23,7 @@ Tài liệu này là **cầu nối kỹ thuật bắt buộc đọc ngay sau `AG
 | **Chặng 4** | **`4C`** | Thanh toán nhiều Thẻ VietQR Realtime, Webhook SePay tiền vào & Giám sát Sàn | `common`, `kh`, `san` | `4B` | `KH-11`, `SAN-09` | `[DONE]` |
 | **Chặng 4** | **`4D`** | Xuất trình vé điện tử Mobile (`KH`) & Camera Quét QR / Check-in vé (`KDL`) | `kh`, `kdl` | `4C` | `KH-19`, `KDL-14` | `[DONE]` |
 | **Chặng 5** | **`5A`** | Hủy đơn (`CHO_THANH_TOAN` & `DA_THANH_TOAN`), Phí hủy, Sinh phiếu hoàn & Clone LT | `kh` | `4D` | `KH-14` | **`[DONE]`** |
-| **Chặng 5** | **`5B`** | Báo sự cố, Thẩm định Sàn, Minh chứng chuyển hoàn + Khách xác nhận/72h & Tra cứu TK | `kh`, `kdl`, `san` | `5A` | `KH-15`, `KDL-14`, `SAN-10..11` | `[PENDING]` |
+| **Chặng 5** | **`5B`** | Báo sự cố, Thẩm định Sàn, Minh chứng chuyển hoàn + Khách xác nhận/72h & Tra cứu TK | `kh`, `kdl`, `san` | `5A` | `KH-15`, `KDL-14`, `SAN-10..11` | **`[DONE]`** |
 | **Chặng 5** | **`5C`** | Quyết toán 2 chiều qua SePay: KDL tất toán phí sàn & Sàn trả trợ giá Voucher Sàn | `kdl`, `san`, `common` | `4D` | `KDL-19`, `SAN-15`, `SAN-09` | `[PENDING]` |
 | **Chặng 6** | **`6A`** | Đánh giá 3 bảng (điểm TB gộp) + Phản hồi KDL + Hộp thư & Gửi thông báo đa phương tiện | `kh`, `kdl`, `san` | `4D`, `3B` | `KH-16..17`, `KDL-15..17`, `SAN-12..13` | `[PENDING]` |
 | **Chặng 6** | **`6B`** | Dashboard Thống kê, Doanh thu, Check-in, Đánh giá & Cảnh báo chất lượng (`KDL` & `SAN`) | `kdl`, `san` | `5B`, `5C`, `6A` | `KDL-18`, `SAN-14` | `[PENDING]` |
@@ -60,7 +60,7 @@ flowchart LR
 ```
 
 - **Đợt song song 1 (ngay sau Chặng 1):** Model 1 làm **`2A`** (`san/*`) · Model 2 làm **`2B`** (`kdl/*`) — **0 file trùng nhau**! (đã xong)
-- **Hiện trạng:** Chặng 2 (`2A`, `2B`, `2C`, `2D`), Gói `3A`, `3B`, `3C`, `4A`, `4B`, `4C`, `4D` và `5A` đã `[DONE]` — backend `150/150` test PASS (gồm `slice_4A.test.js` 15 test, `slice_4B.test.js` 14 test, `slice_4C.test.js` 11 test, `slice_4D.test.js` 11 test và `slice_5A.test.js` 10 test), frontend `vite build` PASS. Gói kế tiếp nên làm là **`5B` / `5C` / `6A`** (đợt song song 3).
+- **Hiện trạng:** Chặng 2 (`2A`, `2B`, `2C`, `2D`), Gói `3A`, `3B`, `3C`, `4A`, `4B`, `4C`, `4D`, `5A` và `5B` đã `[DONE]` — backend `163/163` test PASS (gồm `slice_5B.test.js` 13 test), frontend `vite build` PASS. Gói kế tiếp nên làm là **`5C` / `6A`**.
 - **Đợt song song 2 (ngay sau `2D`/`3A`):** Model 1 làm **`3B`** · Model 2 làm **`3C`** (hoặc **`4A`**) — đã xong cả `3B`, `3C` và `4A`.
 - **Đợt song song 3 (ngay sau `4D`):** Model 1 làm **`5A -> 5B`** · Model 2 làm **`5C`** · Model 3 làm **`6A`**.
 

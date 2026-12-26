@@ -15,6 +15,8 @@ const lockModel = require('../src/models/kh/checkoutLockModel');
 const voucherModel = require('../src/models/kh/checkoutVoucherModel');
 const readModel = require('../src/models/kh/khOrderReadModel');
 const ticketModel = require('../src/models/kh/khTicketReadModel');
+const refundModel = require('../src/models/common/refundModel');
+const incidentModel = require('../src/models/common/incidentModel');
 const orderModel = require('../src/models/kh/hoaDonKhModel');
 const ticketIssue = require('../src/services/kh/ticketIssueHelper');
 const previewService = require('../src/services/kh/khPreviewService');
@@ -486,6 +488,8 @@ test('4B.13 Chi tiết đơn: chặn đơn của khách khác, gắn vé + tài 
         ...lineDv(), snapshot_dongia: '110000.00', snapshot_thanhtien: '220000.00',
       }]],
       [ticketModel, 'listOrderTickets', async () => []],
+      [refundModel, 'listForOrder', async () => []],
+      [incidentModel, 'listForOrder', async () => []],
       [readModel, 'listBankInfos', async () => [{
         kdl_ma: 'KDL000001', hdtkdl_madoisoat: 'HDKDL000001', ttnt_kdl_sotaikhoan: '0123456789',
         ttnt_kdl_tenchutaikhoan: 'CONG TY MY KHANH', nhg_ten: 'Vietcombank', nhg_bin: '970436',

@@ -34,6 +34,8 @@ const SanDuyetDichVuPage = lazy(() => import('../pages/admin/SanDuyetDichVuPage'
 const SanDuyetDtqPage = lazy(() => import('../pages/admin/SanDuyetDtqPage'));
 const SanVoucherPage = lazy(() => import('../pages/admin/SanVoucherPage'));
 const SanHoaDonSePayPage = lazy(() => import('../pages/admin/SanHoaDonSePayPage'));
+const SanSuCoHoanTienPage = lazy(() => import('../pages/admin/SanSuCoHoanTienPage'));
+const SanTaiKhoanLookupPage = lazy(() => import('../pages/admin/SanTaiKhoanLookupPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
 // Đúng theo docs/07 §0 (bảng tĩnh tinh, xa, trangthaiduyet, trangthaidon, phuongthucthanhtoan KHÔNG có mục CRUD)
@@ -115,8 +117,8 @@ export function renderAdminRoutes() {
         <Route path="ma-giam-gia" element={<SanVoucherPage />} />
         <Route path="hoa-don" element={<SanHoaDonSePayPage />} />
         <Route path="tro-gia-kdl" element={<MilestonePlaceholderPage title="Thanh toán tiền Trợ giá Giảm giá Sàn cho KDL" milestone="Chặng 5" />} />
-        <Route path="su-co-hoan-tien" element={<MilestonePlaceholderPage title="Xử lý Sự cố & Phân xử Hoàn tiền Khách hàng" milestone="Chặng 5" />} />
-        <Route path="tai-khoan" element={<MilestonePlaceholderPage title="Tra cứu Tài khoản KDL & Khách hàng" milestone="Chặng 5" />} />
+        <Route path="su-co-hoan-tien" element={<SanSuCoHoanTienPage />} />
+        <Route path="tai-khoan" element={<SanTaiKhoanLookupPage />} />
         <Route path="thong-bao" element={<MilestonePlaceholderPage title="Hộp thư thông báo Sàn" milestone="Chặng 6" />} />
         <Route path="gui-thong-bao" element={<MilestonePlaceholderPage title="Gửi Thông báo / Cảnh báo chủ động" milestone="Chặng 6" />} />
         <Route path="thong-ke" element={<MilestonePlaceholderPage title="Thống kê GMV, Hoa hồng & Cảnh báo Chất lượng toàn sàn" milestone="Chặng 6" />} />

@@ -15,6 +15,7 @@ const app = require('../src/app');
 const db = require('../src/config/db');
 const readModel = require('../src/models/kdl/kdlOrderReadModel');
 const ticketModel = require('../src/models/kdl/kdlTicketReadModel');
+const refundModel = require('../src/models/common/refundModel');
 const checkinModel = require('../src/models/kdl/kdlOrderCheckinModel');
 const expiryModel = require('../src/models/kdl/kdlOrderExpiryModel');
 const sepayModel = require('../src/models/common/sepayWebhookModel');
@@ -81,6 +82,7 @@ function baseMocks(captured, overrides = []) {
     [readModel, 'findOrder', async () => orderRow()],
     [readModel, 'lockSubOrder', async () => ({ hd_kdl_ma: 'HD000001', kdl_ma: 'KDL000001', lt_ma: 'LT000001' })],
     [ticketModel, 'listTickets', async () => [ticketRow()]],
+    [refundModel, 'listForSub', async () => []],
     [ticketModel, 'findTicketByCode', async (ma) => (ma === 'VEDV000001'
       ? { ma_ve: ma, kdl_ma: 'KDL000001', hd_kdl_ma: 'HD000001', lt_ten: 'Chuyến miền Tây' }
       : null)],

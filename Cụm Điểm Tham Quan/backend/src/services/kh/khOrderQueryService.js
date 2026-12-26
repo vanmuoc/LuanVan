@@ -1,5 +1,6 @@
 const readModel = require('../../models/kh/khOrderReadModel');
 const ticketModel = require('../../models/kh/khTicketReadModel');
+const incidentRefundService = require('../common/incidentRefundService');
 const { encodeEntitySlug, decodeEntitySlug } = require('../../shared/utils/slugToken');
 const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 const { fail } = require('./checkoutShared');
@@ -98,6 +99,7 @@ async function detail(khMa, hdToken) {
     ticketModel.listOrderTickets(order.lt_ma),
     readModel.listBankInfos(hdMa),
   ]);
+  const extras = await incidentRefundService.loadOrderExtras(hdMa);
   const itemsByKdl = groupItems(lines);
   const ticketsByKdl = groupTickets(tickets);
   const { latest, history } = groupStatuses(subStatuses);
@@ -154,6 +156,7 @@ async function detail(khMa, hdToken) {
         items: itemsByKdl.get(sub.kdl_ma) || [],
         ve: ticketsByKdl.get(sub.kdl_ma) || [],
         lich_su: history.get(sub.kdl_ma) || [],
+        ...extras(sub.kdl_ma),
       };
     }),
   };
