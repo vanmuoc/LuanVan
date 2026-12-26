@@ -52,6 +52,12 @@ const findLatestParentStatus = async (hdMa, client = db) => (await client.query(
   [hdMa]
 )).rows[0] || null;
 
+// Khóa đơn cha trước khi đọc trạng thái các KDL con: 2 KDL check-in đồng thời vẫn đồng bộ được.
+const lockParentOrder = async (hdMa, client = db) => (await client.query(
+  `SELECT hd_kdl_ma FROM hoadonkhudulich WHERE hd_kdl_ma = $1 FOR UPDATE`,
+  [hdMa]
+)).rows[0] || null;
+
 const insertSubStatus = (hdMa, kdlMa, ttdMa, thoidiem, ghichu, client = db) => client.query(
   `INSERT INTO chitiettrangthai_hdkdl_theokdl
      (cttt_hdkdl_kdl_thoidiem, cttt_hdkdl_kdl_ghichu, hd_kdl_ma, kdl_ma, ttd_ma)
@@ -82,6 +88,7 @@ module.exports = {
   findLatestSubStatus,
   listLatestSubStatuses,
   findLatestParentStatus,
+  lockParentOrder,
   insertSubStatus,
   insertParentStatus,
   findNotifyInfo,

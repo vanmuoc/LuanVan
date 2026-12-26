@@ -28,7 +28,8 @@ const listExpiredSubOrders = async (client = db) => (await client.query(
      ) x
    ) ex ON TRUE
    WHERE ls.ttd_ma = 'DA_THANH_TOAN' AND ex.moc IS NOT NULL
-     AND (ex.moc AT TIME ZONE 'Asia/Ho_Chi_Minh') < NOW()`,
+     AND (ex.moc AT TIME ZONE 'Asia/Ho_Chi_Minh') < NOW()
+   ORDER BY s.hd_kdl_ma, s.kdl_ma`,
   []
 )).rows;
 

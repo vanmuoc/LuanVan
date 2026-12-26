@@ -94,6 +94,7 @@ function baseMocks(captured, overrides = []) {
     [checkinModel, 'findLatestParentStatus', async () => ({ trang_thai: 'DA_THANH_TOAN' })],
     [checkinModel, 'insertSubStatus', async (...args) => captured.subStatus.push(args)],
     [checkinModel, 'insertParentStatus', async (...args) => captured.parentStatus.push(args)],
+    [checkinModel, 'lockParentOrder', async () => ({ hd_kdl_ma: 'HD000001' })],
     [checkinModel, 'findNotifyInfo', async () => ({ kh_ma: 'KH000001', lt_ten: 'Chuyến miền Tây', kdl_ten: 'Làng Du lịch Mỹ Khánh' })],
     [expiryModel, 'hasPassedLastShift', async () => ({ qua_gio: true })],
     [statusService, 'finishSub', async (...args) => { captured.finish.push(args.slice(1)); return true; }],
@@ -346,6 +347,45 @@ test('4D.9 Vé của tôi: chia nhóm hôm nay/sắp đi/đã dùng và không l
   assert.equal(decodeEntitySlug(first.kdl_slug), 'KDL000001');
   assert.equal(decodeEntitySlug(first.slug), 'DVKDL000001');
   assert.equal(data.items.find((x) => x.ma_ve === 'VEDTQ000001').nhom, 'da_dung');
+});
+
+test('4D.11 Chống race: auto-complete khóa phần đơn trước khi đọc trạng thái, syncParent khóa đơn cha', async () => {
+  const expirySrc = fs.readFileSync(path.resolve(__dirname, '../src/models/kdl/kdlOrderExpiryModel.js'), 'utf8');
+  assert.match(expirySrc, /ORDER BY s\.hd_kdl_ma, s\.kdl_ma/);
+
+  const calls = [];
+  const patches = baseMocks(newCaptured()).filter(([obj, key]) => !(obj === statusService && key === 'finishSub'));
+  const result = await withPatches([
+    ...patches,
+    [expiryModel, 'listExpiredSubOrders', async () => [{ hd_kdl_ma: 'HD000001', kdl_ma: 'KDL000001' }]],
+    [readModel, 'lockSubOrder', async (hd, kdl) => {
+      calls.push(`lock-sub:${hd}:${kdl}`);
+      return { hd_kdl_ma: hd, kdl_ma: kdl, lt_ma: 'LT000001' };
+    }],
+    [checkinModel, 'findLatestSubStatus', async () => { calls.push('read-sub-status'); return { trang_thai: 'DA_THANH_TOAN' }; }],
+    [checkinModel, 'insertSubStatus', async () => { calls.push('insert-sub'); }],
+    [checkinModel, 'lockParentOrder', async () => { calls.push('lock-parent'); return { hd_kdl_ma: 'HD000001' }; }],
+    [checkinModel, 'listLatestSubStatuses', async () => {
+      calls.push('read-subs');
+      return [{ kdl_ma: 'KDL000001', trang_thai: 'HOAN_THANH' }];
+    }],
+    [checkinModel, 'insertParentStatus', async () => { calls.push('insert-parent'); }],
+  ], () => checkinService.autoCompleteExpiredPaidSubOrders());
+
+  assert.deepEqual(result, { da_chot: 1 });
+  assert.equal(calls[0], 'lock-sub:HD000001:KDL000001');
+  assert.ok(calls.indexOf('lock-sub:HD000001:KDL000001') < calls.indexOf('read-sub-status'));
+  assert.ok(calls.indexOf('insert-sub') < calls.indexOf('lock-parent'));
+  assert.ok(calls.indexOf('lock-parent') < calls.indexOf('read-subs'));
+  assert.ok(calls.indexOf('read-subs') < calls.indexOf('insert-parent'));
+
+  const second = [];
+  const blocked = await withPatches([
+    [checkinModel, 'lockParentOrder', async () => { second.push('lock-parent'); return null; }],
+    [checkinModel, 'listLatestSubStatuses', async () => { second.push('read-subs'); return []; }],
+  ], () => statusService.syncParent(fakeClient(), 'HD000404'));
+  assert.equal(blocked, false);
+  assert.deepEqual(second, ['lock-parent']);
 });
 
 test('4D.10 HTTP: /kh/ve-cua-toi và /kdl/don-hang đúng vai trò; route /ve/:ma không bị /:hdToken nuốt', async () => {
