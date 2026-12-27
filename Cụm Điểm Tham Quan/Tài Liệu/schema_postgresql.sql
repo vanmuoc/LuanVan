@@ -662,7 +662,7 @@ CREATE TABLE hoadonkhudulich (
 -- @desc: Phiếu gom 1 hoặc nhiều phần đơn KDL (hoadonkdltheokdl) đã HOAN_THANH (hoặc DA_HUY có thu phí hủy) để KDL quét 1 mã VietQR tất toán tổng phí chiết khấu sàn về tài khoản Sàn, đối soát tự động qua SePay Webhook
 -- @owner: KDL (lập phiếu & quét VietQR chuyển tiền) & SYSTEM/SEPAY (tự động xác nhận)
 -- @access: KDL=CREATE/READ/DELETE_UNPAID(self) | SAN=READ
--- @rules: (1) pttps_ma đồng thời là mã nội dung chuyển khoản VietQR (NGOẠI LỆ: được hiển thị trên QR & nội dung chuyển khoản để SePay tự bóc tách, cấm sửa). (2) Chỉ gom các dòng hoadonkdltheokdl thuộc cùng kdl_ma đã đạt HOAN_THANH (hoặc DA_HUY có hdtkdl_tongtienphuphi > 0), chưa gắn pttps_ma và không còn sự cố đang treo. (3) Khi SePay bắn webhook tiền vào STK Sàn khớp pttps_ma và transferAmount >= pttps_tongtien -> tự động đặt pttps_trangthai = TRUE, pttps_thoidiemthanhtoan = NOW() và gửi thongbao_kdl + thongbao_san.
+-- @rules: (1) pttps_ma đồng thời là mã nội dung chuyển khoản VietQR (NGOẠI LỆ: được hiển thị trên QR & nội dung chuyển khoản để SePay tự bóc tách, cấm sửa). (2) Chỉ gom các dòng hoadonkdltheokdl thuộc cùng kdl_ma đã đạt HOAN_THANH có chiết khấu Sàn > 0, hoặc DA_HUY có phần phí sàn trên phí hủy (hdtkdl_tongtienphuphi - hdtkdl_tienkdlthucnhan) > 0; chưa gắn pttps_ma và không còn sự cố đang treo. (3) Khi SePay bắn webhook tiền vào đúng tài khoản Sàn đã lưu cố định trên phiếu (nhg_ma, stmdtdl_ma, ttnt_stmdtdl_sotaikhoan) khớp pttps_ma và transferAmount >= pttps_tongtien -> tự động đặt pttps_trangthai = TRUE, pttps_thoidiemthanhtoan = NOW() và gửi thongbao_kdl + thongbao_san.
 CREATE TABLE phieutattoanphisan (
     pttps_ma VARCHAR(50) NOT NULL, -- [AUTO] Mã phiếu kiêm mã nội dung chuyển khoản SePay (vd: PTTPS000001)
     pttps_thoidiemtao TIMESTAMPTZ NOT NULL,
@@ -684,7 +684,7 @@ CREATE TABLE phieutattoanphisan (
 -- @desc: Phiếu gom 1 hoặc nhiều phần đơn KDL (hoadonkdltheokdl) đã HOAN_THANH có hdtkdl_tongtiengiamsan > 0 để Admin Sàn quét 1 mã VietQR chuyển trả tiền trợ giá Mã giảm giá Sàn cho KDL, đối soát tự động qua SePay Webhook
 -- @owner: SAN (lập phiếu & quét VietQR chuyển tiền cho KDL) & SYSTEM/SEPAY (tự động xác nhận)
 -- @access: SAN=CREATE/READ/DELETE_UNPAID | KDL=READ(self)
--- @rules: (1) pttg_ma đồng thời là mã nội dung chuyển khoản VietQR (NGOẠI LỆ: được hiển thị trên QR & nội dung chuyển khoản để SePay tự bóc tách, cấm sửa). (2) Chỉ gom các dòng hoadonkdltheokdl của cùng 1 kdl_ma đã đạt HOAN_THANH, có hdtkdl_tongtiengiamsan > 0 và chưa gắn pttg_ma. (3) Khi SePay bắn webhook tiền vào STK KDL khớp pttg_ma và transferAmount >= pttg_tongtien -> tự động đặt pttg_trangthai = TRUE, pttg_thoidiemthanhtoan = NOW() và gửi thongbao_kdl + thongbao_san.
+-- @rules: (1) pttg_ma đồng thời là mã nội dung chuyển khoản VietQR (NGOẠI LỆ: được hiển thị trên QR & nội dung chuyển khoản để SePay tự bóc tách, cấm sửa). (2) Chỉ gom các dòng hoadonkdltheokdl của cùng 1 kdl_ma đã đạt HOAN_THANH, có hdtkdl_tongtiengiamsan > 0 và chưa gắn pttg_ma. (3) Khi SePay bắn webhook tiền vào đúng tài khoản KDL đã lưu cố định trên phiếu (nhg_ma, ttnt_kdl_sotaikhoan) khớp pttg_ma và transferAmount >= pttg_tongtien -> tự động đặt pttg_trangthai = TRUE, pttg_thoidiemthanhtoan = NOW() và gửi thongbao_kdl + thongbao_san.
 CREATE TABLE phieutrogiagiamgiasan (
     pttg_ma VARCHAR(50) NOT NULL, -- [AUTO] Mã phiếu kiêm mã nội dung chuyển khoản SePay (vd: PTTG000001)
     pttg_thoidiemtao TIMESTAMPTZ NOT NULL,

@@ -37,7 +37,9 @@ const SanHoaDonSePayPage = lazy(() => import('../pages/admin/SanHoaDonSePayPage'
 const SanSuCoHoanTienPage = lazy(() => import('../pages/admin/SanSuCoHoanTienPage'));
 const SanTroGiaKdlPage = lazy(() => import('../pages/admin/SanTroGiaKdlPage'));
 const SanTaiKhoanLookupPage = lazy(() => import('../pages/admin/SanTaiKhoanLookupPage'));
-const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
+const SanInboxPage = lazy(() => import('../pages/admin/SanInboxPage'));
+const SanBroadcastPage = lazy(() => import('../pages/admin/SanBroadcastPage'));
+const SanStatisticsPage = lazy(() => import('../pages/admin/SanStatisticsPage'));
 
 // Đúng theo docs/07 §0 (bảng tĩnh tinh, xa, trangthaiduyet, trangthaidon, phuongthucthanhtoan KHÔNG có mục CRUD)
 const SAN_MENU_GROUPS = [
@@ -120,9 +122,9 @@ export function renderAdminRoutes() {
         <Route path="tro-gia-kdl" element={<SanTroGiaKdlPage />} />
         <Route path="su-co-hoan-tien" element={<SanSuCoHoanTienPage />} />
         <Route path="tai-khoan" element={<SanTaiKhoanLookupPage />} />
-        <Route path="thong-bao" element={<MilestonePlaceholderPage title="Hộp thư thông báo Sàn" milestone="Chặng 6" />} />
-        <Route path="gui-thong-bao" element={<MilestonePlaceholderPage title="Gửi Thông báo / Cảnh báo chủ động" milestone="Chặng 6" />} />
-        <Route path="thong-ke" element={<MilestonePlaceholderPage title="Thống kê GMV, Hoa hồng & Cảnh báo Chất lượng toàn sàn" milestone="Chặng 6" />} />
+        <Route path="thong-bao" element={<SanInboxPage />} />
+        <Route path="gui-thong-bao" element={<SanBroadcastPage />} />
+        <Route path="thong-ke" element={<SanStatisticsPage />} />
       </Route>
     </>
   );

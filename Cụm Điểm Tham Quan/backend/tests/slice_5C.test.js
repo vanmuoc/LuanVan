@@ -95,6 +95,8 @@ function feeLock(over = {}) {
     kdl_ma: KDL,
     kdl_ten: 'Làng Du lịch Mỹ Khánh',
     stmdtdl_ma: SAN,
+    nhg_ma: 'NHG000002',
+    ttnt_stmdtdl_sotaikhoan: '0123456789999',
     ...over,
   };
 }
@@ -107,6 +109,8 @@ function subsidyLock(over = {}) {
     kdl_ma: KDL,
     kdl_ten: 'Làng Du lịch Mỹ Khánh',
     stmdtdl_ma: SAN,
+    nhg_ma: 'NHG000001',
+    ttnt_kdl_sotaikhoan: '1903888999001',
     ...over,
   };
 }
@@ -284,6 +288,17 @@ test('5C.1 DTO: cộng tiền BigInt chính xác, ẩn khóa nội bộ, chỉ m
   assert.equal(feeRow.chiet_khau_dv, '100000.10');
   assert.ok(Object.keys(feeRow).every((k) => !k.endsWith('_ma')));
 
+  const cancelledRow = dto.mapFeeRow(feeEligibleRow({
+    trangthai: 'DA_HUY', hdtkdl_tongtienphuphi: '50000.00', hdtkdl_tienkdlthucnhan: '45000.00',
+  }));
+  assert.equal(cancelledRow.phi_san, '5000.00');
+  assert.equal(cancelledRow.chiet_khau_dv, '0.00');
+  assert.equal(cancelledRow.chiet_khau_dtq, '0.00');
+  assert.equal(cancelledRow.phu_phi, '50000.00');
+  assert.equal(dto.feeTotal({
+    trangthai: 'DA_HUY', hdtkdl_tongtienphuphi: '1000.00', hdtkdl_tienkdlthucnhan: '1000.00',
+  }), '0.00');
+
   const subsidyRow = dto.mapSubsidyRow(subsidyEligibleRow());
   assert.equal(decodeEntitySlug(subsidyRow.hd_token), HD);
   assert.equal(subsidyRow.giam_san, '30000.50');
@@ -294,6 +309,7 @@ test('5C.1 DTO: cộng tiền BigInt chính xác, ẩn khóa nội bộ, chỉ m
   assert.equal(feeTicket.so_don, 2);
   assert.equal(feeTicket.ngan_hang.bin, '970416');
   assert.equal(feeTicket.ngan_hang.so_tai_khoan, '0123456789999');
+  assert.equal(decodeEntitySlug(feeTicket.kdl_slug), KDL);
   assert.ok(Object.keys(feeTicket).every((k) => k === 'pttps_ma' || !k.endsWith('_ma')));
   assert.ok(!JSON.stringify(feeTicket).includes('SAN000001'));
   assert.ok(!JSON.stringify(feeTicket).includes('KDL000001'));
@@ -320,6 +336,7 @@ test('5C.2 Tổng quan KDL: lọc theo kdl_ma, chuẩn hóa trạng thái, phân
   assert.equal(result.cho_tra_tro_gia.length, 1);
   assert.equal(result.cho_tra_tro_gia[0].giam_san, '30000.50');
   assert.equal(result.phieu[0].pttps_ma, 'PTTPS000001');
+  assert.equal(decodeEntitySlug(result.phieu[0].kdl_slug), KDL);
   assert.equal(result.tro_gia[0].pttg_ma, 'PTTG000001');
   assert.deepEqual(result.meta, { page: 2, pageSize: 5, total: 1, totalPages: 1 });
   assert.deepEqual(captured.scopeCalls, [['fee', KDL], ['subsidy', KDL]]);
@@ -359,6 +376,14 @@ test('5C.3 KDL tạo phiếu PTTPS: cộng BigInt, mã PTTPS, gắn đúng phầ
   assert.equal(result.phieu.pttps_ma, 'PTTPS000001');
   assert.ok(captured.sql.some((s) => s.sql === 'COMMIT'));
   assert.equal(captured.released, 1);
+
+  const cancelled = newCaptured();
+  await withPatches(serviceMocks(cancelled, {
+    feeRows: [feeEligibleRow({
+      trangthai: 'DA_HUY', hdtkdl_tongtienphuphi: '50000.00', hdtkdl_tienkdlthucnhan: '45000.00',
+    })],
+  }), () => settlementService.createFeeTicket(KDL, { hd_tokens: [t1] }));
+  assert.equal(cancelled.insertedFee[0].tongtien, '5000.00');
 
   const empty = newCaptured();
   await withPatches(serviceMocks(empty), async () => {
@@ -630,6 +655,16 @@ test('5C.9 Webhook PTTPS/PTTG không khớp: giữ thông điệp "Gói 5C", kh�
         code: 'PTTG000001', content: 'tra tro gia PTTG000001', accountNumber: '1903888999001',
       }),
     }, /không thuộc tài khoản nhận webhook/],
+    ['PTTPS lệch số tài khoản đã lưu trên phiếu', {
+      feeTicket: feeLock({ ttnt_stmdtdl_sotaikhoan: '0123456780000' }), payload: webhookPayload(basePayload),
+    }, /không khớp tài khoản nhận tiền đã lưu trên phiếu/],
+    ['PTTG lệch ngân hàng đã lưu trên phiếu', {
+      owner: KDL_OWNER,
+      subsidyTicket: subsidyLock({ nhg_ma: 'NHG000009' }),
+      payload: webhookPayload({
+        code: 'PTTG000001', content: 'tra tro gia PTTG000001', accountNumber: '1903888999001',
+      }),
+    }, /không khớp tài khoản nhận tiền đã lưu trên phiếu/],
     ['PTTPS đã thanh toán', {
       feeTicket: feeLock({ trangthai: true }), payload: webhookPayload(basePayload),
     }, /đã được thanh toán trước đó/],
@@ -676,28 +711,32 @@ test('5C.10 Webhook PTTPS/PTTG: bỏ qua tiền ra, idempotency theo gdsp_sepay_
   assert.equal(dup.result.length, 0);
 });
 
-test('5C.11 Giả lập SePay (dev) cho PTTPS/PTTG: gửi webhook nội bộ đúng payload, chặn production', async () => {
+test('5C.11 Giả lập SePay (dev) cho PTTPS/PTTG: dùng đúng tài khoản đã lưu trên phiếu, chặn production', async () => {
   const feeCap = newCaptured();
   const feePatches = webhookMocks(feeCap).concat([
     [ticketModel, 'findFeeTicket', async () => feeTicketRow()],
-    [ticketModel, 'findDefaultSanPayee', async () => SAN_PAYEE],
+    [ticketModel, 'findFeeTicketPayee', async () => SAN_PAYEE],
+    [ticketModel, 'findDefaultSanPayee', async () => { throw new Error('Không được dùng tài khoản mặc định hiện tại'); }],
   ]);
   const feeRes = await withPatches(feePatches, () => sepayService.simulateFeeTicket('PTTPS000001'));
   assert.equal(feeRes.matched, true);
   assert.equal(feeCap.gdsp[0].gdsp_sepay_id, 'DEV-PTTPS000001');
   assert.equal(feeCap.gdsp[0].gdsp_madoisoat, 'PTTPS000001');
   assert.equal(feeCap.gdsp[0].gdsp_sotien, '150000.30');
+  assert.equal(feeCap.gdsp[0].gdsp_sotaikhoan, '0123456789999');
   assert.deepEqual(feeCap.paidFee, [['PTTPS000001', true]]);
 
   const subCap = newCaptured();
   const subPatches = webhookMocks(subCap).concat([
     [ticketModel, 'findSubsidyTicket', async () => subsidyTicketRow()],
-    [ticketModel, 'findDefaultKdlPayee', async () => KDL_PAYEE],
+    [ticketModel, 'findSubsidyTicketPayee', async () => KDL_PAYEE],
+    [ticketModel, 'findDefaultKdlPayee', async () => { throw new Error('Không được dùng tài khoản mặc định hiện tại'); }],
   ]);
   const subRes = await withPatches(subPatches, () => sepayService.simulateSubsidyTicket('PTTG000001'));
   assert.equal(subRes.matched, true);
   assert.equal(subCap.gdsp[0].gdsp_sepay_id, 'DEV-PTTG000001');
   assert.equal(subCap.gdsp[0].gdsp_sotien, '30000.50');
+  assert.equal(subCap.gdsp[0].gdsp_sotaikhoan, '1903888999001');
   assert.deepEqual(subCap.paidSubsidy, [['PTTG000001', true]]);
 
   const missing = newCaptured();
@@ -713,13 +752,28 @@ test('5C.11 Giả lập SePay (dev) cho PTTPS/PTTG: gửi webhook nội bộ đ�
 
   await withPatches([
     [ticketModel, 'findSubsidyTicket', async () => subsidyTicketRow()],
-    [ticketModel, 'findDefaultKdlPayee', async () => ({ ...KDL_PAYEE, secret: null })],
+    [ticketModel, 'findSubsidyTicketPayee', async () => ({ ...KDL_PAYEE, secret: null })],
   ], async () => {
     await assert.rejects(
       () => sepayService.simulateSubsidyTicket('PTTG000001'),
       (err) => err.status === 422
     );
   });
+
+  const conflict = newCaptured();
+  await withPatches(
+    webhookMocks(conflict, { feeTicket: feeLock({ trangthai: true }) }).concat([
+      [ticketModel, 'findFeeTicket', async () => feeTicketRow()],
+      [ticketModel, 'findFeeTicketPayee', async () => SAN_PAYEE],
+    ]),
+    async () => {
+      await assert.rejects(
+        () => sepayService.simulateFeeTicket('PTTPS000001'),
+        (err) => err.status === 409 && /đã được thanh toán trước đó/.test(err.message)
+      );
+    }
+  );
+  assert.equal(conflict.paidFee.length, 0);
 
   await withPatches([[env, 'NODE_ENV', 'production']], async () => {
     await assert.rejects(
@@ -751,7 +805,7 @@ test('5C.12 Bất biến SQL: điều kiện gom đơn, khóa FOR UPDATE và mã
   assert.match(feeSql, /hdtkdl_tongtienchieckhaudv \+ s\.hdtkdl_tongtienchieckhaudtq\) > 0/);
   assert.match(feeSql, /HOAN_THANH/);
   assert.match(feeSql, /DA_HUY/);
-  assert.match(feeSql, /hdtkdl_tongtienphuphi > 0/);
+  assert.match(feeSql, /hdtkdl_tongtienphuphi - s\.hdtkdl_tienkdlthucnhan\) > 0/);
   assert.match(feeSql, /ycxlsc_kdl_trangthaixuly = FALSE/);
   assert.match(feeSql, /chitiettrangthai_hdkdl_theokdl/);
   assert.match(feeSql, /ORDER BY c\.cttt_hdkdl_kdl_thoidiem DESC LIMIT 1/);
@@ -767,7 +821,11 @@ test('5C.12 Bất biến SQL: điều kiện gom đơn, khóa FOR UPDATE và mã
 
   assert.match(settlementModel.lockSubs.toString(), /FOR UPDATE/);
   assert.match(ticketModel.lockFeeTicket.toString(), /FOR UPDATE/);
+  assert.match(ticketModel.lockFeeTicket.toString(), /ttnt_stmdtdl_sotaikhoan/);
   assert.match(ticketModel.lockSubsidyTicket.toString(), /FOR UPDATE/);
+  assert.match(ticketModel.lockSubsidyTicket.toString(), /ttnt_kdl_sotaikhoan/);
+  assert.match(ticketModel.findDefaultKdlPayee.toString(), /ttnt_kdl_webhook_secret IS NOT NULL/);
+  assert.match(settlementWebhook.handleMatched.toString(), /ttnt_stmdtdl_sotaikhoan/);
   assert.match(settlementModel.markFeePaid.toString(), /pttps_trangthai = TRUE/);
   assert.match(settlementModel.markFeePaid.toString(), /pttps_thoidiemthanhtoan = NOW\(\)/);
   assert.match(settlementModel.markSubsidyPaid.toString(), /pttg_trangthai = TRUE/);

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ROUTES } from '../constants/routes';
+import { useInboxUnread } from '../hooks/useInbox';
 import { MobileBottomNav } from './MobileBottomNav';
 
 const ACCOUNT_SIDEBAR = [
@@ -28,6 +29,7 @@ const ACCOUNT_SIDEBAR = [
 
 export function CustomerLayout() {
   const { khSession, logoutRole } = useAuth();
+  const unread = useInboxUnread('kh', { enabled: Boolean(khSession) });
   const location = useLocation();
   const navigate = useNavigate();
   const headerRef = useRef(null);
@@ -117,6 +119,18 @@ export function CustomerLayout() {
 
             {khSession ? (
               <div className="flex items-center gap-2">
+                <Link
+                  to={ROUTES.KH_THONG_BAO}
+                  title="Hộp thư thông báo"
+                  className="relative touch-target p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-brand-700"
+                >
+                  <Bell className="w-5 h-5" />
+                  {unread > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] rounded-full bg-accent-500 px-1 text-[10px] font-bold leading-4 text-white">
+                      {unread > 99 ? '99+' : unread}
+                    </span>
+                  )}
+                </Link>
                 <Link
                   to={ROUTES.KH_HO_SO}
                   className="touch-target inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-brand-50 text-brand-800 hover:bg-brand-100 text-sm font-semibold"

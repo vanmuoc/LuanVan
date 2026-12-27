@@ -53,7 +53,7 @@ AND tong_thanh_tien_goc_toan_don >= COALESCE(mgg_san_giatridontoithieu, 0) -- (v
   - Khi thống kê doanh thu thực nhận sau hoàn tiền sự cố: lấy `MAX(0, hdtkdl_tienkdlthucnhan - SUM(ht_kdl_sotienhoan đã hoàn của các phiếu sự cố ycxlsc_kdl_ma IS NOT NULL thuộc phần đơn KDL đó))` *(giữ nguyên giá trị `hdtkdl_tienkdlthucnhan` gốc trên dòng hóa đơn để bảo toàn lịch sử đối chiếu)*.
 - **Quyết toán 2 chiều qua SePay sau khi phần đơn KDL đạt `HOAN_THANH`:**
   - **Sàn chuyển trả tiền đã giảm (Voucher Sàn) cho KDL (`phieutrogiagiamgiasan`):** `pttg_tongtien = SUM(hdtkdl_tongtiengiamsan)` của các đơn gom trong phiếu.
-  - **KDL tất toán phí chiết khấu Sàn cho Sàn (`phieutattoanphisan`):** `pttps_tongtien = SUM(hdtkdl_tongtienchieckhaudv + hdtkdl_tongtienchieckhaudtq)` của các đơn `HOAN_THANH` gom trong phiếu.
+  - **KDL tất toán phí chiết khấu Sàn cho Sàn (`phieutattoanphisan`):** `pttps_tongtien` = tổng phí sàn của các phần đơn gom trong phiếu: với dòng `HOAN_THANH` là `hdtkdl_tongtienchieckhaudv + hdtkdl_tongtienchieckhaudtq`; với dòng `DA_HUY` (đã hủy có thu phí hủy) là phần chiết khấu Sàn trên phí hủy `hdtkdl_tongtienphuphi - hdtkdl_tienkdlthucnhan` (> 0 mới đủ điều kiện).
 - **Phí hủy đơn & Hoàn tiền thừa khi hủy đơn đã thanh toán (`DA_HUY`):**
   - Chọn **1** bản ghi `phuphihuydonkdl` có `pphd_kdl_thoigian` gần nhất trước lúc hủy: `pphdkdl_sotien = MIN(hdtkdl_tongtienthanhtoan, G_i * pphd_kdl_phantram / 100)`.
   - Giữ nguyên `hdtkdl_tongtienthanhtoan` ban đầu để lưu vết giao dịch SePay, cập nhật `hdtkdl_tongtienphuphi = pphdkdl_sotien`, cập nhật `hdtkdl_tienkdlthucnhan` của đơn hủy = phí hủy sau trừ `%` chiết khấu Sàn (phần phí sàn trên phí hủy được đưa vào `phieutattoanphisan`; đơn hủy không thanh toán trợ giá Voucher Sàn).

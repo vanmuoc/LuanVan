@@ -67,8 +67,11 @@ export function SettlementEligibleTable({
                 </p>
                 {isFee && (
                   <p className="text-[11px] text-slate-500 tabular-nums">
-                    DV {formatCurrencyVND(row.chiet_khau_dv)} · DTQ {formatCurrencyVND(row.chiet_khau_dtq)}
-                    {Number(row.phu_phi) > 0 ? ` · Phụ phí ${formatCurrencyVND(row.phu_phi)}` : ''}
+                    {row.trang_thai === 'DA_HUY'
+                      ? `Chiết khấu trên phí hủy ${formatCurrencyVND(row.phi_san)} · Phụ phí ${formatCurrencyVND(row.phu_phi)}`
+                      : `DV ${formatCurrencyVND(row.chiet_khau_dv)} · DTQ ${formatCurrencyVND(row.chiet_khau_dtq)}${
+                        Number(row.phu_phi) > 0 ? ` · Phụ phí ${formatCurrencyVND(row.phu_phi)}` : ''
+                      }`}
                   </p>
                 )}
               </td>

@@ -51,7 +51,8 @@ const countSubsidyForSan = async (p, c = db) => (await rowsOf(
 // Khóa dòng phiếu rồi mới đọc kdl_ten để 2 webhook đồng thời không xử lý trùng.
 const lockFeeTicket = async (ma, c = db) => {
   const row = (await rowsOf(
-    `SELECT pttps_ma, pttps_tongtien AS tongtien, pttps_trangthai AS trangthai, kdl_ma, stmdtdl_ma
+    `SELECT pttps_ma, pttps_tongtien AS tongtien, pttps_trangthai AS trangthai,
+       kdl_ma, stmdtdl_ma, nhg_ma, ttnt_stmdtdl_sotaikhoan
      FROM phieutattoanphisan WHERE pttps_ma = $1 FOR UPDATE`, [ma], c
   ))[0];
   if (!row) return null;
@@ -60,7 +61,8 @@ const lockFeeTicket = async (ma, c = db) => {
 };
 const lockSubsidyTicket = async (ma, c = db) => {
   const row = (await rowsOf(
-    `SELECT pttg_ma, pttg_tongtien AS tongtien, pttg_trangthai AS trangthai, kdl_ma, stmdtdl_ma
+    `SELECT pttg_ma, pttg_tongtien AS tongtien, pttg_trangthai AS trangthai,
+       kdl_ma, stmdtdl_ma, nhg_ma, ttnt_kdl_sotaikhoan
      FROM phieutrogiagiamgiasan WHERE pttg_ma = $1 FOR UPDATE`, [ma], c
   ))[0];
   if (!row) return null;
@@ -81,8 +83,23 @@ const findDefaultKdlPayee = async (kdlMa, c = db) => (await rowsOf(
      tk.ttnt_kdl_webhook_secret AS secret, tk.nhg_ma, tk.kdl_ma,
      tk.ttnt_kdl_tenchutaikhoan AS ten_chu_tk, nh.nhg_ten, nh.nhg_bin
    FROM thongtinnhantien_kdl tk JOIN nganhang nh ON nh.nhg_ma = tk.nhg_ma
-   WHERE tk.kdl_ma = $1 AND tk.ttnt_kdl_macdinh = TRUE
+   WHERE tk.kdl_ma = $1 AND tk.ttnt_kdl_macdinh = TRUE AND tk.ttnt_kdl_webhook_secret IS NOT NULL
    ORDER BY tk.ttnt_kdl_sotaikhoan LIMIT 1`, [kdlMa], c
+))[0] || null;
+// Tìm đúng tài khoản thụ hưởng đã lưu cố định trên phiếu (kèm secret cho dev simulate).
+const findFeeTicketPayee = async (ticket, c = db) => (await rowsOf(
+  `SELECT 'san' AS loai, tk.stmdtdl_ma AS owner_ma, tk.ttnt_stmdtdl_sotaikhoan AS sotaikhoan,
+     tk.ttnt_stmdtdl_webhook_secret AS secret, tk.nhg_ma, tk.stmdtdl_ma
+   FROM thongtinnhantien_stmdtdl tk
+   WHERE tk.stmdtdl_ma = $1 AND tk.nhg_ma = $2 AND tk.ttnt_stmdtdl_sotaikhoan = $3`,
+  [ticket.stmdtdl_ma, ticket.nhg_ma, ticket.ttnt_stmdtdl_sotaikhoan], c
+))[0] || null;
+const findSubsidyTicketPayee = async (ticket, c = db) => (await rowsOf(
+  `SELECT 'kdl' AS loai, tk.kdl_ma AS owner_ma, tk.ttnt_kdl_sotaikhoan AS sotaikhoan,
+     tk.ttnt_kdl_webhook_secret AS secret, tk.nhg_ma, tk.kdl_ma
+   FROM thongtinnhantien_kdl tk
+   WHERE tk.kdl_ma = $1 AND tk.nhg_ma = $2 AND tk.ttnt_kdl_sotaikhoan = $3`,
+  [ticket.kdl_ma, ticket.nhg_ma, ticket.ttnt_kdl_sotaikhoan], c
 ))[0] || null;
 const findSanById = async (ma, c = db) =>
   (await rowsOf('SELECT stmdtdl_ma FROM santhuongmaidientudulich WHERE stmdtdl_ma = $1', [ma], c))[0] || null;
@@ -94,5 +111,5 @@ module.exports = {
   findFeeTicket, findSubsidyTicket, listFeeForKdl, countFeeForKdl,
   listSubsidyForKdl, listSubsidyForSan, countSubsidyForSan,
   lockFeeTicket, lockSubsidyTicket, findDefaultSanPayee, findDefaultKdlPayee,
-  findSanById, findFirstSan, listKdlOptions,
+  findFeeTicketPayee, findSubsidyTicketPayee, findSanById, findFirstSan, listKdlOptions,
 };

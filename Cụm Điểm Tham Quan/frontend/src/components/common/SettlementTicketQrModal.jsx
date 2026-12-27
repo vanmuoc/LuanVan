@@ -1,5 +1,6 @@
 import { FlaskConical, Loader2, QrCode } from 'lucide-react';
 import { CenterModal } from './CenterModal';
+import { EntityNewTabLink } from './EntityNewTabLink';
 import { buildVietQrUrl, formatCurrencyVND, formatDateTimeVN } from '../../utils/formatters';
 
 /** Hộp thoại VietQR thanh toán phiếu PTTPS (KDL trả Sàn) / PTTG (Sàn trả KDL). */
@@ -41,8 +42,13 @@ export function SettlementTicketQrModal({
             )}
           </div>
           <div className="space-y-1.5 text-xs text-slate-600 sm:text-sm">
-            <p className="text-base font-extrabold text-slate-900">
-              {isFee ? (ticket.kdl_ten || 'Khu du lịch') : (ticket.kdl_ten || 'Khu du lịch nhận trợ giá')}
+            <p className="text-base font-extrabold">
+              <EntityNewTabLink
+                type="kdl"
+                slug={ticket.kdl_slug}
+                label={isFee ? (ticket.kdl_ten || 'Khu du lịch') : (ticket.kdl_ten || 'Khu du lịch nhận trợ giá')}
+                className="text-base font-extrabold"
+              />
             </p>
             <p>
               Mã nội dung SePay:{' '}

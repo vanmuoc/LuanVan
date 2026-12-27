@@ -4,6 +4,7 @@ import { useEntityDetail } from '../../hooks/useEntityDetail';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { MediaGalleryViewer } from '../../components/common/MediaGalleryViewer';
+import { ReviewListSection } from '../../components/common/ReviewListSection';
 import { KdlHeroProfileCard } from '../../components/kh/KdlHeroProfileCard';
 import { FollowKdlButton } from '../../components/kh/FollowKdlButton';
 import { ROUTES } from '../../constants/routes';
@@ -32,7 +33,8 @@ export default function KhKdlDetailPage() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={reload} />
       ) : (
-        <article className="space-y-5">
+        <>
+          <article className="space-y-5">
           <KdlHeroProfileCard
             kdl={data}
             inventorySummary="Xem dịch vụ & điểm tham quan"
@@ -69,6 +71,8 @@ export default function KhKdlDetailPage() {
             </aside>
           </div>
         </article>
+        <ReviewListSection type="khu-du-lich" slug={slug} />
+        </>
       )}
     </div>
   );

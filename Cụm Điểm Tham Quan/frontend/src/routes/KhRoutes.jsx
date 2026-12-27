@@ -13,6 +13,7 @@ const KhSavedVouchersPage = lazy(() => import('../pages/kh/KhSavedVouchersPage')
 const KhItineraryPage = lazy(() => import('../pages/kh/KhItineraryPage'));
 const KhOrdersPage = lazy(() => import('../pages/kh/KhOrdersPage'));
 const KhMyTicketsPage = lazy(() => import('../pages/kh/KhMyTicketsPage'));
+const KhInboxPage = lazy(() => import('../pages/kh/KhInboxPage'));
 const KhDichVuDetailPage = lazy(() => import('../pages/kh/DichVuDetailPage'));
 const KhDtqDetailPage = lazy(() => import('../pages/kh/DtqDetailPage'));
 const KhKdlDetailPage = lazy(() => import('../pages/kh/KdlDetailPage'));
@@ -20,7 +21,6 @@ const KdlListPage = lazy(() => import('../pages/kh/KdlListPage'));
 const KdlExploreByAreaPage = lazy(() => import('../pages/kh/KdlExploreByAreaPage'));
 const DichVuListPage = lazy(() => import('../pages/kh/DichVuListPage'));
 const DtqListPage = lazy(() => import('../pages/kh/DtqListPage'));
-const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
 export function renderKhRoutes() {
   return (
@@ -95,7 +95,7 @@ export function renderKhRoutes() {
         path="/tai-khoan/thong-bao"
         element={
           <ProtectedRoute role="KH">
-            <MilestonePlaceholderPage title="Hộp thư thông báo Du khách" milestone="Chặng 6" />
+            <KhInboxPage />
           </ProtectedRoute>
         }
       />

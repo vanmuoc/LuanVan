@@ -1,18 +1,29 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, AlertCircle, Landmark, Images, Star, Users, ArrowRight } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Landmark, Images, Star, Users, ArrowRight, Wallet, QrCode, ReceiptText } from 'lucide-react';
 import { useKdlProfile } from '../../hooks/useKdlProfile';
+import { useKdlStats } from '../../hooks/useKdlStats';
+import { StatKpiGrid } from '../../components/common/StatKpiGrid';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
+import { formatCurrencyVND } from '../../utils/formatters';
 import { ROUTES } from '../../constants/routes';
 
 export default function KdlOverviewPage() {
   const { kdl, images, bankAccounts, loading, error, reload } = useKdlProfile();
+  const stats = useKdlStats();
 
   if (loading) return <PageSkeleton rows={3} />;
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
 
   const defaultBank = bankAccounts.find((b) => b.ttnt_kdl_macdinh && b.da_luu_secret);
+  const s = stats.data?.kpi;
+  const quickKpis = [
+    { label: 'Doanh thu ròng 30 ngày', value: s ? formatCurrencyVND(s.tien.thuc_nhan) : '—', icon: Wallet, tone: 'emerald' },
+    { label: 'Vé đã check-in', value: s ? `${s.ve.da_checkin}/${s.ve.tong}` : '—', icon: QrCode, tone: 'brand', hint: s ? `Tỷ lệ khách đến ${s.ve.ty_le_checkin}%` : undefined },
+    { label: 'Phí sàn chưa tất toán', value: s ? formatCurrencyVND(s.phi_san_chua_tat_toan) : '—', icon: ReceiptText, tone: 'rose' },
+    { label: 'Trợ giá Voucher Sàn chờ nhận', value: s ? formatCurrencyVND(s.tro_gia_cho_nhan) : '—', icon: Wallet, tone: 'amber' },
+  ];
 
   return (
     <div className="space-y-6">
@@ -77,6 +88,19 @@ export default function KdlOverviewPage() {
             </p>
           )}
         </div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-bold text-slate-900">Hiệu quả 30 ngày gần nhất</h2>
+          <Link
+            to={ROUTES.KDL_THONG_KE}
+            className="text-sm font-semibold text-brand-700 hover:underline inline-flex items-center gap-1 shrink-0"
+          >
+            Xem thống kê chi tiết <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+        <StatKpiGrid items={quickKpis} />
       </div>
 
       {!defaultBank && (

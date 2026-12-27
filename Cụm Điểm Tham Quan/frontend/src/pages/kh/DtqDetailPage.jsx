@@ -5,6 +5,7 @@ import { useEntityDetail } from '../../hooks/useEntityDetail';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { ProductDetailView } from '../../components/common/ProductDetailView';
+import { ReviewListSection } from '../../components/common/ReviewListSection';
 import { FavoriteToggleButton } from '../../components/kh/FavoriteToggleButton';
 import { AddToItineraryModal } from '../../components/kh/AddToItineraryModal';
 import { ROUTES } from '../../constants/routes';
@@ -40,7 +41,10 @@ export default function KhDtqDetailPage() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={reload} />
       ) : (
-        <ProductDetailView kind="diem-tham-quan" data={data} />
+        <>
+          <ProductDetailView kind="diem-tham-quan" data={data} />
+          <ReviewListSection type="diem-tham-quan" slug={slug} />
+        </>
       )}
 
       <AddToItineraryModal

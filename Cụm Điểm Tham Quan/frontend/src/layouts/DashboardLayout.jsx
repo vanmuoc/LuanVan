@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ROUTES } from '../constants/routes';
 import { EntityNewTabLink } from '../components/common/EntityNewTabLink';
+import { useInboxUnread } from '../hooks/useInbox';
 
 export function DashboardLayout({
   variant = 'kdl', // 'kdl' (Emerald/Teal) | 'san' (Ocean Blue)
@@ -28,6 +29,7 @@ export function DashboardLayout({
   const navigate = useNavigate();
 
   const isSan = variant === 'san';
+  const unread = useInboxUnread(isSan ? 'san' : 'kdl');
   const sidebarBg = isSan ? 'bg-ocean-900 text-ocean-50' : 'bg-brand-900 text-brand-50';
   const activeItemCls = isSan
     ? 'bg-ocean-600 text-white font-semibold shadow-sm'
@@ -169,10 +171,15 @@ export function DashboardLayout({
             {notificationPath && (
               <Link
                 to={notificationPath}
-                className="touch-target p-2 rounded-xl text-slate-600 hover:bg-slate-100"
+                className="relative touch-target p-2 rounded-xl text-slate-600 hover:bg-slate-100"
                 title="Hộp thư thông báo"
               >
                 <Bell className="w-5 h-5" />
+                {unread > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] rounded-full bg-accent-500 px-1 text-[10px] font-bold leading-4 text-white">
+                    {unread > 99 ? '99+' : unread}
+                  </span>
+                )}
               </Link>
             )}
             <span className="hidden sm:inline text-xs text-slate-500 max-w-[180px] truncate">{actorEmail}</span>

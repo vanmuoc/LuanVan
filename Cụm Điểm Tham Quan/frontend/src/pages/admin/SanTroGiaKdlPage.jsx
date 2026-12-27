@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { SettlementEligibleTable } from '../../components/common/SettlementEligibleTable';
 import { SettlementTicketTable } from '../../components/common/SettlementTicketTable';
 import { SettlementTicketQrModal } from '../../components/common/SettlementTicketQrModal';
+import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { formatCurrencyVND } from '../../utils/formatters';
 
 const STATUS_TABS = [
@@ -176,8 +177,17 @@ export default function SanTroGiaKdlPage() {
         <div className="space-y-4">
           <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-800">
-                Phần đơn chờ trả trợ giá{selectedKdl ? ` — ${selectedKdl.kdl_ten}` : ''} ({vm.data.cho_tra_tro_gia.length})
+              <h2 className="flex flex-wrap items-center gap-1 text-sm font-bold text-slate-800">
+                <span>Phần đơn chờ trả trợ giá{selectedKdl ? ' —' : ''}</span>
+                {selectedKdl && (
+                  <EntityNewTabLink
+                    type="kdl"
+                    slug={selectedKdl.kdl_token}
+                    label={selectedKdl.kdl_ten}
+                    className="text-sm font-bold"
+                  />
+                )}
+                <span>({vm.data.cho_tra_tro_gia.length})</span>
               </h2>
               <span className="text-xs font-semibold text-brand-800">
                 Đang chọn {selected.length} phần đơn · Tạm tính {formatCurrencyVND(selectedTotal)}

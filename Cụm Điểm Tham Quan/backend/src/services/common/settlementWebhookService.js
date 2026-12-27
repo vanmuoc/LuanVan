@@ -35,6 +35,11 @@ async function handleMatched({ owner, payload, amount, madoisoat, client, finish
   if (owner.owner_ma && ticketOwner && owner.owner_ma !== ticketOwner) {
     return finish(false, `Phiếu ${madoisoat} không thuộc tài khoản nhận webhook này (Gói 5C)`);
   }
+  const ticketAccount = isFee ? ticket.ttnt_stmdtdl_sotaikhoan : ticket.ttnt_kdl_sotaikhoan;
+  const bankMismatch = owner.nhg_ma && ticket.nhg_ma && owner.nhg_ma !== ticket.nhg_ma;
+  if (String(ticketAccount || '') !== String(owner.sotaikhoan || '') || bankMismatch) {
+    return finish(false, `Phiếu ${madoisoat} không khớp tài khoản nhận tiền đã lưu trên phiếu (Gói 5C)`);
+  }
   if (ticket.trangthai) {
     return finish(false, `Phiếu ${madoisoat} đã được thanh toán trước đó (Gói 5C)`);
   }
@@ -79,12 +84,12 @@ async function simulateSettlement(kind, ma, processIncoming) {
     throw new AppError(ERROR_CODES.NOT_FOUND, 404, 'Không tìm thấy phiếu cần giả lập thanh toán');
   }
   const owner = isFee
-    ? await ticketModel.findDefaultSanPayee()
-    : await ticketModel.findDefaultKdlPayee(ticket.kdl_ma);
+    ? await ticketModel.findFeeTicketPayee(ticket)
+    : await ticketModel.findSubsidyTicketPayee(ticket);
   if (!owner?.secret) {
     throw new AppError(ERROR_CODES.VALIDATION_ERROR, 422, isFee
-      ? 'Sàn chưa cấu hình Webhook SePay cho tài khoản mặc định'
-      : 'Khu du lịch chưa cấu hình Webhook SePay cho tài khoản mặc định');
+      ? 'Tài khoản Sàn đã lưu trên phiếu chưa cấu hình Webhook SePay'
+      : 'Tài khoản KDL đã lưu trên phiếu chưa cấu hình Webhook SePay');
   }
   const code = isFee ? ticket.pttps_ma : ticket.pttg_ma;
   const amount = isFee ? ticket.pttps_tongtien : ticket.pttg_tongtien;
@@ -103,10 +108,16 @@ async function simulateSettlement(kind, ma, processIncoming) {
     loai: owner.loai,
     owner_ma: owner.owner_ma,
     sotaikhoan: owner.sotaikhoan,
-    secret: owner.secret,
     nhg_ma: owner.nhg_ma,
   };
-  return processIncoming(webhookOwner, payload, payload.id, 'IN');
+  const result = await processIncoming(webhookOwner, payload, payload.id, 'IN');
+  if (!result.matched) {
+    const message = result.duplicated
+      ? `Giao dịch giả lập ${code} đã được ghi nhận trước đó`
+      : (result.message || `SePay chưa xác nhận được phiếu ${code}`);
+    throw new AppError(ERROR_CODES.CONFLICT, 409, message);
+  }
+  return result;
 }
 
 module.exports = { isSettlementCode, handleMatched, simulateSettlement };

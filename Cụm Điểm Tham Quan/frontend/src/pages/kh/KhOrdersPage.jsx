@@ -118,6 +118,7 @@ function OrderDetail({ detail, onBack, onPay, onCancel, onReportIncident, onConf
         <OrderSubKdlCard
           key={sub.kdl_slug}
           sub={sub}
+          hdToken={detail.hd_token}
           onReportIncident={onReportIncident}
           onConfirmRefund={onConfirmRefund}
           onDisputeRefund={onDisputeRefund}

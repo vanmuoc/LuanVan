@@ -12,14 +12,19 @@ const NO_OPEN_INCIDENT = `NOT EXISTS (SELECT 1 FROM yeucauxulysuco_dtq y
 
 const listEligibleFeeRows = (kdlMa, client = db) => rowsOf(
   `SELECT s.hd_kdl_ma, s.kdl_ma, s.hdtkdl_madoisoat, s.hdtkdl_tongtienchieckhaudv,
-     s.hdtkdl_tongtienchieckhaudtq, s.hdtkdl_tongtienphuphi, h.hd_kdl_thoidiemlap, lt.lt_ten,
-     kh.kh_ten, ls.ttd_ma AS trangthai, ls.cttt_hdkdl_kdl_thoidiem AS thoidiem_trangthai
+     s.hdtkdl_tongtienchieckhaudtq, s.hdtkdl_tongtienphuphi, s.hdtkdl_tienkdlthucnhan,
+     h.hd_kdl_thoidiemlap, lt.lt_ten, kh.kh_ten, ls.ttd_ma AS trangthai,
+     ls.cttt_hdkdl_kdl_thoidiem AS thoidiem_trangthai
    FROM hoadonkdltheokdl s JOIN hoadonkhudulich h ON h.hd_kdl_ma = s.hd_kdl_ma
    JOIN lichtrinh lt ON lt.lt_ma = h.lt_ma JOIN khachhang kh ON kh.kh_ma = h.kh_ma
    ${LATEST_SUB}
    WHERE s.kdl_ma = $1 AND s.pttps_ma IS NULL
-     AND (s.hdtkdl_tongtienchieckhaudv + s.hdtkdl_tongtienchieckhaudtq) > 0
-     AND (ls.ttd_ma = 'HOAN_THANH' OR (ls.ttd_ma = 'DA_HUY' AND s.hdtkdl_tongtienphuphi > 0))
+     AND (
+       (ls.ttd_ma = 'HOAN_THANH'
+         AND (s.hdtkdl_tongtienchieckhaudv + s.hdtkdl_tongtienchieckhaudtq) > 0)
+       OR (ls.ttd_ma = 'DA_HUY'
+         AND (s.hdtkdl_tongtienphuphi - s.hdtkdl_tienkdlthucnhan) > 0)
+     )
      AND ${NO_OPEN_INCIDENT}
    ORDER BY h.hd_kdl_thoidiemlap DESC, s.hd_kdl_ma`, [kdlMa], client
 );

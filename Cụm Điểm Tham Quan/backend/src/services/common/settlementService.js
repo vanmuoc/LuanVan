@@ -53,7 +53,7 @@ async function createFeeTicket(kdlMa, payload) {
       if (!row) {
         throw conflict('Có phần đơn không còn đủ điều kiện tất toán phí sàn (đã gom phiếu, chưa hoàn thành, còn sự cố chưa xử lý hoặc không phát sinh phí)');
       }
-      total += toCents(row.hdtkdl_tongtienchieckhaudv) + toCents(row.hdtkdl_tongtienchieckhaudtq);
+      total += toCents(dto.feeTotal(row));
     }
     if (total <= 0n) throw conflict('Tổng phí sàn phải lớn hơn 0');
     const ma = await nextCode('PTTPS', 'phieutattoanphisan', 'pttps_ma', 6, client);
@@ -117,7 +117,7 @@ async function createSubsidyTicket(stmdtdlMa, payload) {
   return withTransaction(async (client) => {
     const sanMa = await resolveSanId(stmdtdlMa, client);
     const payee = await ticketModel.findDefaultKdlPayee(kdlMa, client);
-    if (!payee) throw conflict('Khu du lịch chưa cấu hình tài khoản nhận tiền mặc định');
+    if (!payee) throw conflict('Khu du lịch chưa cấu hình tài khoản nhận tiền mặc định có Webhook SePay');
     const locked = await model.lockSubs(kdlMa, hdList, client);
     if (locked.length !== hdList.length) {
       throw notFound('Không tìm thấy phần đơn thuộc Khu du lịch đã chọn');

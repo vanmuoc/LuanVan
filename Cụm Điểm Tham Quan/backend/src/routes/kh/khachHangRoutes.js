@@ -19,7 +19,6 @@ const {
 const publicRouter = express.Router();
 publicRouter.post('/dang-ky', validate(validateKhRegister), ctrl.register);
 publicRouter.post('/dang-nhap', validate(validateKhLogin), ctrl.login);
-
 const protectedRouter = express.Router();
 protectedRouter.use(verifyToken, requireRole(ROLES.KH));
 protectedRouter.use('/tuong-tac', khSocialRoutes);
@@ -27,6 +26,7 @@ protectedRouter.use('/kho-ma', khVoucherRoutes);
 protectedRouter.use('/lich-trinh', khItineraryRoutes);
 protectedRouter.use('/don-hang', khOrderRoutes);
 protectedRouter.use(require('./khIncidentRoutes'));
+protectedRouter.use(require('./khReviewNotifyRoutes'));
 protectedRouter.get('/ve-cua-toi', orderCtrl.myTickets);
 protectedRouter.get('/ho-so', ctrl.getProfile);
 protectedRouter.put('/ho-so', validate(validateKhUpdateProfile), ctrl.updateProfile);

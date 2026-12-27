@@ -1,17 +1,28 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck, CheckCircle2, AlertCircle, Landmark, ArrowRight } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, AlertCircle, Landmark, ArrowRight, Wallet, Percent, Store, Users } from 'lucide-react';
 import { useSanConfig } from '../../hooks/useSanConfig';
+import { useSanStats } from '../../hooks/useSanStats';
+import { StatKpiGrid } from '../../components/common/StatKpiGrid';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
+import { formatCurrencyVND } from '../../utils/formatters';
 import { ROUTES } from '../../constants/routes';
 
 export default function SanOverviewPage() {
   const { san, bankAccounts, loading, error, reload } = useSanConfig();
+  const stats = useSanStats();
 
   if (loading) return <PageSkeleton rows={3} />;
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
 
   const defaultBank = bankAccounts.find((b) => b.ttnt_stmdtdl_macdinh && b.da_luu_secret);
+  const s = stats.data?.kpi;
+  const quickKpis = [
+    { label: 'GMV 30 ngày gần nhất', value: s ? formatCurrencyVND(s.gmv) : '—', icon: Wallet, tone: 'ocean' },
+    { label: 'Hoa hồng chiết khấu Sàn', value: s ? formatCurrencyVND(s.hoa_hong) : '—', icon: Percent, tone: 'brand' },
+    { label: 'Công nợ phí sàn chưa thu', value: s ? formatCurrencyVND(s.cong_no) : '—', icon: Landmark, tone: 'rose' },
+    { label: 'KDL / Khách hàng', value: s ? `${s.so_kdl} / ${s.so_kh}` : '—', icon: Store, tone: 'emerald', hint: s ? `${s.so_dv} dịch vụ · ${s.so_dtq} điểm tham quan đã duyệt` : undefined },
+  ];
 
   return (
     <div className="space-y-6">
@@ -64,6 +75,19 @@ export default function SanOverviewPage() {
             </p>
           )}
         </div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-bold text-slate-900">Hiệu quả 30 ngày gần nhất</h2>
+          <Link
+            to={ROUTES.SAN_THONG_KE}
+            className="text-sm font-semibold text-ocean-700 hover:underline inline-flex items-center gap-1 shrink-0"
+          >
+            Xem thống kê toàn sàn <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+        <StatKpiGrid items={quickKpis} />
       </div>
     </div>
   );

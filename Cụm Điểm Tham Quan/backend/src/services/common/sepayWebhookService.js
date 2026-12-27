@@ -11,7 +11,6 @@ const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 
 const MARKET_CODE = /\b(HDKDL\d{6,}|PTTPS\d{6,}|PTTG\d{6,})\b/i;
-const INVOICE_CODE = /^HDKDL\d{6,}$/;
 
 function verifySecret(header, secret) {
   const matched = String(header || '').match(/^(?:apikey|bearer)\s+(.+)$/i);
@@ -69,9 +68,6 @@ async function processIncoming(owner, payload, sepayId, type) {
     if (!madoisoat) return finish(false, 'Không bóc tách được mã đối soát trong nội dung');
     if (settlementWebhook.isSettlementCode(madoisoat)) {
       return settlementWebhook.handleMatched({ owner, payload, amount, madoisoat, client, finish });
-    }
-    if (!INVOICE_CODE.test(madoisoat)) {
-      return finish(false, 'Mã đối soát thuộc luồng tất toán phí sàn / trợ giá (Gói 5C xử lý)');
     }
     if (owner.loai !== 'kdl') return finish(false, 'Mã đơn hàng nhưng webhook thuộc tài khoản Sàn');
     if (String(payload.accountNumber || '') !== String(owner.sotaikhoan)) {

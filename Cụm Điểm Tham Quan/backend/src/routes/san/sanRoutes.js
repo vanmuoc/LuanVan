@@ -32,5 +32,7 @@ protectedRouter.use('/ma-giam-gia', voucherRouter);
 protectedRouter.use('/hoa-don', invoiceRouter);
 protectedRouter.use(require('./sanIncidentRoutes'));
 protectedRouter.use(require('./sanSubsidyRoutes'));
+protectedRouter.use(require('./sanNotifyRoutes'));
+protectedRouter.get('/thong-ke', require('../../controllers/san/sanStatsController').dashboard);
 
 module.exports = { sanAuthPublicRoutes: publicRouter, sanProtectedRoutes: protectedRouter };

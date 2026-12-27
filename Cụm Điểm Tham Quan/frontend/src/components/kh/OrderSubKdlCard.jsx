@@ -1,6 +1,8 @@
-import { AlertOctagon, Clock3 } from 'lucide-react';
+import { useState } from 'react';
+import { AlertOctagon, Clock3, MessageSquareMore } from 'lucide-react';
 import { EntityNewTabLink } from '../common/EntityNewTabLink';
 import { OrderSubIncidentRefunds, OrderSubPaymentBox, OrderSubTicketList } from './OrderSubKdlExtras';
+import { WriteReviewModal } from './WriteReviewModal';
 import { formatCurrencyVND, formatDateVN, formatDateTimeVN } from '../../utils/formatters';
 import { ORDER_STATUS_STYLE, orderStatusLabel } from '../../utils/orderStatus';
 
@@ -15,10 +17,12 @@ function MoneyLine({ label, value, strong = false, negative = false }) {
 }
 
 /** Một đơn con theo KDL trong chi tiết hóa đơn: tiền, QR VietQR, vé điện tử, sự cố & hoàn tiền. */
-export function OrderSubKdlCard({ sub, onReportIncident, onConfirmRefund, onDisputeRefund }) {
+export function OrderSubKdlCard({ sub, hdToken, onReportIncident, onConfirmRefund, onDisputeRefund }) {
   const badge = ORDER_STATUS_STYLE[sub.trang_thai] || 'bg-slate-50 text-slate-600 border-slate-200';
   const hasOpenIncident = (sub.su_co || []).some((sc) => !sc.da_xu_ly);
   const canReport = Boolean(onReportIncident) && ['DA_THANH_TOAN', 'HOAN_THANH'].includes(sub.trang_thai) && !hasOpenIncident;
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const canReview = Boolean(hdToken) && sub.trang_thai === 'HOAN_THANH';
 
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -31,6 +35,11 @@ export function OrderSubKdlCard({ sub, onReportIncident, onConfirmRefund, onDisp
           {canReport && (
             <button type="button" onClick={() => onReportIncident(sub)} className="inline-flex items-center gap-1 rounded-lg border border-accent-300 bg-accent-50 px-2.5 py-1 text-[11px] font-bold text-accent-700 hover:bg-accent-100">
               <AlertOctagon className="w-3.5 h-3.5" /> Báo sự cố
+            </button>
+          )}
+          {canReview && (
+            <button type="button" onClick={() => setReviewOpen(true)} className="inline-flex items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-100">
+              <MessageSquareMore className="w-3.5 h-3.5" /> Đánh giá
             </button>
           )}
         </div>
@@ -83,6 +92,16 @@ export function OrderSubKdlCard({ sub, onReportIncident, onConfirmRefund, onDisp
             </li>
           ))}
         </ul>
+      )}
+
+      {canReview && (
+        <WriteReviewModal
+          open={reviewOpen}
+          onClose={() => setReviewOpen(false)}
+          hdToken={hdToken}
+          kdlSlug={sub.kdl_slug}
+          kdlTen={sub.kdl_ten}
+        />
       )}
     </section>
   );
