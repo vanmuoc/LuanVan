@@ -90,11 +90,11 @@
 - **Actor:** SAN
 - **Vị trí giao diện:** `Sidebar > 3. Danh mục gốc & Phí > Ngành dịch vụ & Chiết khấu (/admin/nganh-dich-vu)` → Chọn **ngành nút lá** → Panel/Hộp thoại **Lịch sử phí chiết khấu**
 - **Bảng đọc (`READ`):** `nganhdichvu`, `phichieckhausan`
-- **Bảng ghi (`WRITE`):** `phichieckhausan` (`INSERT`)
-- **Giao diện / Đầu vào:** Chọn một **ngành dịch vụ lá cuối**, nhập phần trăm chiết khấu mới (`0..100`) và thời điểm bắt đầu áp dụng (`pcks_thoidiem`).
-- **Điều kiện chặn (Validate):** `ndv_ma` bắt buộc là **nút lá** (không có ngành con trong `nganhdichvu`); `pcks_phantram` nằm trong `0..100`.
-- **Xử lý chính:** Chỉ `INSERT` thêm mốc lịch sử phí mới gắn `(ndv_ma, stmdtdl_ma, pcks_thoidiem)` — cấm sửa/xóa mốc cũ để không làm sai lệch đối soát lịch sử.
-- **Hệ quả kéo theo:** Các đơn hàng đặt từ sau `pcks_thoidiem` sẽ tính chiết khấu theo tỷ lệ mới.
+- **Bảng ghi (`WRITE`):** `phichieckhausan` (`INSERT`; `UPDATE`/`DELETE` **chỉ** cho mốc chưa hiệu lực), `thongbao_kdl` (`INSERT`)
+- **Giao diện / Đầu vào:** Chọn một **ngành dịch vụ lá cuối**, nhập phần trăm chiết khấu mới (`0..100`) và chọn **Áp dụng ngay** hoặc **Hẹn ngày** (`pcks_thoidiem`, tối thiểu sau 24 giờ, giờ Việt Nam). Hộp thoại hiển thị trước số KDL/DV/DTQ sẽ nhận thông báo.
+- **Điều kiện chặn (Validate):** `ndv_ma` bắt buộc là **nút lá** (không có ngành con trong `nganhdichvu`); `pcks_phantram` nằm trong `0..100`; `pcks_thoidiem` có giá trị phải `>= NOW() + 24h`, không nhận mốc quá khứ (`422`).
+- **Xử lý chính:** `INSERT` mốc mới gắn `(ndv_ma, stmdtdl_ma, pcks_thoidiem)`; cho **sửa/hủy mốc chưa hiệu lực** (`pcks_thoidiem > NOW()`), còn **mốc đã áp dụng là bất biến** để không làm sai lệch đối soát. Trong **cùng transaction**, gửi một `thongbao_kdl` cho mỗi KDL đang có DV/DTQ thuộc ngành (kèm danh sách sản phẩm bị ảnh hưởng).
+- **Hệ quả kéo theo:** Mọi nơi tra cứu phí (công khai, KDL, checkout, đơn hàng) chỉ dùng mốc `pcks_thoidiem <= NOW()`; mốc hẹn không rò vào trước hạn. Đơn hàng tạo trước thời điểm áp dụng giữ nguyên số liệu chiết khấu đã lưu.
 
 ---
 

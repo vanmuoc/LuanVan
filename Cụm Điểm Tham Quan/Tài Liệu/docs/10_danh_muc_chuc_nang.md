@@ -304,10 +304,10 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 
 #### SAN-05 · Lịch sử phí chiết khấu sàn
 - **Actor / Dữ liệu:** Sàn (dùng chung) · `phichieckhausan`, `nganhdichvu`
-- **API / UI:** `GET|POST /api/san/nganh-dich-vu/:ma/chiec-khau` · trong trang `/admin/nganh-dich-vu` → `SanNganhDichVuPage.jsx`
-- **Mô tả:** Mỗi ngành lá lưu **lịch sử % phí theo thời điểm**; mức đang áp dụng là dòng mới nhất. Phí này được cộng vào giá net để ra giá khách thấy và tách ra khi quyết toán.
-- **Quy tắc:** **Append-only** (không sửa/xóa dòng cũ); `%` trong `[0, 100]`, chuẩn hóa 2 chữ số thập phân; ghi đúng `stmdtdl_ma` của Sàn đang đăng nhập (không tin body); ngành cha bị chặn; công thức markup làm tròn half-up 1 đồng.
-- **Kiểm thử:** 100% — `slice_2A.test.js` 2A.1, 2A.6; `markup_pricing.test.js` (tính giá + không lộ giá KDL nhận).
+- **API / UI:** `GET|POST|PUT|DELETE /api/san/nganh-dich-vu/:ma/chiec-khau`, `GET .../chiec-khau/tac-dong` · trong trang `/admin/nganh-dich-vu` → `SanNganhDichVuPage.jsx`
+- **Mô tả:** Mỗi ngành lá lưu **lịch sử % phí theo thời điểm**; mức đang áp dụng là dòng mới nhất có `pcks_thoidiem <= NOW()`, mốc hẹn là dòng `> NOW()` sớm nhất. Phí này được cộng vào giá net để ra giá khách thấy và tách ra khi quyết toán.
+- **Quy tắc:** Cho **thêm mốc áp dụng ngay hoặc hẹn ngày**; mốc hẹn cách hiện tại **>= 24h**; chỉ **sửa/hủy mốc chưa hiệu lực**, mốc đã áp dụng là bất biến; `%` trong `[0, 100]`, chuẩn hóa 2 chữ số thập phân; ghi đúng `stmdtdl_ma` của Sàn đang đăng nhập (không tin body); ngành cha bị chặn; công thức markup làm tròn half-up 1 đồng. Khi thêm/sửa/hủy, gửi **một thông báo cho mỗi KDL** có DV/DTQ thuộc ngành.
+- **Kiểm thử:** 100% — `slice_2A.test.js` 2A.1, 2A.6; `slice_11.test.js` 11.1–11.12 (hẹn lịch, thông báo, đơn hàng cũ không bị tính lại); `markup_pricing.test.js` (tính giá + không lộ giá KDL nhận).
 
 ---
 

@@ -22,7 +22,7 @@ LEFT JOIN loaidiemthamquan l ON l.ldtq_ma = dtq.ldtq_ma
 JOIN nganhdichvu n ON n.ndv_ma = dtq.ndv_ma
 LEFT JOIN LATERAL (
   SELECT p.pcks_phantram FROM phichieckhausan p
-  WHERE p.ndv_ma = dtq.ndv_ma ORDER BY p.pcks_thoidiem DESC LIMIT 1
+  WHERE p.ndv_ma = dtq.ndv_ma AND p.pcks_thoidiem <= NOW() ORDER BY p.pcks_thoidiem DESC LIMIT 1
 ) pcks ON TRUE
 JOIN LATERAL (
   SELECT c.ttduyet_ma FROM chitiet_ttd_dtq c

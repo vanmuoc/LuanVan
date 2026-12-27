@@ -18,6 +18,16 @@ export const sanCatalogService = {
   updateNganh: (ma, payload) => axiosClient.put(url('nganh-dich-vu', ma), toFormDataIfNeeded(payload)).then(unwrap),
   deleteNganh: (ma) => axiosClient.delete(url('nganh-dich-vu', ma)).then(unwrap),
   listChietKhau: (ma) => axiosClient.get(`${url('nganh-dich-vu', ma)}/chiec-khau`).then(unwrap),
+  previewTacDong: (ma) =>
+    axiosClient.get(`${url('nganh-dich-vu', ma)}/chiec-khau/tac-dong`).then(unwrap),
   addChietKhau: (ma, payload) =>
     axiosClient.post(`${url('nganh-dich-vu', ma)}/chiec-khau`, payload).then(unwrap),
+  updateChietKhau: (ma, thoidiem, payload) =>
+    axiosClient
+      .put(`${url('nganh-dich-vu', ma)}/chiec-khau`, payload, { params: { thoidiem } })
+      .then(unwrap),
+  removeChietKhau: (ma, thoidiem) =>
+    axiosClient
+      .delete(`${url('nganh-dich-vu', ma)}/chiec-khau`, { params: { thoidiem } })
+      .then(unwrap),
 };

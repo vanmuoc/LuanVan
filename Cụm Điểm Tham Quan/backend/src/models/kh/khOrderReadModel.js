@@ -22,7 +22,7 @@ const ORDER_LINES_SQL = `
   ) g ON TRUE
   LEFT JOIN LATERAL (
     SELECT pc.pcks_phantram FROM phichieckhausan pc
-    WHERE pc.ndv_ma = dv.ndv_ma ORDER BY pc.pcks_thoidiem DESC LIMIT 1
+    WHERE pc.ndv_ma = dv.ndv_ma AND pc.pcks_thoidiem <= NOW() ORDER BY pc.pcks_thoidiem DESC LIMIT 1
   ) p ON TRUE
   WHERE c.lt_ma = $1
   UNION ALL
@@ -47,7 +47,7 @@ const ORDER_LINES_SQL = `
   ) g ON TRUE
   LEFT JOIN LATERAL (
     SELECT pc.pcks_phantram FROM phichieckhausan pc
-    WHERE pc.ndv_ma = dtq.ndv_ma ORDER BY pc.pcks_thoidiem DESC LIMIT 1
+    WHERE pc.ndv_ma = dtq.ndv_ma AND pc.pcks_thoidiem <= NOW() ORDER BY pc.pcks_thoidiem DESC LIMIT 1
   ) p ON TRUE
   WHERE c.lt_ma = $1`;
 

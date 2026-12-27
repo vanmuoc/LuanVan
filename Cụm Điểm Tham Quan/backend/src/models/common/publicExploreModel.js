@@ -21,7 +21,7 @@ LEFT JOIN loaidichvukdl l ON l.ldvkql_ma = dv.ldvkql_ma
 JOIN nganhdichvu n ON n.ndv_ma = dv.ndv_ma
 LEFT JOIN LATERAL (
   SELECT p.pcks_phantram FROM phichieckhausan p
-  WHERE p.ndv_ma = dv.ndv_ma ORDER BY p.pcks_thoidiem DESC LIMIT 1
+  WHERE p.ndv_ma = dv.ndv_ma AND p.pcks_thoidiem <= NOW() ORDER BY p.pcks_thoidiem DESC LIMIT 1
 ) pcks ON TRUE
 JOIN LATERAL (
   SELECT c.ttduyet_ma FROM chitiet_tt_duyet_dvkdl c

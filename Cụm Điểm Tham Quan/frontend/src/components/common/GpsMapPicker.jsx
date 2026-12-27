@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { Crosshair, MapPin } from 'lucide-react';
 
-const DEFAULT_VN_CENTER = [10.0452, 105.7469]; // Cần Thơ
+const DEFAULT_VN_CENTER = [16.0, 106.0]; // trung tâm Việt Nam: dữ liệu địa chính không có toạ độ
+const DEFAULT_ZOOM = 6;
 
 function parseGpsString(str) {
   if (!str) return null;
@@ -19,6 +20,15 @@ const pinIcon = L.divIcon({
   iconAnchor: [15, 30],
 });
 
+function attachDraggableMarker(map, coords, onChangeRef) {
+  const marker = L.marker(coords, { draggable: true, icon: pinIcon }).addTo(map);
+  marker.on('dragend', () => {
+    const pos = marker.getLatLng();
+    onChangeRef.current?.(`${pos.lat.toFixed(6)},${pos.lng.toFixed(6)}`);
+  });
+  return marker;
+}
+
 export function GpsMapPicker({ value, onChange, fallbackGps, label = 'Vị trí GPS trên bản đồ (Leaflet / OpenStreetMap)' }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -28,25 +38,30 @@ export function GpsMapPicker({ value, onChange, fallbackGps, label = 'Vị trí 
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return undefined;
-    const initial = parseGpsString(value) || parseGpsString(fallbackGps) || DEFAULT_VN_CENTER;
-    const map = L.map(containerRef.current, { center: initial, zoom: 14 });
+    const initial = parseGpsString(value) || parseGpsString(fallbackGps);
+    const map = L.map(containerRef.current, {
+      center: initial || DEFAULT_VN_CENTER,
+      zoom: initial ? 14 : DEFAULT_ZOOM,
+    });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
     }).addTo(map);
 
-    const marker = L.marker(initial, { draggable: true, icon: pinIcon }).addTo(map);
-    marker.on('dragend', () => {
-      const pos = marker.getLatLng();
-      onChangeRef.current?.(`${pos.lat.toFixed(6)},${pos.lng.toFixed(6)}`);
-    });
+    // Chỉ đặt ghim khi đã có toạ độ; chưa có thì để bản đồ trống cho KDL tự chọn.
+    if (initial) {
+      markerRef.current = attachDraggableMarker(map, initial, onChangeRef);
+    }
     map.on('click', (e) => {
-      marker.setLatLng(e.latlng);
+      if (!markerRef.current) {
+        markerRef.current = attachDraggableMarker(map, e.latlng, onChangeRef);
+      } else {
+        markerRef.current.setLatLng(e.latlng);
+      }
       onChangeRef.current?.(`${e.latlng.lat.toFixed(6)},${e.latlng.lng.toFixed(6)}`);
     });
 
     mapRef.current = map;
-    markerRef.current = marker;
     return () => {
       map.remove();
       mapRef.current = null;
@@ -56,19 +71,26 @@ export function GpsMapPicker({ value, onChange, fallbackGps, label = 'Vị trí 
 
   useEffect(() => {
     const coords = parseGpsString(value);
-    if (coords && mapRef.current && markerRef.current) {
+    if (!coords || !mapRef.current) return;
+    if (!markerRef.current) {
+      markerRef.current = attachDraggableMarker(mapRef.current, coords, onChangeRef);
+    } else {
       markerRef.current.setLatLng(coords);
-      mapRef.current.panTo(coords);
     }
+    mapRef.current.panTo(coords);
   }, [value]);
 
   const handleMoveToFallback = () => {
     const fb = parseGpsString(fallbackGps);
-    if (fb && mapRef.current && markerRef.current) {
+    const map = mapRef.current;
+    if (!fb || !map) return;
+    if (!markerRef.current) {
+      markerRef.current = attachDraggableMarker(map, fb, onChangeRef);
+    } else {
       markerRef.current.setLatLng(fb);
-      mapRef.current.setView(fb, 14);
-      onChange?.(`${fb[0].toFixed(6)},${fb[1].toFixed(6)}`);
     }
+    map.setView(fb, 14);
+    onChange?.(`${fb[0].toFixed(6)},${fb[1].toFixed(6)}`);
   };
 
   const handleLocateMe = () => {

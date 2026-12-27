@@ -13,6 +13,9 @@ const env = require('../src/config/env');
 const app = require('../src/app');
 const baseModel = require('../src/models/san/sanBaseCatalogModel');
 const nganhModel = require('../src/models/san/sanNganhChietKhauModel');
+const feeModel = require('../src/models/san/sanNganhChietKhauFeeModel');
+const notifyService = require('../src/services/san/sanChietKhauNotifyService');
+const tx = require('../src/shared/utils/tx');
 const baseService = require('../src/services/san/sanBaseCatalogService');
 const nganhService = require('../src/services/san/sanNganhChietKhauService');
 const { validateChietKhau, validateNganHang } = require('../src/validators/san/sanCatalogValidator');
@@ -107,6 +110,9 @@ test('2A.6 Ghi chiết khấu đúng stmdtdl_ma của Sàn đang đăng nhập',
         captured = args.slice(0, 3);
         return { ndv_ma: 'NDV000009', pcks_phantram: '12.50' };
       }],
+      [feeModel, 'findCurrent', async () => null],
+      [notifyService, 'notifyAudience', async () => ({ so_kdl_nhan: 0 })],
+      [tx, 'withTransaction', async (work) => work({ query: async () => ({ rows: [] }) })],
     ],
     async () => {
       await nganhService.addChietKhau('NDV000009', '12.50', 'SAN000001');

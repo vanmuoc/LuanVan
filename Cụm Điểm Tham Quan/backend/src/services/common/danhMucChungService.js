@@ -1,4 +1,5 @@
 const danhMucChungModel = require('../../models/common/danhMucChungModel');
+const nganhDichVuReadModel = require('../../models/common/nganhDichVuReadModel');
 
 async function getDanhMucTinh() {
   return danhMucChungModel.listTinh();
@@ -26,7 +27,7 @@ async function getDanhMucLoaiDiemThamQuan() {
 }
 
 async function getDanhMucNganhDichVu() {
-  return danhMucChungModel.listNganhDichVu();
+  return nganhDichVuReadModel.listNganhDichVu();
 }
 
 async function getDanhMucPhuongThucThanhToan() {

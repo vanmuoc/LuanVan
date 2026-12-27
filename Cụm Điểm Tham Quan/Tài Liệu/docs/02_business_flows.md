@@ -17,7 +17,7 @@
 1. KH bắt buộc đăng nhập → tạo `lichtrinh` (`lt_dadat = FALSE`, tối đa `10` lịch trình mở mỗi khách hàng).
 2. KH thêm mục vào `chitietlichtrinh_dvkdl` và/hoặc `chitietlichtrinh_dtq` (chọn `dtv_ma`, `kgpvkdl_ma`, `thoidiemdukien`, `soluong` — lúc này **chưa sinh vé**):
    - Kiểm tra `(dvkdl_ma/dtq_ma, kgpvkdl_ma)` tồn tại trong `khunggio_*`, `TIME(thoidiemdukien)` nằm trong khung giờ `kgpvkdl_ma`, và ngày đó KDL đã mở bán dòng `*_tonngay` với `soluongton >= soluong` (kiểm tra sơ bộ sớm).
-   - Lấy đơn giá tạm tính mới nhất từ `gia_dvkdl` / `giathamquan` và chiết khấu tạm tính từ `phichieckhausan`; tự động cập nhật `lt_ngaybatdau = MIN(DATE(thoidiemdukien))`, `lt_ngayketthuc = MAX(DATE(thoidiemdukien))`.
+   - Lấy đơn giá tạm tính mới nhất từ `gia_dvkdl` / `giathamquan` và chiết khấu tạm tính từ `phichieckhausan` (chỉ mốc `pcks_thoidiem <= NOW()`); tự động cập nhật `lt_ngaybatdau = MIN(DATE(thoidiemdukien))`, `lt_ngayketthuc = MAX(DATE(thoidiemdukien))`.
 3. Khi KH bấm **Đặt đơn** — chạy trong **1 DB Transaction**:
    - Kiểm tra `lt_dadat = FALSE`, tổng số dòng chi tiết `>= 1`, và KH không có đơn tổng nào khác đang ở `CHO_THANH_TOAN` hoặc `DA_THANH_TOAN`.
    - `SELECT ... FOR UPDATE` theo thứ tự khóa tăng dần trên `dtq_tonngay`, `dvkdl_tonngay`, `magiamgiakhudulich`, `magiamgiasan` → đảm bảo đủ tồn vé & lượt voucher.

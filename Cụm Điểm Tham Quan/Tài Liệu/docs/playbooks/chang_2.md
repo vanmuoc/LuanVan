@@ -46,16 +46,19 @@
 | `GET/POST/PUT/DELETE /api/san/ngan-hang[/:nhgMa]` | `{ nhg_ten, nhg_bin, nhg_logo }` | Validate `nhg_bin` chỉ gồm chữ số (`4..10` ký tự); hỗ trợ upload logo hoặc URL logo. |
 | `GET/POST/PUT/DELETE /api/san/loai-dich-vu[/:ldvMa]` | `{ ldvkql_ten, ldvkql_mota, ldvkql_icon }` | Khi tạo mới đặt `ldvkql_danhgia = 0`. Không cho sửa `ldvkql_danhgia` qua form CRUD. |
 | `GET/POST/PUT/DELETE /api/san/loai-diem-tham-quan[/:ldtqMa]` | `{ ldtq_ten, ldtq_mota, ldtq_icon }` | Khi tạo mới đặt `ldtq_danhgia = 0`. |
-| `GET /api/san/nganh-dich-vu` | — | Trả cây phân cấp (hoặc mảng phẳng kèm `is_leaf`, `so_con`, `pcks_phantram_hien_hanh`, `pcks_thoidiem_hien_hanh`). |
+| `GET /api/san/nganh-dich-vu` | — | Trả cây phân cấp (hoặc mảng phẳng kèm `is_leaf`, `so_con`, `pcks_phantram_hien_hanh`, `pcks_thoidiem_hien_hanh`, `pcks_phantram_sap_ap_dung`, `pcks_thoidiem_sap_ap_dung`). |
 | `POST /api/san/nganh-dich-vu` | `{ ndv_ten, ndv_mota, ndv_icon, ndv_ma_cha }` | Nếu `ndv_ma_cha` hiện đang có `phichieckhausan` HOẶC đang được gán trong `dichvu_kdl.ndv_ma` / `diem_tham_quan.ndv_ma` → chặn `409 CONFLICT` (*"Ngành cha đang là ngành lá có biểu phí/sản phẩm, không thể thêm ngành con"*). |
 | `PUT /api/san/nganh-dich-vu/:ndvMa` | `{ ndv_ten, ndv_mota, ndv_icon, ndv_ma_cha }` | Chặn vòng lặp cha–con (`ndv_ma_cha` trùng `ndvMa` hoặc là hậu duệ của `ndvMa` → `422 VALIDATION_ERROR`); kiểm tra điều kiện nút lá của `ndv_ma_cha` mới như khi `POST`. |
 | `DELETE /api/san/nganh-dich-vu/:ndvMa` | — | Nếu có ngành con hoặc đã có `phichieckhausan` / sản phẩm → chặn `409`. |
-| `GET /api/san/nganh-dich-vu/:ndvMa/chiec-khau` | — | Lịch sử `phichieckhausan` sắp xếp `pcks_thoidiem DESC`. |
-| `POST /api/san/nganh-dich-vu/:ndvMa/chiec-khau` | `{ pcks_phantram }` | `0 <= pcks_phantram <= 100`. **Chỉ cho phép thêm nếu `:ndvMa` là nút lá** (`so_con === 0`, nếu có con ném `422 VALIDATION_ERROR`). Ghi `stmdtdl_ma = req.auth.stmdtdl_ma`, `pcks_thoidiem = NOW()`. **CẤM tạo API sửa/xóa dòng chiết khấu lịch sử.** |
+| `GET /api/san/nganh-dich-vu/:ndvMa/chiec-khau` | — | Lịch sử `phichieckhausan` sắp xếp `pcks_thoidiem DESC`, mỗi dòng kèm `trang_thai` (`SAP_AP_DUNG` \| `DANG_AP_DUNG` \| `DA_AP_DUNG`). |
+| `GET /api/san/nganh-dich-vu/:ndvMa/chiec-khau/tac-dong` | — | Xem trước số KDL/DV/DTQ sẽ nhận thông báo + mức hiện hành. |
+| `POST /api/san/nganh-dich-vu/:ndvMa/chiec-khau` | `{ pcks_phantram, pcks_thoidiem? }` | `0 <= pcks_phantram <= 100`. **Chỉ cho phép thêm nếu `:ndvMa` là nút lá** (`so_con === 0`, nếu có con ném `422 VALIDATION_ERROR`). Ghi `stmdtdl_ma = req.auth.stmdtdl_ma`; `pcks_thoidiem` rỗng ⇒ `NOW()` (áp dụng ngay), có giá trị ⇒ mốc hẹn phải `>= NOW() + 24h`. Trong cùng transaction gửi `thongbao_kdl` cho từng KDL bị ảnh hưởng. |
+| `PUT /api/san/nganh-dich-vu/:ndvMa/chiec-khau?thoidiem=...` | `{ pcks_phantram, pcks_thoidiem? }` | Chỉ sửa mốc **chưa hiệu lực** (`pcks_thoidiem > NOW()`); mốc đã áp dụng trả `422`. |
+| `DELETE /api/san/nganh-dich-vu/:ndvMa/chiec-khau?thoidiem=...` | — | Chỉ hủy mốc **chưa hiệu lực**; mốc đã áp dụng trả `422`. Gửi thông báo hủy mốc cho KDL bị ảnh hưởng. |
 
 ### 4. Yêu cầu UI & Kiểm thử (`slice_2A.test.js`)
 - **UI:** Tuyệt đối ẩn mọi mã `dtv_ma`, `nhg_ma`, `ldvkql_ma`, `ldtq_ma`, `ndv_ma` khỏi cột hiển thị bảng/cây. Cây Ngành dịch vụ hiển thị rõ nhãn **"Ngành lá (Cho phép gán SP & đặt % phí sàn)"** vs **"Ngành cha"**; chỉ nút lá mới hiện nút **"Cập nhật % chiết khấu"** & xem lịch sử mốc áp dụng.
-- **Test bắt buộc:** Validate `%` ngoài `[0, 100]` bị chặn `422`; chặn gán chiết khấu cho ngành cha có ngành con (`422`); chặn vòng lặp `ndv_ma_cha` (`422`); phân quyền `KH`/`KDL` gọi `/api/san/*` bị chặn `403`.
+- **Test bắt buộc:** Validate `%` ngoài `[0, 100]` bị chặn `422`; chặn gán chiết khấu cho ngành cha có ngành con (`422`); chặn vòng lặp `ndv_ma_cha` (`422`); mốc hẹn `< 24h`/quá khứ (`422`); mốc đã hiệu lực không sửa/hủy được; mỗi KDL chỉ nhận 1 thông báo; đơn cũ giữ snapshot chiết khấu (`slice_11.test.js`); phân quyền `KH`/`KDL` gọi `/api/san/*` bị chặn `403`.
 
 ---
 

@@ -48,6 +48,7 @@ const findDichVuRate = (ma, dtvMa, kgpMa, thoidiem) => one(
    LEFT JOIN LATERAL (
      SELECT pc.pcks_phantram FROM phichieckhausan pc
      WHERE pc.ndv_ma = (SELECT dv.ndv_ma FROM dichvu_kdl dv WHERE dv.dvkdl_ma = x.dvkdl_ma)
+       AND pc.pcks_thoidiem <= NOW()
      ORDER BY pc.pcks_thoidiem DESC LIMIT 1
    ) p ON TRUE
    WHERE x.dvkdl_ma = $1 AND x.kgpvkdl_ma = $3
@@ -73,6 +74,7 @@ const findDtqRate = (ma, dtvMa, kgpMa, thoidiem) => one(
    LEFT JOIN LATERAL (
      SELECT pc.pcks_phantram FROM phichieckhausan pc
      WHERE pc.ndv_ma = (SELECT dtq.ndv_ma FROM diem_tham_quan dtq WHERE dtq.dtq_ma = x.dtq_ma)
+       AND pc.pcks_thoidiem <= NOW()
      ORDER BY pc.pcks_thoidiem DESC LIMIT 1
    ) p ON TRUE
    WHERE x.dtq_ma = $1 AND x.kgpvkdl_ma = $3

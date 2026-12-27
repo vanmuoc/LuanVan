@@ -13,7 +13,7 @@ const INPUT_CLS =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none';
 const INIT_FORM = {
   kdl_ten: '', kdl_email: '', mat_khau: '', xac_nhan_mat_khau: '',
-  kdl_mota: '', xa_ma: '', dc_mota: '', dc_gps: '10.008200,105.716300',
+  kdl_mota: '', xa_ma: '', dc_mota: '', dc_gps: '',
 };
 
 export default function KdlRegisterPage() {
@@ -35,9 +35,10 @@ export default function KdlRegisterPage() {
 
   const handleTinhChange = (thMa) => {
     setSelectedThMa(thMa);
-    setForm((f) => ({ ...f, xa_ma: '' }));
     const tinh = tinhList.find((t) => t.th_ma === thMa);
-    if (tinh?.th_gps) setForm((f) => ({ ...f, dc_gps: tinh.th_gps }));
+    // Dữ liệu địa chính hiện không có toạ độ: để trống để KDL tự chọn trên bản đồ,
+    // tránh giữ lại toạ độ của tỉnh đã chọn trước đó.
+    setForm((f) => ({ ...f, xa_ma: '', dc_gps: tinh?.th_gps || '' }));
   };
 
   const handleXaChange = (xaMa) => {

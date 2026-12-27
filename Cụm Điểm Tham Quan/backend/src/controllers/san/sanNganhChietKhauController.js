@@ -23,8 +23,30 @@ async function listChietKhau(req, res) {
 }
 
 async function addChietKhau(req, res) {
-  const data = await service.addChietKhau(req.params.ma, req.body.pcks_phantram, req.auth.stmdtdl_ma);
+  const data = await service.addChietKhau(
+    req.params.ma,
+    req.body.pcks_phantram,
+    req.auth.stmdtdl_ma,
+    req.body.pcks_thoidiem
+  );
   return created(res, data, 'Đã thêm mốc chiết khấu mới');
 }
 
-module.exports = { list, create, update, remove, listChietKhau, addChietKhau };
+async function updateChietKhau(req, res) {
+  const data = await service.updateChietKhau(req.params.ma, req.query.thoidiem, req.body, req.auth.stmdtdl_ma);
+  return ok(res, data, 'Đã cập nhật mốc chiết khấu');
+}
+
+async function removeChietKhau(req, res) {
+  const data = await service.removeChietKhau(req.params.ma, req.query.thoidiem, req.auth.stmdtdl_ma);
+  return ok(res, data, 'Đã hủy mốc chiết khấu');
+}
+
+async function previewTacDong(req, res) {
+  return ok(res, await service.previewTacDong(req.params.ma));
+}
+
+module.exports = {
+  list, create, update, remove,
+  listChietKhau, previewTacDong, addChietKhau, updateChietKhau, removeChietKhau,
+};

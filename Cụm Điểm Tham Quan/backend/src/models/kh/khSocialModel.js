@@ -7,7 +7,7 @@ const DV_SELECT = `SELECT dv.dvkdl_ma, dv.dvkdl_ten, dv.dvkdl_luotxem, dv.dvkdl_
        dm.dmdvkdl_ten, l.ldvkql_ten, kdl.kdl_ma, kdl.kdl_ten, kdl.kdl_danhgia, t.thoi_diem,
        (SELECT h.hadvkdl_link FROM hinhanhdvkdl h WHERE h.dvkdl_ma = dv.dvkdl_ma
         ORDER BY h.hadvkdl_thutu ASC LIMIT 1) AS anh_bia,
-       (SELECT MIN(p.gia) + ROUND(MIN(p.gia) * COALESCE((SELECT pc.pcks_phantram FROM phichieckhausan pc WHERE pc.ndv_ma = dv.ndv_ma ORDER BY pc.pcks_thoidiem DESC LIMIT 1), 0) / 100.0, 0) FROM (
+       (SELECT MIN(p.gia) + ROUND(MIN(p.gia) * COALESCE((SELECT pc.pcks_phantram FROM phichieckhausan pc WHERE pc.ndv_ma = dv.ndv_ma AND pc.pcks_thoidiem <= NOW() ORDER BY pc.pcks_thoidiem DESC LIMIT 1), 0) / 100.0, 0) FROM (
           SELECT DISTINCT ON (g.dtv_ma, g.kgpvkdl_ma) g.gdvkdl_gia AS gia FROM gia_dvkdl g
           WHERE g.dvkdl_ma = dv.dvkdl_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gdvkdl_thoidiem DESC
         ) p) AS gia_thap_nhat
@@ -27,7 +27,7 @@ const DTQ_SELECT = `SELECT dtq.dtq_ma, dtq.dtq_ten, dtq.dtq_luotxem, dtq.dtq_luo
        dm.dmdtq_ten, l.ldtq_ten, kdl.kdl_ma, kdl.kdl_ten, kdl.kdl_danhgia, t.thoi_diem,
        (SELECT h.hadtq_link FROM hinhanhdtq h WHERE h.dtq_ma = dtq.dtq_ma
         ORDER BY h.hadtq_sothutu ASC LIMIT 1) AS anh_bia,
-       (SELECT MIN(p.gia) + ROUND(MIN(p.gia) * COALESCE((SELECT pc.pcks_phantram FROM phichieckhausan pc WHERE pc.ndv_ma = dtq.ndv_ma ORDER BY pc.pcks_thoidiem DESC LIMIT 1), 0) / 100.0, 0) FROM (
+       (SELECT MIN(p.gia) + ROUND(MIN(p.gia) * COALESCE((SELECT pc.pcks_phantram FROM phichieckhausan pc WHERE pc.ndv_ma = dtq.ndv_ma AND pc.pcks_thoidiem <= NOW() ORDER BY pc.pcks_thoidiem DESC LIMIT 1), 0) / 100.0, 0) FROM (
           SELECT DISTINCT ON (g.dtv_ma, g.kgpvkdl_ma) g.gtq_gia AS gia FROM giathamquan g
           WHERE g.dtq_ma = dtq.dtq_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gtq_thoidiem DESC
         ) p) AS gia_thap_nhat

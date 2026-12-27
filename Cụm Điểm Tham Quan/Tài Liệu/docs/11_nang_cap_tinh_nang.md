@@ -1,0 +1,393 @@
+# 11 — Nhật ký nâng cấp & đặc tả tính năng mới
+
+> **Mục đích:** ghi lại các tính năng nâng cấp phát sinh **sau mốc 6B**, không viết lại toàn bộ docs 01–10.
+> Mỗi tính năng là một mục `NC-xx`; tài liệu gốc chỉ sửa đúng phần bị ảnh hưởng.
+> **Ngày lập:** 27/12/2026 · **Người lập:** AI Agent (theo yêu cầu chủ dự án)
+
+---
+
+## 0. Quy ước
+
+### 0.1. Quan hệ với docs 01–10
+- `docs/01 → 10` là **nguồn sự thật hiện hành** về nghiệp vụ, kiến trúc và danh mục chức năng.
+- File 11 là **delta (phần chênh lệch)**: chỉ mô tả cái mới/cái thay đổi so với mốc `6B`.
+- Khi một nâng cấp được triển khai xong, phải **đồng bộ ngược** các mục liên quan trong docs 01–10 (xem §2.11).
+
+### 0.2. Trạng thái tính năng
+| Trạng thái | Ý nghĩa |
+|---|---|
+| `DRAFT` | Đang bàn, chưa chốt nghiệp vụ |
+| `AGREED` | Đã chốt nghiệp vụ, chưa code |
+| `IN_PROGRESS` | Đang triển khai |
+| `DONE` | Đã code + test + đồng bộ tài liệu |
+| `PARKED` | Tạm hoãn, giữ lại đặc tả |
+
+### 0.3. Cách đánh mã
+- `NC-xx` cho tính năng nâng cấp.
+- `BR-xx` cho quy tắc nghiệp vụ (business rule) — mỗi quy tắc phải **kiểm thử được**.
+- `T-xx` cho kịch bản kiểm thử.
+- Luôn ghi kèm mã chức năng gốc (`SAN-xx`, `KDL-xx`, `KH-xx`) để truy vết.
+
+### 0.4. Nguyên tắc không phá vỡ hợp đồng cũ
+1. Không đổi tên bảng/cột đã có trong `schema_postgresql.sql` nếu không có migration đánh số.
+2. Không đổi shape response cũ theo kiểu phá vỡ (breaking change); chỉ **thêm field**.
+3. Không tính lại dữ liệu tài chính lịch sử (hóa đơn, quyết toán, phí hủy).
+4. Mọi thay đổi có giao diện phải làm trọn mạch `Model → Service → Validator → Controller → Route → FE Service → Hook → Page/Component`.
+
+---
+
+## 1. Bảng tổng hợp nâng cấp
+
+| ID | Tên tính năng | Liên quan | Trạng thái | Ghi chú |
+|---|---|---|---|---|
+| `NC-01` | Hẹn lịch & thông báo thay đổi phí chiết khấu ngành | `SAN-05`, `phichieckhausan`, `thongbao_kdl` | `DONE` | Đã code + test + đồng bộ docs |
+
+---
+
+## 2. NC-01 — Hẹn lịch & thông báo thay đổi phí chiết khấu ngành
+
+- **Trạng thái:** `DONE`
+- **Liên quan:** `SAN-05` (Lịch sử phí chiết khấu sàn), `phichieckhausan`, `thongbao_kdl`
+- **Ngày chốt nghiệp vụ:** 27/12/2026
+- **Ưu tiên:** Cao
+
+### 2.1. Bối cảnh & hiện trạng
+
+1. Trang `http://localhost:5173/admin/nganh-dich-vu` cho phép Sàn xem lịch sử và thêm mốc `%` chiết khấu cho **ngành lá**, nhưng **chỉ áp dụng ngay**.
+   - `backend/src/models/san/sanNganhChietKhauModel.js` luôn ghi `pcks_thoidiem = NOW()`.
+   - `frontend/src/components/san/ChietKhauHistoryModal.jsx` chỉ có ô `%`, không có ô thời điểm.
+2. Bảng `phichieckhausan` **đã đủ** sức chứa mốc tương lai: cột `pcks_thoidiem` là "thời điểm bắt đầu áp dụng" và nằm trong khóa chính `(ndv_ma, stmdtdl_ma, pcks_thoidiem)`.
+3. Toàn bộ nơi tra cứu phí đang lấy **dòng mới nhất bất kể tương lai**:
+   ```sql
+   ORDER BY pcks_thoidiem DESC LIMIT 1   -- thiếu điều kiện <= NOW()
+   ```
+   Nếu chỉ thêm mốc tương lai mà không sửa các query này, mốc tương lai sẽ **có hiệu lực ngay lập tức** — sai nghiệp vụ.
+4. `docs/03_seed_enums_formulas.md` §3 đã quy định lấy `pcks_thoidiem` gần nhất `<= thời điểm xem/đặt`; `docs/09_handover_state_and_traps.md` cũng đã ghi đây là bẫy cần xử lý.
+5. Hạ tầng thông báo đã có: `notificationService.notifyKdl()` ghi `thongbao_kdl` kèm file/ảnh.
+
+> **Kết luận:** đây là nâng cấp **đóng khoảng trống giữa tài liệu và code**, không phát minh nghiệp vụ mới và **không cần bảng mới** cho phạm vi MVP.
+
+### 2.2. Mục tiêu / Không mục tiêu
+
+**Mục tiêu**
+- Sàn hẹn được mốc `%` chiết khấu mới với **thời điểm bắt đầu áp dụng trong tương lai**.
+- Trước thời điểm đó, mọi trang (công khai, KDL, checkout, admin) dùng **mức cũ**.
+- Từ đúng thời điểm đó, hệ thống dùng **mức mới**; đơn cũ giữ nguyên số liệu đã lưu.
+- Khi thêm/sửa/hủy mốc, gửi **một thông báo cho mỗi KDL** đang có dịch vụ/điểm tham quan thuộc ngành.
+- Cho phép sửa/hủy mốc **chưa hiệu lực**; mốc đã hiệu lực là bất biến.
+
+**Không mục tiêu (giai đoạn này)**
+- Không gửi thông báo cho Khách hàng.
+- Không tính lại hóa đơn, phiếu quyết toán, phí hủy đã phát sinh.
+- Không xây scheduler nhắc lại đúng ngày hiệu lực (có thể tách `NC-01b`).
+- Không hỗ trợ nhiều Sàn cùng lúc (`stmdtdl_ma` vẫn lấy từ JWT, hệ thống hiện có 1 Sàn).
+
+### 2.3. Mô hình thời gian & định nghĩa
+
+Gọi `R(ndv, t)` là mức phí của ngành `ndv` tại thời điểm `t`:
+
+> `R(ndv, t)` = `pcks_phantram` của dòng có `pcks_thoidiem` **lớn nhất nhưng `<= t`**.
+> Nếu không có dòng nào `<= t` ⇒ ngành **chưa có mức phí hiện hành**.
+
+| Khái niệm | Định nghĩa |
+|---|---|
+| Mức hiện hành | `R(ndv, NOW())` |
+| Mức sắp tới | Dòng có `pcks_thoidiem > NOW()` **nhỏ nhất** |
+| Mốc đã áp dụng | Dòng có `pcks_thoidiem <= NOW()` |
+| Mốc hẹn | Dòng có `pcks_thoidiem > NOW()` |
+
+**Nguyên tắc vàng:** phí dùng để **xem giá và đặt đơn** lấy tại `NOW()` — **không** lấy theo ngày sử dụng dịch vụ. Khách đặt tour tháng sau vẫn thấy mức phí của hôm nay.
+
+### 2.4. Quy tắc nghiệp vụ
+
+| Mã | Quy tắc | Kiểm thử |
+|---|---|---|
+| **BR-01** | Mức phí tại `t` là dòng có `pcks_thoidiem` lớn nhất mà `<= t`. | `T-02`, `T-03` |
+| **BR-02** | Mốc có `pcks_thoidiem <= NOW()` là lịch sử đã áp dụng, **không sửa/xóa** qua API. | `T-14` |
+| **BR-03** | Mốc có `pcks_thoidiem > NOW()` là mốc hẹn, chỉ áp dụng từ đúng thời điểm đó. | `T-01` |
+| **BR-04** | Mốc hẹn phải cách hiện tại **tối thiểu 24 giờ**. Nút "Áp dụng ngay" ghi `NOW()` và không chịu ràng buộc này. | `T-05`, `T-06` |
+| **BR-05** | `pcks_phantram` nằm trong `0..100`, tối đa 2 chữ số thập phân; `stmdtdl_ma` lấy từ JWT, không tin body. | `T-07` |
+| **BR-06** | Chỉ **ngành lá** (`so_con = 0`) mới được thêm mốc phí. | `T-08` |
+| **BR-07** | Mốc chưa hiệu lực được **sửa `%`/thời điểm** hoặc **hủy**; mốc đã hiệu lực bất biến. | `T-13`, `T-14` |
+| **BR-08** | Khi thêm/sửa/hủy mốc, trong **cùng transaction** ghi `thongbao_kdl` cho từng KDL bị ảnh hưởng. | `T-09` |
+| **BR-09** | Người nhận = `DISTINCT kdl_ma` từ DV (`dichvu_kdl` → `danhmucdv_kdl`) và DTQ (`diem_tham_quan` → `danhmucdiemthamquan`), **không phân biệt trạng thái duyệt**. | `T-10` |
+| **BR-10** | Mỗi KDL nhận **một** thông báo cho mỗi lần thay đổi, liệt kê toàn bộ DV/DTQ của KDL đó thuộc ngành. | `T-11` |
+| **BR-11** | Nội dung thông báo nêu mức cũ → mới, thời điểm hiệu lực, danh sách sản phẩm; **không lộ `*_ma`**. | `T-09` |
+| **BR-12** | Hóa đơn/phiếu quyết toán/phí hủy đã tạo giữ nguyên số liệu chiết khấu đã lưu; không tính lại. | `T-12` |
+| **BR-13** | Giá công khai và checkout dùng `R(ndv, NOW())`; mốc tương lai không được "rò" vào trước hạn. | `T-01`, `T-02` |
+| **BR-14** | Ngành chưa có mốc `<= NOW()` thì KDL không được gửi duyệt sản phẩm. | `T-15` |
+| **BR-15** | Giờ nhập theo `Asia/Ho_Chi_Minh`, lưu `TIMESTAMPTZ` UTC, hiển thị bằng `formatDateTimeVN`. | `T-16` |
+| **BR-16** | Không cho chọn `pcks_thoidiem` trong quá khứ. Muốn sửa lịch sử phải dùng migration, không qua UI. | `T-06` |
+
+### 2.5. Ma trận trạng thái mốc phí
+
+| Trạng thái | Điều kiện | Nhãn UI | Sửa | Hủy |
+|---|---|---|---|---|
+| Chưa cấu hình | Không có dòng `<= NOW()` | "Chưa cấu hình" | — | — |
+| Sắp áp dụng | `pcks_thoidiem > NOW()` | "Sắp áp dụng" | Có | Có |
+| Đang áp dụng | `<= NOW()` và là dòng mới nhất `<= NOW()` | "Đang áp dụng" | Không | Không |
+| Đã áp dụng | `<= NOW()` và có dòng mới hơn `<= NOW()` | "Đã áp dụng" | Không | Không |
+
+### 2.6. Luồng end-to-end
+
+```text
+Admin mở /admin/nganh-dich-vu
+  → chọn ngành lá → mở hộp thoại Lịch sử phí
+  → xem "Mức hiện hành" + "Mức sắp tới" + số KDL bị ảnh hưởng
+  → nhập % và chọn "Áp dụng ngay" hoặc "Hẹn ngày" (datetime-local)
+  → xác nhận
+  → BE mở transaction:
+       1. INSERT phichieckhausan (pcks_thoidiem, pcks_phantram, ndv_ma, stmdtdl_ma)
+       2. Gom DISTINCT KDL có DV/DTQ thuộc ndv_ma + tên sản phẩm
+       3. Với mỗi KDL: INSERT thongbao_kdl
+       4. COMMIT
+  → Admin thấy "Đã lưu mốc 12% từ 01/01/2027 và gửi thông báo đến 5 KDL"
+  → Trước 01/01/2027: mọi query dùng mức cũ
+  → Từ 01/01/2027: query dùng mức mới; đơn cũ vẫn giữ mức cũ
+```
+
+### 2.7. Thiết kế dữ liệu
+
+**Không cần migration cho MVP.** Dùng đúng cột hiện có:
+
+| Cột | Vai trò |
+|---|---|
+| `pcks_thoidiem` | Thời điểm bắt đầu áp dụng (`TIMESTAMPTZ`) |
+| `pcks_phantram` | `%` chiết khấu (`NUMERIC(5,2)`, `0..100`) |
+| `ndv_ma` | Ngành lá |
+| `stmdtdl_ma` | Sàn đang đăng nhập |
+
+- Mốc tương lai = dòng có `pcks_thoidiem > NOW()`.
+- Hủy mốc tương lai = `DELETE` dòng đó (chưa hề có hiệu lực nên không ảnh hưởng đối soát).
+- Lịch sử đã áp dụng vẫn bất biến.
+
+> Nếu sau này cần lưu vết hủy để audit, tạo migration thêm `pcks_dahuy`, `pcks_lydo`, `pcks_thoidiemhuy` và thêm `AND pcks_dahuy = FALSE` vào mọi lookup. Chưa làm ở `NC-01`.
+
+### 2.8. Thiết kế API
+
+| Method | Endpoint | Body / Query | Mục đích |
+|---|---|---|---|
+| `GET` | `/api/san/nganh-dich-vu` | — | Trả cây + `pcks_phantram_hien_hanh`/`pcks_thoidiem_hien_hanh` và `pcks_phantram_sap_ap_dung`/`pcks_thoidiem_sap_ap_dung` |
+| `GET` | `/api/san/nganh-dich-vu/:ma/chiec-khau` | — | Lịch sử đầy đủ, mỗi dòng kèm `trang_thai` |
+| `GET` | `/api/san/nganh-dich-vu/:ma/chiec-khau/tac-dong` | — | Xem trước số KDL/DV/DTQ sẽ nhận thông báo |
+| `POST` | `/api/san/nganh-dich-vu/:ma/chiec-khau` | `{ pcks_phantram, pcks_thoidiem? }` | Thêm mốc + gửi thông báo |
+| `PUT` | `/api/san/nganh-dich-vu/:ma/chiec-khau?thoidiem=...` | `{ pcks_phantram, pcks_thoidiem? }` | Sửa mốc chưa hiệu lực + gửi thông báo |
+| `DELETE` | `/api/san/nganh-dich-vu/:ma/chiec-khau?thoidiem=...` | — | Hủy mốc chưa hiệu lực + gửi thông báo |
+
+Quy ước:
+- `pcks_thoidiem` vắng mặt/rỗng ⇒ **áp dụng ngay** (`NOW()`).
+- `pcks_thoidiem` có giá trị ⇒ mốc hẹn, phải `>= NOW() + 24h`.
+- Response `POST/PUT/DELETE` trả thêm `so_kdl_nhan`, `so_dich_vu`, `so_diem_tham_quan`, `muc_truoc`, `la_tuong_lai`.
+- Không trả `ndv_ma`/`stmdtdl_ma` ra UI.
+
+### 2.9. Thiết kế UI
+
+**Hộp thoại `ChietKhauHistoryModal` (tách nhỏ để giữ trần dòng):**
+- `ChietKhauForm` — form nhập:
+  - Ô `%` (0–100, step 0.01).
+  - Hai chế độ: **Áp dụng ngay** / **Hẹn ngày** (`datetime-local`).
+  - Khối ảnh hưởng: "Sẽ gửi thông báo đến N KDL · X dịch vụ · Y điểm tham quan" + tên KDL rút gọn.
+  - Nếu 0 KDL: "Không có KDL nào đang dùng ngành này; sẽ không gửi thông báo."
+  - Nút submit: **"Lưu & gửi thông báo"**; ở chế độ sửa là **"Cập nhật & gửi thông báo"**.
+- `ChietKhauTable` — bảng lịch sử:
+  - Cột: Thời điểm áp dụng · `%` · Trạng thái · Hành động.
+  - Chỉ dòng `SAP_AP_DUNG` có nút **Sửa** / **Hủy**.
+- Modal có `ConfirmDialog` xác nhận hủy mốc.
+
+**Trang cây/bảng ngành:**
+- Cột `%` hiển thị mức hiện hành.
+- Nếu có mốc sắp tới: badge nhỏ `↑ 12.00% từ dd/mm/yyyy`.
+
+### 2.10. Mẫu thông báo
+
+**Tiêu đề** (`tbkdl_ten`, tối đa 100 ký tự):
+```text
+[Sàn] Đổi phí ngành "Ăn uống" từ 01/01/2027
+[Sàn] Hủy mốc phí ngành "Ăn uống" từ 01/01/2027
+```
+
+**Nội dung** (`tbkdl_noidung`, văn bản thuần, UI render `whitespace-pre-line`):
+```text
+Kính gửi Quý Khu du lịch {kdl_ten},
+
+Sàn thông báo điều chỉnh phí chiết khấu ngành "{ndv_ten}":
+- Mức đang áp dụng: 10.00%
+- Mức mới: 12.00%
+- Thời điểm áp dụng: 01/01/2027 00:00 (giờ Việt Nam)
+
+Các sản phẩm của Quý KDL đang chọn ngành này:
+- Dịch vụ: A, B, C
+- Điểm tham quan: D, E
+
+Lưu ý:
+- Phí chiết khấu được cộng vào giá hiển thị cho khách; giá KDL thực nhận không thay đổi.
+- Đơn hàng tạo trước thời điểm áp dụng giữ mức phí cũ.
+- Đơn hàng tạo từ thời điểm áp dụng tính theo mức mới.
+- Quý KDL vui lòng kiểm tra và điều chỉnh sản phẩm (nếu cần) trước thời điểm áp dụng.
+
+Trân trọng,
+Sàn TMĐT Du lịch
+```
+
+Quy ước nội dung:
+- Chưa có mức cũ ⇒ ghi "Chưa có mức phí hiện hành".
+- Áp dụng ngay ⇒ ghi "Thời điểm áp dụng: ngay khi lưu".
+- Hủy mốc ⇒ bỏ dòng "Mức mới", ghi rõ mốc bị hủy và mức đang áp dụng vẫn giữ nguyên.
+- Danh sách sản phẩm tối đa 10 mục mỗi loại, sau đó "và N mục khác".
+- Không đưa mã kỹ thuật (`ndv_ma`, `kdl_ma`, `dvkdl_ma`, `dtq_ma`) vào nội dung.
+
+### 2.11. Ảnh hưởng & file dự kiến đụng
+
+**Bắt buộc sửa trước khi cho nhập mốc tương lai** (thêm `pcks_thoidiem <= NOW()`):
+
+| File | Vị trí |
+|---|---|
+| `backend/src/models/common/publicExploreModel.js` | LATERAL giá DV |
+| `backend/src/models/common/publicDtqExploreModel.js` | LATERAL giá DTQ |
+| `backend/src/models/common/publicDetailModel.js` | LATERAL phí DV/DTQ |
+| `backend/src/models/common/nganhDichVuReadModel.js` *(tách mới)* | Mức hiện hành + mức sắp tới |
+| `backend/src/models/kh/khSocialModel.js` | Giá thấp nhất DV/DTQ |
+| `backend/src/models/kh/khOrderReadModel.js` | `loadOrderLines` DV/DTQ |
+| `backend/src/models/kh/itineraryProductModel.js` | `findDichVuRate`/`findDtqRate` |
+| `backend/src/models/kdl/productReviewModel.js` | `countNganhFee` chỉ đếm mốc `<= NOW()` |
+
+**Luồng admin & thông báo:**
+
+| File | Thay đổi |
+|---|---|
+| `backend/src/models/san/sanNganhChietKhauModel.js` | `listNganh` trả mức hiện hành + sắp tới; delegate ghi phí |
+| `backend/src/models/san/sanNganhChietKhauFeeModel.js` *(mới)* | CRUD `phichieckhausan` + trạng thái mốc |
+| `backend/src/models/san/sanNganhChietKhauAudienceModel.js` *(mới)* | Query KDL + tên DV/DTQ bị ảnh hưởng |
+| `backend/src/services/san/sanNganhChietKhauService.js` | Nghiệp vụ hẹn lịch, sửa/hủy, transaction |
+| `backend/src/services/san/sanChietKhauNotifyService.js` *(mới)* | Dựng tiêu đề/nội dung + gửi `thongbao_kdl` |
+| `backend/src/controllers/san/sanNganhChietKhauController.js` | Handler mới |
+| `backend/src/validators/san/sanCatalogValidator.js` | `pcks_thoidiem` tùy chọn |
+| `backend/src/routes/san/sanCatalogRoutes.js` | 4 route mới |
+| `frontend/src/components/san/ChietKhauHistoryModal.jsx` | Vỏ modal |
+| `frontend/src/components/san/ChietKhauForm.jsx` *(mới)* | Form nhập + khối ảnh hưởng |
+| `frontend/src/components/san/ChietKhauTable.jsx` *(mới)* | Bảng lịch sử + hành động |
+| `frontend/src/pages/admin/SanNganhDichVuPage.jsx` | Nối sự kiện sửa/hủy |
+| `frontend/src/hooks/useSanNganhTree.js` | `previewImpact`, `updateChietKhau`, `removeChietKhau` |
+| `frontend/src/services/san/sanCatalogService.js` | 3 API client mới |
+| `frontend/src/components/san/NganhMatrixTable.jsx` | Badge mức sắp tới |
+| `frontend/src/components/san/NganhTreeItem.jsx` | Badge mức sắp tới |
+| `frontend/src/utils/formatters.js` | `formatShortDateVN` |
+
+**Kiểm thử:** `backend/tests/slice_11.test.js`
+
+### 2.12. Kiểm thử & tiêu chí nghiệm thu
+
+| ID | Kịch bản | Kết quả mong đợi |
+|---|---|---|
+| `T-01` | Thêm mốc 12% với `pcks_thoidiem = NOW() + 2 ngày` | Lưu OK; public/admin vẫn hiện mức cũ; lịch sử ghi "Sắp áp dụng" |
+| `T-02` | Truy vấn trước mốc | Dùng mức cũ |
+| `T-03` | Truy vấn sau mốc (mốc đã về quá khứ) | Dùng mức mới |
+| `T-04` | Thêm mốc "áp dụng ngay" | Ghi `NOW()`; public dùng ngay mức mới |
+| `T-05` | Hẹn mốc cách hiện tại 1 giờ | `422` |
+| `T-06` | Hẹn mốc trong quá khứ | `422` |
+| `T-07` | `%` âm hoặc > 100 | `422` |
+| `T-08` | Ngành cha (có con) | `422` |
+| `T-09` | KDL có DV + DTQ cùng ngành | Nhận **1** thông báo, liệt kê cả hai loại |
+| `T-10` | KDL không có sản phẩm nào thuộc ngành | Không nhận thông báo |
+| `T-11` | KDL có 2 DV cùng ngành | Nhận 1 thông báo, liệt kê 2 DV |
+| `T-12` | Hóa đơn đã tạo trước mốc | Các cột chiết khấu không đổi |
+| `T-13` | Sửa mốc chưa hiệu lực | Cập nhật được; mốc đã hiệu lực trả `422` |
+| `T-14` | Hủy mốc chưa hiệu lực / mốc đã hiệu lực | Hủy được + báo KDL / `422` |
+| `T-15` | Ngành chỉ có mốc tương lai, KDL gửi duyệt sản phẩm | `422` "chưa có phí hiện hành" |
+| `T-16` | Nhập `00:00` giờ VN | Lưu đúng UTC; hiển thị lại đúng `00:00` giờ VN |
+
+**Tiêu chí nghiệm thu**
+- Không còn query nào lấy mức phí mới nhất mà **thiếu** `pcks_thoidiem <= NOW()` (trừ màn hình lịch sử/admin).
+- Mốc tương lai không xuất hiện trên giá công khai, giá KDL, checkout trước hạn.
+- Mỗi KDL bị ảnh hưởng nhận đúng **một** thông báo cho mỗi lần thay đổi.
+- Hóa đơn cũ không bị tính lại.
+- `npm test` backend và `vite build` frontend PASS.
+
+### 2.13. Rủi ro & câu hỏi mở
+
+1. **Rò mốc tương lai:** chỉ cần sót một query `ORDER BY pcks_thoidiem DESC LIMIT 1` là mốc tương lai áp dụng sớm. Phải rà toàn bộ `phichieckhausan`.
+2. **Giả định một Sàn:** các query hiện chỉ lọc `ndv_ma`, không lọc `stmdtdl_ma` dù PK có `stmdtdl_ma`. Hệ thống hiện có một Sàn nên tạm ổn; mở rộng nhiều Sàn phải thêm điều kiện.
+3. **Thông báo hàng loạt trong một transaction:** `nextCode` gọi advisory lock từng dòng có thể chậm nếu rất nhiều KDL. Quy mô đồ án nhỏ nên chấp nhận.
+4. **Không nhắc lại đúng ngày hiệu lực:** thông báo gửi lúc hẹn. Muốn nhắc lại cần scheduler — tách `NC-01b`.
+5. **KDL mới tham gia ngành sau khi đã gửi thông báo:** không nhận thông báo cũ. Giảm thiểu bằng cách hiển thị "mức sắp tới" trong form chọn ngành của KDL (gói khuyến nghị).
+6. **Sửa mốc tương lai làm đổi `pcks_thoidiem`:** là khóa chính; nếu trùng mốc đã có sẽ nhận `409`.
+7. **Sai múi giờ:** `datetime-local` không có timezone; phải chuyển `+07:00` trước khi lưu (giống `voucherValidator.reqDateTime`).
+
+### 2.14. Quyết định thiết kế (ADR)
+
+| Mã | Quyết định | Lý do |
+|---|---|---|
+| `ADR-01` | Không tạo bảng mới; dùng `phichieckhausan.pcks_thoidiem` | Cấu trúc hiện tại đã đủ; giảm rủi ro migration |
+| `ADR-02` | Mọi lookup phí thêm `pcks_thoidiem <= NOW()` | Đúng `docs/03`; tránh mốc tương lai áp dụng sớm |
+| `ADR-03` | Cho sửa/hủy mốc **chưa** hiệu lực | Tránh phải thêm mốc đè khi Admin nhập sai; vẫn bảo toàn lịch sử đã áp dụng |
+| `ADR-04` | Thông báo gửi **ngay khi hẹn**, một thông báo/KDL | Không cần scheduler; KDL kịp chuẩn bị |
+| `ADR-05` | Người nhận: mọi KDL có DV/DTQ thuộc ngành, không phân biệt trạng thái duyệt | Tránh bỏ sót sản phẩm đang chờ duyệt/chuẩn bị bán |
+| `ADR-06` | Mốc hẹn tối thiểu **24 giờ** | Đủ thời gian KDL phản ứng; "áp dụng ngay" vẫn linh hoạt |
+| `ADR-07` | Hủy mốc tương lai = xóa cứng | Chưa có hiệu lực nên không ảnh hưởng đối soát; giữ schema đơn giản |
+
+### 2.15. Kết quả triển khai (27/12/2026)
+
+**Backend**
+- `models/common/nganhDichVuReadModel.js` *(mới)*: cây ngành + mức hiện hành (`<= NOW()`) + mức sắp tới (`> NOW()`).
+- `models/san/sanNganhChietKhauFeeModel.js` *(mới)*: đọc/ghi `phichieckhausan`; chỉ `UPDATE`/`DELETE` khi `pcks_thoidiem > NOW()`.
+- `models/san/sanNganhChietKhauAudienceModel.js` *(mới)*: gom KDL + tên DV/DTQ bị ảnh hưởng.
+- `services/san/sanChietKhauScheduleService.js` *(mới)*: hẹn lịch, sửa/hủy, kiểm tra 24h/trùng mốc, transaction.
+- `services/san/sanChietKhauNotifyService.js` *(mới)*: dựng tiêu đề/nội dung + gửi `notifyKdl` (1 thông báo/KDL).
+- `sanNganhChietKhauModel/Service/Controller/Routes` + validator + FE đã nối đủ 6 endpoint.
+- Toàn bộ lookup giá/đơn thêm `pcks_thoidiem <= NOW()`: `publicExploreModel`, `publicDtqExploreModel`, `publicDetailModel`, `khSocialModel`, `khOrderReadModel`, `itineraryProductModel`, `productReviewModel.countNganhFee`.
+
+**Frontend**
+- `ChietKhauForm.jsx` *(mới)*: `%` + chế độ **Áp dụng ngay / Hẹn ngày** + khối phạm vi thông báo.
+- `ChietKhauTable.jsx` *(mới)*: trạng thái mốc + nút Sửa/Hủy cho mốc chưa hiệu lực.
+- `ChietKhauHistoryModal.jsx`: vỏ modal + xác nhận hủy.
+- `useSanNganhTree.js`: `loadImpact`, `updateChietKhau`, `removeChietKhau`.
+- `NganhMatrixTable` / `NganhTreeItem`: badge mức sắp áp dụng.
+
+**Kiểm thử thực tế**
+- `npm test` (backend): **205/205 PASS** (gồm `slice_11.test.js` 11.1–11.12).
+- `npm run build` (frontend): **PASS** (Vite 6.4.6).
+- Riêng đơn hàng: `11.9` chứng minh đơn cũ giữ nguyên `chiet_khau_dv/dtq`, `tien_kdl_thuc_nhan` và `snapshot_dongia` dù `pcks_phantram` hiện hành đã đổi; `11.10` chặn mọi query giá/đơn thiếu `<= NOW()`.
+
+---
+
+## 3. Khung cho NC-02 trở đi
+
+Khi có nâng cấp mới, sao chép khung sau và thay số:
+
+```markdown
+## 4. NC-02 — <Tên tính năng>
+- Trạng thái / Liên quan / Ngày chốt / Ưu tiên
+### 4.1 Bối cảnh & hiện trạng
+### 4.2 Mục tiêu / Không mục tiêu
+### 4.3 Mô hình & định nghĩa
+### 4.4 Quy tắc nghiệp vụ (BR-xx)
+### 4.5 Luồng end-to-end
+### 4.6 Thiết kế dữ liệu
+### 4.7 Thiết kế API
+### 4.8 Thiết kế UI
+### 4.9 Ảnh hưởng & file dự kiến đụng
+### 4.10 Kiểm thử & tiêu chí nghiệm thu
+### 4.11 Rủi ro & câu hỏi mở
+### 4.12 Quyết định thiết kế (ADR)
+```
+
+---
+
+## Phụ lục A — Checklist E2E cho mỗi nâng cấp
+
+- [ ] Đã đọc `docs/09_handover_state_and_traps.md` và playbook liên quan.
+- [ ] Đã xác nhận tên bảng/cột trong `schema_postgresql.sql` (NO-FAB).
+- [ ] Model → Service → Validator → Controller → Route đã nối.
+- [ ] FE Service → Hook → Page/Component đã nối.
+- [ ] Không lộ `*_ma` ra UI/URL.
+- [ ] Có test cho quy tắc nghiệp vụ mới.
+- [ ] `npm test` (backend) PASS.
+- [ ] `npm run build` (frontend) PASS.
+- [ ] Đã đồng bộ docs 01–10 và file 11.
+
+## Phụ lục B — Lịch sử phiên bản
+
+| Ngày | Phiên bản | Nội dung |
+|---|---|---|
+| 27/12/2026 | `v1.1` | Triển khai xong `NC-01`; 205/205 test backend PASS, `vite build` PASS; đồng bộ docs 02/03/07/09/10 + playbook `chang_2` |
+| 27/12/2026 | `v1.0` | Tạo file 11; chốt đặc tả `NC-01` (hẹn lịch phí chiết khấu + thông báo KDL) |

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { CatalogIconCell } from '../common/CatalogIconCell';
+import { formatShortDateVN } from '../../utils/formatters';
 
 const ICON_BTN =
   'touch-target p-2 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed';
@@ -74,6 +75,12 @@ export function NganhTreeItem({
                   ? 'Chưa cấu hình'
                   : `${Number(phantram).toFixed(2)}%`}
               </span>
+            </p>
+          )}
+          {isLeaf && node.pcks_phantram_sap_ap_dung !== null && node.pcks_phantram_sap_ap_dung !== undefined && (
+            <p className="text-xs text-amber-600 mt-0.5">
+              Sắp áp dụng: <span className="font-semibold">{Number(node.pcks_phantram_sap_ap_dung).toFixed(2)}%</span>{' '}
+              từ {formatShortDateVN(node.pcks_thoidiem_sap_ap_dung)}
             </p>
           )}
         </div>

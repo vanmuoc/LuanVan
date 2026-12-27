@@ -1,4 +1,5 @@
 const db = require('../../config/db');
+const feeModel = require('./sanNganhChietKhauFeeModel');
 
 async function rows(sql, params, client) {
   const res = await client.query(sql, params);
@@ -19,15 +20,25 @@ const listNganh = (client = db) =>
   rows(
     `SELECT n.ndv_ma, n.ndv_ten, n.ndv_mota, n.ndv_icon, n.ndv_ma_cha,
             (SELECT COUNT(*)::int FROM nganhdichvu c WHERE c.ndv_ma_cha = n.ndv_ma) AS so_con,
-            p.pcks_phantram, p.pcks_thoidiem
+            hien.pcks_phantram AS pcks_phantram_hien_hanh,
+            hien.pcks_thoidiem AS pcks_thoidiem_hien_hanh,
+            sap.pcks_phantram AS pcks_phantram_sap_ap_dung,
+            sap.pcks_thoidiem AS pcks_thoidiem_sap_ap_dung
      FROM nganhdichvu n
      LEFT JOIN LATERAL (
        SELECT pcks_phantram, pcks_thoidiem
        FROM phichieckhausan
-       WHERE ndv_ma = n.ndv_ma
+       WHERE ndv_ma = n.ndv_ma AND pcks_thoidiem <= NOW()
        ORDER BY pcks_thoidiem DESC
        LIMIT 1
-     ) p ON TRUE
+     ) hien ON TRUE
+     LEFT JOIN LATERAL (
+       SELECT pcks_phantram, pcks_thoidiem
+       FROM phichieckhausan
+       WHERE ndv_ma = n.ndv_ma AND pcks_thoidiem > NOW()
+       ORDER BY pcks_thoidiem ASC
+       LIMIT 1
+     ) sap ON TRUE
      ORDER BY n.ndv_ten ASC
      LIMIT 1000`,
     [],
@@ -100,23 +111,11 @@ const updateNganh = (ma, data, client = db) =>
 
 const deleteNganh = (ma, client = db) => run(`DELETE FROM nganhdichvu WHERE ndv_ma = $1`, [ma], client);
 
-const listChietKhau = (ndvMa, client = db) =>
-  rows(
-    `SELECT pcks_thoidiem, pcks_phantram, ndv_ma, stmdtdl_ma
-     FROM phichieckhausan WHERE ndv_ma = $1
-     ORDER BY pcks_thoidiem DESC LIMIT 100`,
-    [ndvMa],
-    client
-  );
+// Ủy quyền cho model phí để giữ trần dòng; service gọi qua đây (dễ mock khi test).
+const listChietKhau = (ndvMa, client = db) => feeModel.listChietKhau(ndvMa, client);
 
-const insertChietKhau = (ndvMa, stmdtdlMa, phantram, client = db) =>
-  one(
-    `INSERT INTO phichieckhausan (pcks_thoidiem, pcks_phantram, ndv_ma, stmdtdl_ma)
-     VALUES (NOW(), $1, $2, $3)
-     RETURNING pcks_thoidiem, pcks_phantram, ndv_ma, stmdtdl_ma`,
-    [phantram, ndvMa, stmdtdlMa],
-    client
-  );
+const insertChietKhau = (ndvMa, stmdtdlMa, phantram, thoidiem, client = db) =>
+  feeModel.insertChietKhau(ndvMa, stmdtdlMa, phantram, thoidiem, client);
 
 module.exports = {
   listNganh,

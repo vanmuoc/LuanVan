@@ -1,6 +1,20 @@
 const { throwIfErrors, reqStr, optStr } = require('../common/rules');
 
 const PERCENT_RE = /^\d{1,3}(\.\d{1,2})?$/;
+const DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
+
+/** Nhận `datetime-local` (giờ VN) hoặc ISO có múi giờ; trả ISO UTC; rỗng trả null (áp dụng ngay). */
+function optDateTime(val, field, label, errors) {
+  const s = String(val ?? '').trim();
+  if (!s) return null;
+  const normalized = DATETIME_RE.test(s) ? `${s.length === 16 ? `${s}:00` : s}+07:00` : s;
+  const ms = Date.parse(normalized);
+  if (!Number.isFinite(ms)) {
+    errors.push({ field, message: `${label} không đúng định dạng thời gian` });
+    return null;
+  }
+  return new Date(ms).toISOString();
+}
 
 function validateDoiTuongVe(body = {}) {
   const errors = [];
@@ -60,8 +74,9 @@ function validateChietKhau(body = {}) {
       message: 'Phần trăm chiết khấu phải là số từ 0 đến 100 (tối đa 2 chữ số thập phân)',
     });
   }
+  const pcks_thoidiem = optDateTime(body.pcks_thoidiem, 'pcks_thoidiem', 'Thời điểm áp dụng', errors);
   throwIfErrors(errors);
-  return { pcks_phantram: num.toFixed(2) };
+  return { pcks_phantram: num.toFixed(2), pcks_thoidiem };
 }
 
 module.exports = {

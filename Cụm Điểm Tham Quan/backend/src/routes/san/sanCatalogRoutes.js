@@ -28,6 +28,9 @@ router.post('/nganh-dich-vu', ...ndvUp, validate(v.validateNganhDichVu), nganhCt
 router.put('/nganh-dich-vu/:ma', ...ndvUp, validate(v.validateNganhDichVu), nganhCtrl.update);
 router.delete('/nganh-dich-vu/:ma', nganhCtrl.remove);
 router.get('/nganh-dich-vu/:ma/chiec-khau', nganhCtrl.listChietKhau);
+router.get('/nganh-dich-vu/:ma/chiec-khau/tac-dong', nganhCtrl.previewTacDong);
 router.post('/nganh-dich-vu/:ma/chiec-khau', validate(v.validateChietKhau), nganhCtrl.addChietKhau);
+router.put('/nganh-dich-vu/:ma/chiec-khau', validate(v.validateChietKhau), nganhCtrl.updateChietKhau);
+router.delete('/nganh-dich-vu/:ma/chiec-khau', nganhCtrl.removeChietKhau);
 
 module.exports = router;

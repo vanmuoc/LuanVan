@@ -35,7 +35,7 @@ AND tong_thanh_tien_goc_toan_don >= COALESCE(mgg_san_giatridontoithieu, 0) -- (v
 ## 3. Công thức tiền chuẩn trên hóa đơn & Quyết toán 2 chiều SePay *(Mô hình Markup đã chốt)*
 - **Quy ước giá lưu trữ & hiển thị (`gia_dvkdl.gdvkdl_gia`, `giathamquan.gtq_gia`):**
   - Giá KDL nhập và lưu trong `gia_dvkdl` / `giathamquan` là **Giá KDL thực nhận (`net`)**.
-  - Phí chiết khấu Sàn (làm tròn half-up đến `1đ`): `phi_san = round_1đ(gia_kdl_nhan * pcks_phantram / 100)` *(lấy `pcks_thoidiem` gần nhất `<= thời điểm xem/đặt` của ngành lá `ndv_ma`)*.
+  - Phí chiết khấu Sàn (làm tròn half-up đến `1đ`): `phi_san = round_1đ(gia_kdl_nhan * pcks_phantram / 100)` *(lấy mốc `pcks_thoidiem` gần nhất **`<= NOW()`** của ngành lá `ndv_ma`; mốc hẹn tương lai chưa có hiệu lực, đơn đã tạo giữ nguyên `ctlt_*_tongtienchieckhau` đã lưu)*.
   - **Giá hiển thị cho Khách hàng (`ctlt_*_dongia`):** `gia_khach = gia_kdl_nhan + phi_san`. *(API công khai/KH tuyệt đối không trả `gia_kdl_nhan`, `phi_san`, `pcks_phantram`; chỉ KDL chính chủ và Admin Sàn xem được tách lớp.)*
 - Gọi $G_i = \text{hdtkdl\_tongtiendichvu}_i + \text{hdtkdl\_tongtiendiemthamquan}_i$ là **tổng thành tiền gốc khách trả** của các chi tiết thuộc KDL $i$, và $G_{\text{tổng}} = \sum_i G_i$ là **tổng thành tiền gốc khách trả toàn đơn** (tính bằng đơn vị xu nguyên `BigInt`, không dùng `float`):
 - `ctlt_*_thanhtien = ctlt_*_soluong * ctlt_*_dongia` *(theo `gia_khach`)*

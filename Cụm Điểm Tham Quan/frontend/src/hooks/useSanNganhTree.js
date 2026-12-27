@@ -9,6 +9,7 @@ export function useSanNganhTree() {
   const [error, setError] = useState(null);
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [impact, setImpact] = useState(null);
   const seq = useRef(0);
 
   const reload = useCallback(async (opts = {}) => {
@@ -66,13 +67,49 @@ export function useSanNganhTree() {
     }
   }, []);
 
-  const addChietKhau = useCallback(
-    async (ma, phantram) => {
-      await sanCatalogService.addChietKhau(ma, { pcks_phantram: phantram });
+  const loadImpact = useCallback(async (ma) => {
+    const data = await sanCatalogService.previewTacDong(ma);
+    setImpact(data || null);
+    return data || null;
+  }, []);
+
+  const refreshFee = useCallback(
+    async (ma) => {
       await Promise.all([reload({ silent: true }), loadHistory(ma)]);
     },
     [reload, loadHistory]
   );
 
-  return { nodes, loading, error, reload, create, update, remove, history, historyLoading, loadHistory, addChietKhau };
+  const addChietKhau = useCallback(
+    async (ma, payload) => {
+      const data = await sanCatalogService.addChietKhau(ma, payload);
+      await refreshFee(ma);
+      return data;
+    },
+    [refreshFee]
+  );
+
+  const updateChietKhau = useCallback(
+    async (ma, thoidiem, payload) => {
+      const data = await sanCatalogService.updateChietKhau(ma, thoidiem, payload);
+      await refreshFee(ma);
+      return data;
+    },
+    [refreshFee]
+  );
+
+  const removeChietKhau = useCallback(
+    async (ma, thoidiem) => {
+      const data = await sanCatalogService.removeChietKhau(ma, thoidiem);
+      await refreshFee(ma);
+      return data;
+    },
+    [refreshFee]
+  );
+
+  return {
+    nodes, loading, error, reload, create, update, remove,
+    history, historyLoading, impact, loadHistory, loadImpact,
+    addChietKhau, updateChietKhau, removeChietKhau,
+  };
 }

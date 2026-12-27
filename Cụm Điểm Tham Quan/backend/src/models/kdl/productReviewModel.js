@@ -60,7 +60,7 @@ const countKdlCancelPolicy = async (kdlMa, client = db) => {
 
 const countNganhFee = async (ndvMa, client = db) => {
   const row = await one(
-    `SELECT COUNT(*)::int AS so FROM phichieckhausan WHERE ndv_ma = $1`,
+    `SELECT COUNT(*)::int AS so FROM phichieckhausan WHERE ndv_ma = $1 AND pcks_thoidiem <= NOW()`,
     [ndvMa],
     client
   );

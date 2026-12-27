@@ -1,5 +1,5 @@
 import { CornerDownRight, Eye, Network, Pencil, Trash2 } from 'lucide-react';
-import { resolveMediaUrl } from '../../utils/formatters';
+import { formatShortDateVN, resolveMediaUrl } from '../../utils/formatters';
 
 const ACT_BTN = 'p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition';
 
@@ -33,6 +33,7 @@ export function NganhMatrixTable({ matrix, onAddChild, onEdit, onDelete, onDisco
             {rows.map((row) => {
               const pct = row.leaf.pcks_phantram_hien_hanh;
               const hasFee = pct !== null && pct !== undefined;
+              const sap = row.leaf.pcks_phantram_sap_ap_dung;
               return (
                 <tr key={row.key} className="border-t border-slate-200/80">
                   {row.cells.map(({ node, depth, rowSpan, colSpan, isLeaf }) => (
@@ -78,12 +79,17 @@ export function NganhMatrixTable({ matrix, onAddChild, onEdit, onDelete, onDisco
                         type="button"
                         onClick={() => onDiscount(row.leaf)}
                         title="Bấm để cập nhật mốc % phí chiết khấu mới & xem lịch sử"
-                        className="w-full py-1.5 px-2 rounded-xl hover:bg-emerald-50/80 transition inline-flex items-center justify-center"
+                        className="w-full py-1.5 px-2 rounded-xl hover:bg-emerald-50/80 transition inline-flex flex-col items-center justify-center gap-0.5"
                       >
                         {hasFee ? (
                           <span className="text-sm sm:text-base font-extrabold text-emerald-600">{Number(pct).toFixed(2)}%</span>
                         ) : (
                           <span className="px-2.5 py-0.5 rounded-full border border-dashed border-amber-400 bg-amber-50 text-amber-700 text-xs font-semibold">+ Đặt phí</span>
+                        )}
+                        {sap !== null && sap !== undefined && (
+                          <span className="text-[11px] font-semibold text-amber-600">
+                            ↑ {Number(sap).toFixed(2)}% từ {formatShortDateVN(row.leaf.pcks_thoidiem_sap_ap_dung)}
+                          </span>
                         )}
                       </button>
                     ) : (

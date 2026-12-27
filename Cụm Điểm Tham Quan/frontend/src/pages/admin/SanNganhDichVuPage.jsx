@@ -12,7 +12,6 @@ import { NganhMatrixTable } from '../../components/san/NganhMatrixTable';
 import { NganhTreeItem } from '../../components/san/NganhTreeItem';
 import { ChietKhauHistoryModal } from '../../components/san/ChietKhauHistoryModal';
 import { MediaFileInput } from '../../components/common/MediaFileInput';
-
 const EMPTY_FORM = { ndv_ten: '', ndv_mota: '', ndv_icon: '', ndv_ma_cha: '' };
 const INPUT_CLS =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-ocean-500 focus:outline-none';
@@ -267,10 +266,23 @@ export default function SanNganhDichVuPage() {
         node={discountTarget}
         history={tree.history}
         loading={tree.historyLoading}
+        impact={tree.impact}
+        loadImpact={tree.loadImpact}
         onClose={() => setDiscountTarget(null)}
-        onSubmit={async (node, phantram) => {
-          await tree.addChietKhau(node.ndv_ma, phantram);
-          toast.success('Đã ghi nhận mốc chiết khấu mới');
+        onCreate={async (payload) => {
+          const data = await tree.addChietKhau(discountTarget.ndv_ma, payload);
+          const n = data?.so_kdl_nhan ?? 0;
+          toast.success(`${payload.pcks_thoidiem ? 'Đã hẹn' : 'Đã áp dụng'} mốc chiết khấu · ${n} KDL nhận thông báo`);
+        }}
+        onUpdate={async (thoidiem, payload) => {
+          const data = await tree.updateChietKhau(discountTarget.ndv_ma, thoidiem, payload);
+          const n = data?.so_kdl_nhan ?? 0;
+          toast.success(`Đã cập nhật mốc chiết khấu · ${n} KDL nhận thông báo`);
+        }}
+        onRemove={async (thoidiem) => {
+          const data = await tree.removeChietKhau(discountTarget.ndv_ma, thoidiem);
+          const n = data?.so_kdl_nhan ?? 0;
+          toast.success(`Đã hủy mốc chiết khấu · ${n} KDL nhận thông báo`);
         }}
       />
 
