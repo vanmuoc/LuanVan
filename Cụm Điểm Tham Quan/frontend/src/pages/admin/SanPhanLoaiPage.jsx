@@ -11,7 +11,7 @@ const LOAI_DV_FIELDS = [
 
 const LOAI_DV_COLUMNS = [
   { key: 'ldvkql_ten', label: 'Tên loại dịch vụ' },
-  { key: 'ldvkql_icon', label: 'Icon', render: (r) => <CatalogIconCell value={r.ldvkql_icon} alt={r.ldvkql_ten} /> },
+  { key: 'ldvkql_icon', label: 'Icon', card: 'media', render: (r) => <CatalogIconCell value={r.ldvkql_icon} alt={r.ldvkql_ten} /> },
   { key: 'ldvkql_mota', label: 'Mô tả', render: (r) => r.ldvkql_mota || '—' },
 ];
 
@@ -23,7 +23,7 @@ const LOAI_DTQ_FIELDS = [
 
 const LOAI_DTQ_COLUMNS = [
   { key: 'ldtq_ten', label: 'Tên loại điểm tham quan' },
-  { key: 'ldtq_icon', label: 'Icon', render: (r) => <CatalogIconCell value={r.ldtq_icon} alt={r.ldtq_ten} /> },
+  { key: 'ldtq_icon', label: 'Icon', card: 'media', render: (r) => <CatalogIconCell value={r.ldtq_icon} alt={r.ldtq_ten} /> },
   { key: 'ldtq_mota', label: 'Mô tả', render: (r) => r.ldtq_mota || '—' },
 ];
 

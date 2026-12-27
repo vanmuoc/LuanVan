@@ -1,22 +1,9 @@
 import { useEffect, useState } from 'react';
 import { toApiError } from '../../config/http';
-import { formatDateTimeVN } from '../../utils/formatters';
-
-/** ISO (UTC) -> giá trị `datetime-local` theo giờ Việt Nam. */
-function toLocalInput(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const text = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false,
-  }).format(d);
-  return text.replace(' ', 'T');
-}
+import { formatDateTimeVN, toLocalInputVN } from '../../utils/formatters';
 
 function defaultSchedule() {
-  return toLocalInput(new Date(Date.now() + 48 * 3600 * 1000).toISOString());
+  return toLocalInputVN(new Date(Date.now() + 48 * 3600 * 1000).toISOString());
 }
 
 export function ChietKhauForm({ impact, editing, saving, onSubmit, onCancelEdit }) {
@@ -28,7 +15,7 @@ export function ChietKhauForm({ impact, editing, saving, onSubmit, onCancelEdit 
   useEffect(() => {
     if (editing) {
       setPhantram(String(editing.pcks_phantram));
-      setThoidiem(toLocalInput(editing.pcks_thoidiem));
+      setThoidiem(toLocalInputVN(editing.pcks_thoidiem));
       setMode('schedule');
     } else {
       setPhantram('');

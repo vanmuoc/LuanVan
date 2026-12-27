@@ -6,66 +6,66 @@ import { toApiError } from '../config/http';
 export function useSanNganhTree() {
   const [nodes, setNodes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [impact, setImpact] = useState(null);
+  const [asOf, setAsOf] = useState(null);
   const seq = useRef(0);
+  const firstLoad = useRef(true);
 
   const reload = useCallback(async (opts = {}) => {
+    // `opts` có thể là MouseEvent (dùng làm onRetry) nên chỉ nhận cờ `silent` kiểu boolean.
+    const silent = opts.silent === true;
     const ticket = ++seq.current;
-    if (!opts.silent) setLoading(true);
+    if (silent) setRefreshing(true);
+    else setLoading(true);
     try {
-      const data = await sanCatalogService.listNganh();
+      const data = await sanCatalogService.listNganh(asOf);
       if (ticket === seq.current) {
-        setNodes(data || []);
+        setNodes(Array.isArray(data) ? data : data?.nodes || []);
         setError(null);
       }
     } catch (err) {
       if (ticket === seq.current) setError(toApiError(err));
     } finally {
-      if (ticket === seq.current && !opts.silent) setLoading(false);
+      // Luôn tắt skeleton/tải nền cho request mới nhất: StrictMode gọi effect 2 lần khi mount,
+      // nếu chỉ tắt ở nhánh non-silent thì request thắng cuộc là silent → trang treo skeleton mãi.
+      if (ticket === seq.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, []);
+  }, [asOf]);
 
   useEffect(() => {
-    reload();
+    reload({ silent: !firstLoad.current });
+    firstLoad.current = false;
   }, [reload]);
 
-  const create = useCallback(
-    async (payload) => {
-      await sanCatalogService.createNganh(payload);
+  /** Ghi CRUD ngành rồi tải lại cây ở nền (không nháy skeleton). */
+  const mutate = useCallback(
+    async (fn) => {
+      await fn();
       await reload({ silent: true });
     },
     [reload]
   );
-
-  const update = useCallback(
-    async (ma, payload) => {
-      await sanCatalogService.updateNganh(ma, payload);
-      await reload({ silent: true });
-    },
-    [reload]
-  );
-
-  const remove = useCallback(
-    async (ma) => {
-      await sanCatalogService.deleteNganh(ma);
-      await reload({ silent: true });
-    },
-    [reload]
-  );
+  const create = useCallback((payload) => mutate(() => sanCatalogService.createNganh(payload)), [mutate]);
+  const update = useCallback((ma, payload) => mutate(() => sanCatalogService.updateNganh(ma, payload)), [mutate]);
+  const remove = useCallback((ma) => mutate(() => sanCatalogService.deleteNganh(ma)), [mutate]);
 
   const loadHistory = useCallback(async (ma) => {
     setHistoryLoading(true);
     try {
-      const data = await sanCatalogService.listChietKhau(ma);
+      const data = await sanCatalogService.listChietKhau(ma, asOf);
       setHistory(data || []);
       return data || [];
     } finally {
       setHistoryLoading(false);
     }
-  }, []);
+  }, [asOf]);
 
   const loadImpact = useCallback(async (ma) => {
     const data = await sanCatalogService.previewTacDong(ma);
@@ -74,12 +74,9 @@ export function useSanNganhTree() {
   }, []);
 
   const refreshFee = useCallback(
-    async (ma) => {
-      await Promise.all([reload({ silent: true }), loadHistory(ma)]);
-    },
+    (ma) => Promise.all([reload({ silent: true }), loadHistory(ma)]),
     [reload, loadHistory]
   );
-
   const addChietKhau = useCallback(
     async (ma, payload) => {
       const data = await sanCatalogService.addChietKhau(ma, payload);
@@ -88,7 +85,6 @@ export function useSanNganhTree() {
     },
     [refreshFee]
   );
-
   const updateChietKhau = useCallback(
     async (ma, thoidiem, payload) => {
       const data = await sanCatalogService.updateChietKhau(ma, thoidiem, payload);
@@ -97,7 +93,6 @@ export function useSanNganhTree() {
     },
     [refreshFee]
   );
-
   const removeChietKhau = useCallback(
     async (ma, thoidiem) => {
       const data = await sanCatalogService.removeChietKhau(ma, thoidiem);
@@ -108,8 +103,9 @@ export function useSanNganhTree() {
   );
 
   return {
-    nodes, loading, error, reload, create, update, remove,
+    nodes, loading, refreshing, error, reload, create, update, remove,
     history, historyLoading, impact, loadHistory, loadImpact,
     addChietKhau, updateChietKhau, removeChietKhau,
+    asOf, setAsOf,
   };
 }

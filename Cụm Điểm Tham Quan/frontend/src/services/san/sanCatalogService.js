@@ -13,11 +13,17 @@ export const sanCatalogService = {
   deleteCatalog: (kind, ma) => axiosClient.delete(url(kind, ma)).then(unwrap),
 
   // Cây ngành dịch vụ & lịch sử % chiết khấu
-  listNganh: () => axiosClient.get(url('nganh-dich-vu')).then(unwrap),
+  listNganh: (asOf) =>
+    axiosClient
+      .get(url('nganh-dich-vu'), { params: asOf ? { tai_thoi_diem: asOf } : {} })
+      .then(unwrap),
   createNganh: (payload) => axiosClient.post(url('nganh-dich-vu'), toFormDataIfNeeded(payload)).then(unwrap),
   updateNganh: (ma, payload) => axiosClient.put(url('nganh-dich-vu', ma), toFormDataIfNeeded(payload)).then(unwrap),
   deleteNganh: (ma) => axiosClient.delete(url('nganh-dich-vu', ma)).then(unwrap),
-  listChietKhau: (ma) => axiosClient.get(`${url('nganh-dich-vu', ma)}/chiec-khau`).then(unwrap),
+  listChietKhau: (ma, asOf) =>
+    axiosClient
+      .get(`${url('nganh-dich-vu', ma)}/chiec-khau`, { params: asOf ? { tai_thoi_diem: asOf } : {} })
+      .then(unwrap),
   previewTacDong: (ma) =>
     axiosClient.get(`${url('nganh-dich-vu', ma)}/chiec-khau/tac-dong`).then(unwrap),
   addChietKhau: (ma, payload) =>

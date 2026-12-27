@@ -1,4 +1,5 @@
 const db = require('../../config/db');
+const readModel = require('../common/nganhDichVuReadModel');
 const feeModel = require('./sanNganhChietKhauFeeModel');
 
 async function rows(sql, params, client) {
@@ -16,34 +17,8 @@ async function run(sql, params, client) {
   return res.rowCount;
 }
 
-const listNganh = (client = db) =>
-  rows(
-    `SELECT n.ndv_ma, n.ndv_ten, n.ndv_mota, n.ndv_icon, n.ndv_ma_cha,
-            (SELECT COUNT(*)::int FROM nganhdichvu c WHERE c.ndv_ma_cha = n.ndv_ma) AS so_con,
-            hien.pcks_phantram AS pcks_phantram_hien_hanh,
-            hien.pcks_thoidiem AS pcks_thoidiem_hien_hanh,
-            sap.pcks_phantram AS pcks_phantram_sap_ap_dung,
-            sap.pcks_thoidiem AS pcks_thoidiem_sap_ap_dung
-     FROM nganhdichvu n
-     LEFT JOIN LATERAL (
-       SELECT pcks_phantram, pcks_thoidiem
-       FROM phichieckhausan
-       WHERE ndv_ma = n.ndv_ma AND pcks_thoidiem <= NOW()
-       ORDER BY pcks_thoidiem DESC
-       LIMIT 1
-     ) hien ON TRUE
-     LEFT JOIN LATERAL (
-       SELECT pcks_phantram, pcks_thoidiem
-       FROM phichieckhausan
-       WHERE ndv_ma = n.ndv_ma AND pcks_thoidiem > NOW()
-       ORDER BY pcks_thoidiem ASC
-       LIMIT 1
-     ) sap ON TRUE
-     ORDER BY n.ndv_ten ASC
-     LIMIT 1000`,
-    [],
-    client
-  );
+// Cây ngành dùng chung 1 nguồn SQL với danh mục công khai (tránh lệch logic mốc phí).
+const listNganh = (asOf = null, client = db) => readModel.listNganhDichVu(asOf, client);
 
 const findNganh = (ma, client = db) =>
   one(

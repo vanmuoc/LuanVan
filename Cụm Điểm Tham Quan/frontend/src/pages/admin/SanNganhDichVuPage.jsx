@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { FolderTree, Plus, Search, Table2 } from 'lucide-react';
 import { useSanNganhTree } from '../../hooks/useSanNganhTree';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
@@ -8,6 +7,7 @@ import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { CenterModal } from '../../components/common/CenterModal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { NganhFeeAsOfBar } from '../../components/san/NganhFeeAsOfBar';
 import { NganhMatrixTable } from '../../components/san/NganhMatrixTable';
 import { NganhTreeItem } from '../../components/san/NganhTreeItem';
 import { ChietKhauHistoryModal } from '../../components/san/ChietKhauHistoryModal';
@@ -131,71 +131,19 @@ export default function SanNganhDichVuPage() {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-              Cấu hình Phí Chiết Khấu &amp; Ngành Dịch Vụ
-            </h1>
-            <p className="text-sm text-slate-500">
-              Quản lý ngành dịch vụ đa cấp. <strong className="text-slate-700">Rê chuột vào tên ngành</strong> để xem
-              các nút thao tác; bấm vào ô <strong className="text-emerald-700">% phí chiết khấu</strong> ở cột cuối để
-              cập nhật mốc phí mới và tra cứu lịch sử.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => openCreate(null)}
-            className="touch-target inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-bold shadow-sm transition"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Thêm Ngành Dịch Vụ Gốc</span>
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-          <div className="relative flex-1 min-w-[220px] max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm nhanh tên ngành dịch vụ..."
-              className="w-full pl-10 pr-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-ocean-500 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs sm:text-sm text-slate-600 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
-              Đã cấu hình phí:{' '}
-              <strong className="text-emerald-700">
-                {leafStats.configured}/{leafStats.total} ngành lá
-              </strong>
-            </span>
-
-            <div className="inline-flex bg-slate-100 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setViewMode('matrix')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                  viewMode === 'matrix' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'
-                }`}
-              >
-                <Table2 className="w-3.5 h-3.5" /> Bảng đa cấp
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('tree')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                  viewMode === 'tree' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'
-                }`}
-              >
-                <FolderTree className="w-3.5 h-3.5" /> Cây thu gọn
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <NganhFeeAsOfBar
+        search={search}
+        onSearch={setSearch}
+        viewMode={viewMode}
+        onViewMode={setViewMode}
+        leafStats={leafStats}
+        laHienTai={!tree.asOf}
+        refreshing={tree.refreshing}
+        asOf={tree.asOf}
+        onPickAsOf={tree.setAsOf}
+        onResetAsOf={() => tree.setAsOf(null)}
+        onAddRoot={() => openCreate(null)}
+      />
 
       {roots.length === 0 ? (
         <EmptyState title="Chưa có ngành dịch vụ nào" description="Tạo ngành gốc đầu tiên để bắt đầu xây dựng biểu phí chiết khấu." />
@@ -205,6 +153,7 @@ export default function SanNganhDichVuPage() {
         ) : (
           <NganhMatrixTable
             matrix={matrix}
+            asOf={tree.asOf}
             onAddChild={openCreate}
             onEdit={openEdit}
             onDelete={setDeleteTarget}
@@ -218,6 +167,7 @@ export default function SanNganhDichVuPage() {
               key={node.ndv_ma}
               node={node}
               childrenMap={childrenMap}
+              asOf={tree.asOf}
               onAddChild={openCreate}
               onEdit={openEdit}
               onDelete={setDeleteTarget}
@@ -267,6 +217,7 @@ export default function SanNganhDichVuPage() {
         history={tree.history}
         loading={tree.historyLoading}
         impact={tree.impact}
+        laHienTai={!tree.asOf}
         loadImpact={tree.loadImpact}
         onClose={() => setDiscountTarget(null)}
         onCreate={async (payload) => {

@@ -11,7 +11,7 @@ const DV_FIELDS = [
 
 const DV_COLUMNS = [
   { key: 'dmdvkdl_ten', label: 'Danh mục dịch vụ' },
-  { key: 'dmdvkdl_icon', label: 'Icon', render: (r) => <CatalogIconCell value={r.dmdvkdl_icon} alt={r.dmdvkdl_ten} /> },
+  { key: 'dmdvkdl_icon', label: 'Icon', card: 'media', render: (r) => <CatalogIconCell value={r.dmdvkdl_icon} alt={r.dmdvkdl_ten} /> },
   { key: 'dmdvkdl_mota', label: 'Mô tả', render: (r) => r.dmdvkdl_mota || '—' },
 ];
 
@@ -23,7 +23,7 @@ const DTQ_FIELDS = [
 
 const DTQ_COLUMNS = [
   { key: 'dmdtq_ten', label: 'Danh mục điểm tham quan' },
-  { key: 'dmdtq_icon', label: 'Icon', render: (r) => <CatalogIconCell value={r.dmdtq_icon} alt={r.dmdtq_ten} /> },
+  { key: 'dmdtq_icon', label: 'Icon', card: 'media', render: (r) => <CatalogIconCell value={r.dmdtq_icon} alt={r.dmdtq_ten} /> },
   { key: 'dmdtq_mota', label: 'Mô tả', render: (r) => r.dmdtq_mota || '—' },
 ];
 

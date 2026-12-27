@@ -79,7 +79,16 @@ function validateChietKhau(body = {}) {
   return { pcks_phantram: num.toFixed(2), pcks_thoidiem };
 }
 
+/** Đọc `?tai_thoi_diem=` khi xem biểu phí theo thời điểm; rỗng → null (xem tại NOW()). */
+function parseAsOfQuery(raw) {
+  const errors = [];
+  const iso = optDateTime(raw, 'tai_thoi_diem', 'Thời điểm xem', errors);
+  throwIfErrors(errors);
+  return iso;
+}
+
 module.exports = {
+  parseAsOfQuery,
   validateDoiTuongVe,
   validateNganHang,
   validateLoaiDichVu,

@@ -6,7 +6,7 @@ import { ErrorState } from '../common/EmptyState';
 import { CrudSection } from '../common/CrudSection';
 
 /** Tab CRUD danh mục nội bộ của KDL (dữ liệu luôn cô lập theo kdl_ma trong token). */
-export function KdlCatalogTab({ kind, maKey, itemLabel, addLabel, columns, fields, emptyDescription }) {
+export function KdlCatalogTab({ kind, maKey, itemLabel, addLabel, columns, fields, emptyDescription, card }) {
   const { items, loading, error, reload, create, update, remove } = useKdlCatalog(kind);
   const toast = useToast();
 
@@ -23,6 +23,9 @@ export function KdlCatalogTab({ kind, maKey, itemLabel, addLabel, columns, field
       itemLabel={itemLabel}
       addLabel={addLabel}
       emptyDescription={emptyDescription}
+      cardView
+      card={card}
+      cardTone="ocean"
       onCreate={async (payload) => {
         await create(payload);
       }}

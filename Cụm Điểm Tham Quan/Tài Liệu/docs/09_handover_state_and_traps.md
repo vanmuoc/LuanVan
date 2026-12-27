@@ -212,6 +212,12 @@ flowchart LR
 > 7. **`loadOrderLines` dùng `UNION ALL` DV + DTQ:** phải giữ đúng `loai` (`'dich-vu'` \| `'diem-tham-quan'`) để FE chọn đúng `EntityNewTabLink type`; cột `snapshot_*` dùng cho chi tiết hóa đơn (đơn cũ **không tính lại**), còn bảng xem trước tính lại từ `gia`/`pcks_phantram` mới nhất **có `pcks_thoidiem <= NOW()`**.
 > 8. **Token voucher đổi ở mỗi lần xem trước:** `sanVoucherDto`/`kdlVoucherDto` dùng `encodeEntitySlug` (IV ngẫu nhiên) nên `token` và cả `kdl_slug` trong `vouchers.*` **khác nhau sau mỗi lần gọi `POST /xem-truoc`**. Vì vậy FE (`utils/voucherOption.js`) lưu lựa chọn bằng **khóa nghiệp vụ** (`ten|phantram|mức giảm`, nhóm KDL theo **chỉ số mảng** vì BE trả theo `kdlMas` đã sort) rồi quy đổi lại token từ đúng bảng xem trước đang hiển thị trước khi gửi. Cấm dùng token cũ làm `value` của `<select>`/state, nếu không UI sẽ tự reset mã trong khi giá vẫn đã giảm.
 
+> **Bẫy bổ sung ở `NC-01`/`NC-02` (chiết khấu ngành):**
+> 1. **Cây ngành chỉ có 1 nguồn SQL:** `nganhDichVuReadModel.listNganhDichVu(asOf)` là nơi duy nhất join `phichieckhausan`; `sanNganhChietKhauModel.listNganh` chỉ ủy quyền. Sửa logic mốc phí ở chỗ khác sẽ làm admin và danh mục công khai lệch nhau.
+> 2. **Mốc thời gian truyền vào SQL phải là tham số:** dùng `COALESCE($1::timestamptz, NOW())`, **không** viết `<= NOW()` cứng trong truy vấn đọc danh mục (nếu không sẽ không xem được biểu phí quá khứ/tương lai).
+> 3. **`trang_thai` của mốc phí luôn tính theo `NOW()` thật**, không theo `tai_thoi_diem` đang xem; nếu tính theo mốc xem thì admin có thể sửa/hủy một mốc đã áp dụng thật → sai đối soát. `hieu_luc_tai_moc` chỉ là cờ tô sáng.
+> 4. **`tai_thoi_diem` là chuỗi `datetime-local` giờ VN hoặc ISO**, chuẩn hóa qua `parseAsOfQuery` (dùng lại `optDateTime`); rỗng = hiện tại; sai định dạng = `422`.
+
 > **Bẫy bổ sung phát hiện ở Gói `4C` (bắt buộc nhớ):**
 > 1. **Idempotency phải nằm ở ràng buộc UNIQUE, không phải `SELECT` trước rồi `INSERT`:** SePay retry cùng `id` rất nhanh; kiểm tra tồn tại bằng `SELECT` vẫn có thể nhân đôi vé. Dùng `INSERT INTO giaodich_sepay (...) VALUES (...) ON CONFLICT (gdsp_sepay_id) DO NOTHING RETURNING gdsp_ma`; **không có dòng trả về ⇒ `{ duplicated: true }` và thoát ngay**, không chốt đơn, không phát hành vé, không gửi thông báo.
 > 2. **So Webhook Secret bằng `crypto.timingSafeEqual` + kiểm tra độ dài trước** (hàm này ném lỗi nếu 2 buffer khác độ dài). Nhận cả `Apikey <secret>` và `Bearer <secret>`; thiếu secret/tài khoản chưa lưu secret ⇒ `401`, còn `:webhookToken` không tồn tại ⇒ `404` (phân biệt để đọc log SePay).

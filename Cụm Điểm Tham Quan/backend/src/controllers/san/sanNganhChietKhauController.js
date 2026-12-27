@@ -1,8 +1,9 @@
 const service = require('../../services/san/sanNganhChietKhauService');
+const v = require('../../validators/san/sanCatalogValidator');
 const { ok, created } = require('../../shared/http/respond');
 
-async function list(_req, res) {
-  return ok(res, await service.listTree());
+async function list(req, res) {
+  return ok(res, await service.listTree(v.parseAsOfQuery(req.query.tai_thoi_diem)));
 }
 
 async function create(req, res) {
@@ -19,7 +20,7 @@ async function remove(req, res) {
 }
 
 async function listChietKhau(req, res) {
-  return ok(res, await service.listChietKhau(req.params.ma));
+  return ok(res, await service.listChietKhau(req.params.ma, v.parseAsOfQuery(req.query.tai_thoi_diem)));
 }
 
 async function addChietKhau(req, res) {

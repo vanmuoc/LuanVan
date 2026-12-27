@@ -6,7 +6,7 @@ import { ErrorState } from '../common/EmptyState';
 import { CrudSection } from '../common/CrudSection';
 
 /** Tab CRUD dùng chung cho 4 danh mục gốc của Sàn (mã chỉ dùng nội bộ, không hiển thị). */
-export function SanCatalogTab({ kind, maKey, itemLabel, addLabel, columns, fields, emptyDescription }) {
+export function SanCatalogTab({ kind, maKey, itemLabel, addLabel, columns, fields, emptyDescription, card }) {
   const { items, loading, error, reload, create, update, remove } = useSanBaseCatalog(kind);
   const toast = useToast();
 
@@ -23,6 +23,9 @@ export function SanCatalogTab({ kind, maKey, itemLabel, addLabel, columns, field
       itemLabel={itemLabel}
       addLabel={addLabel}
       emptyDescription={emptyDescription}
+      cardView
+      card={card}
+      cardTone="brand"
       onCreate={async (payload) => {
         await create(payload);
       }}

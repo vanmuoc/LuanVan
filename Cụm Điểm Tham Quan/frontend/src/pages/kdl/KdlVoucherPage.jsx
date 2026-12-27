@@ -5,24 +5,7 @@ import { toApiError } from '../../config/http';
 import { CrudSection } from '../../components/common/CrudSection';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
-import { formatDateTimeVN } from '../../utils/formatters';
-
-/** Chuyển ISO (UTC) sang giá trị `datetime-local` theo giờ Việt Nam để sửa lại đúng múi giờ. */
-function toLocalInput(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const text = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(d);
-  return text.replace(' ', 'T');
-}
+import { formatDateTimeVN, toLocalInputVN } from '../../utils/formatters';
 
 const FIELDS = [
   { key: 'mgg_kdl_ten', label: 'Tên mã giảm giá', required: true, maxLength: 100, placeholder: 'Ví dụ: Giảm 10% vé cáp treo' },
@@ -33,14 +16,14 @@ const FIELDS = [
     label: 'Bắt đầu áp dụng',
     type: 'datetime-local',
     required: true,
-    fromItem: toLocalInput,
+    fromItem: toLocalInputVN,
   },
   {
     key: 'mgg_kdl_thoigianketthuc',
     label: 'Kết thúc áp dụng',
     type: 'datetime-local',
     required: true,
-    fromItem: toLocalInput,
+    fromItem: toLocalInputVN,
   },
   {
     key: 'mgg_kdl_sotiengiamtoidamoilan',
@@ -73,11 +56,13 @@ const COLUMNS = [
   {
     key: 'mgg_kdl_phantram',
     label: '% giảm',
+    card: 'hero',
     render: (r) => `${Number(r.mgg_kdl_phantram || 0).toLocaleString('vi-VN')}%`,
   },
   {
     key: 'hieu_luc',
     label: 'Hiệu lực',
+    card: 'wide',
     render: (r) => `${formatDateTimeVN(r.mgg_kdl_thoigianbatdau)} → ${formatDateTimeVN(r.mgg_kdl_thoigianketthuc)}`,
   },
   {
@@ -98,6 +83,7 @@ const COLUMNS = [
   {
     key: 'mgg_kdl_trangthai',
     label: 'Trạng thái',
+    card: 'badge',
     render: (r) => (
       <span
         className={`text-xs font-bold px-2 py-0.5 rounded-full ${
@@ -154,6 +140,9 @@ export default function KdlVoucherPage() {
         addLabel="Tạo mã giảm giá"
         emptyTitle="Chưa có mã giảm giá nào"
         emptyDescription="Tạo mã đầu tiên để thu hút khách đặt dịch vụ của KDL."
+        cardView
+        cardTone="accent"
+        card={{ coverKey: 'mgg_kdl_hinhanh', descKey: 'mgg_kdl_mota' }}
         onCreate={async (form) => {
           await create(toPayload(form));
         }}

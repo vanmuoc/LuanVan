@@ -36,15 +36,23 @@ function assertLeadTime(thoidiem) {
   }
 }
 
-function withStatus(list) {
+function withStatus(list, asOfMs = null) {
+  const mocMs = asOfMs ?? Date.now();
   let currentSeen = false;
+  let mocSeen = false;
   return list.map((row) => {
     let trang_thai = 'SAP_AP_DUNG';
     if (row.da_ap_dung) {
       trang_thai = currentSeen ? 'DA_AP_DUNG' : 'DANG_AP_DUNG';
       currentSeen = true;
     }
-    return { ...row, trang_thai };
+    // Cờ phụ chỉ để tô sáng "mốc đang hiệu lực tại thời điểm xem"; không thay đổi quyền sửa.
+    let hieu_luc_tai_moc = false;
+    if (!mocSeen && Date.parse(row.pcks_thoidiem) <= mocMs) {
+      hieu_luc_tai_moc = true;
+      mocSeen = true;
+    }
+    return { ...row, trang_thai, hieu_luc_tai_moc };
   });
 }
 
@@ -56,9 +64,10 @@ function shape(record, extra = {}) {
   };
 }
 
-async function listChietKhau(ndvMa) {
+async function listChietKhau(ndvMa, asOf = null) {
   await findNganhOrFail(ndvMa);
-  return withStatus(await feeModel.listChietKhau(ndvMa));
+  const rows = await feeModel.listChietKhau(ndvMa);
+  return withStatus(rows, asOf ? Date.parse(asOf) : null);
 }
 
 async function previewTacDong(ndvMa) {

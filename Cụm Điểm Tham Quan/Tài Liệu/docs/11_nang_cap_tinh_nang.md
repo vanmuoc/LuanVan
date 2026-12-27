@@ -41,6 +41,8 @@
 | ID | Tên tính năng | Liên quan | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | `NC-01` | Hẹn lịch & thông báo thay đổi phí chiết khấu ngành | `SAN-05`, `phichieckhausan`, `thongbao_kdl` | `DONE` | Đã code + test + đồng bộ docs |
+| `NC-02` | Xem biểu phí chiết khấu theo thời điểm | `SAN-05`, `nganhDichVuReadModel`, `SanNganhDichVuPage` | `DONE` | Mặc định hiện tại; chọn mốc bất kỳ để tra cứu (chỉ đọc) |
+| `NC-03` | Chế độ xem dạng thẻ cho các trang danh mục | `SAN-02`, `SAN-03`, `KDL-04`, `KDL-12`, `CrudSection` | `DONE` | Công tắc Bảng/Thẻ, ghi nhớ lựa chọn; mặc định dạng bảng |
 
 ---
 
@@ -350,25 +352,106 @@ Quy ước nội dung:
 
 ---
 
-## 3. Khung cho NC-02 trở đi
+## 3. NC-02 — Xem biểu phí chiết khấu theo thời điểm
+- **Trạng thái:** `DONE` · **Liên quan:** `SAN-05`, `NC-01`, `phichieckhausan` · **Ngày chốt:** 27/12/2026 · **Ưu tiên:** Trung bình
+- **Bối cảnh:** Bảng ngành dịch vụ đã hiển thị đúng mức đang áp dụng, nhưng Sàn chưa có cách trả lời câu hỏi “ngày 20/01 thì biểu phí ra sao?” hoặc “tháng trước ngành này bao nhiêu %?”.
+- **Mục tiêu:** chọn một mốc ngày–giờ để xem % hiệu lực của **toàn bộ** ngành lá; mặc định là hiện tại; khác hiện tại thì **chỉ đọc**. Không đổi công thức giá, không tính lại đơn cũ, không đổi quy tắc 24h.
+- **Không mục tiêu:** dựng biểu đồ tiến trình phí; cho KDL/KH xem mốc quá khứ; sửa dữ liệu trong chế độ xem theo mốc.
+
+### 3.1. Định nghĩa
+`phí_hiệu_lực(X, ndv_ma) = MAX(pcks_thoidiem) WHERE ndv_ma = ? AND pcks_thoidiem <= X`; mốc kế tiếp = `MIN(pcks_thoidiem > X)`. `X` rỗng ⇒ `NOW()` của server.
+
+### 3.2. Quy tắc nghiệp vụ
+| Mã | Quy tắc |
+|---|---|
+| `BR-17` | Mặc định không truyền mốc ⇒ dùng `NOW()` của server (không dùng đồng hồ trình duyệt). |
+| `BR-18` | `tai_thoi_diem` nhận `datetime-local` (hiểu là giờ VN `+07:00`) hoặc ISO; rỗng ⇒ null; sai định dạng ⇒ `422 VALIDATION_ERROR`. |
+| `BR-19` | X trước mọi mốc ⇒ hiển thị “Chưa có phí tại mốc này”, không fallback về mức hiện tại. |
+| `BR-20` | X trong tương lai ⇒ hiển thị mốc sẽ có hiệu lực, **màu cam + nhãn “hiệu lực tại mốc xem”** để không nhầm với đang áp dụng. |
+| `BR-21` | Khác `NOW()` ⇒ **khóa** thêm/sửa/hủy mốc phí; CRUD ngành dịch vụ vẫn bật. |
+| `BR-22` | `trang_thai` của mốc và quyền sửa/hủy **luôn** tính theo `NOW()` thật; `hieu_luc_tai_moc` chỉ là cờ tô sáng. |
+| `BR-23` | Xem theo mốc là truy vấn đọc: không ghi DB, không gửi thông báo, không ảnh hưởng giá/đơn hàng. |
+
+### 3.3. API
+| Endpoint | Thay đổi |
+|---|---|
+| `GET /api/san/nganh-dich-vu?tai_thoi_diem=` | Trả `{ nodes, thoi_diem_xem, la_hien_tai }`; SQL dùng `COALESCE($1::timestamptz, NOW())` cho cả mốc hiện hành và mốc kế tiếp. |
+| `GET /api/san/nganh-dich-vu/:ma/chiec-khau?tai_thoi_diem=` | Giữ `trang_thai` theo `NOW()` thật; thêm `hieu_luc_tai_moc`. |
+| `GET .../chiec-khau/tac-dong`, `POST/PUT/DELETE` | Không đổi (luôn theo hiện tại). |
+
+### 3.4. UI
+- `NganhFeeAsOfBar.jsx` *(mới)*: gộp tiêu đề + tìm kiếm + bộ đếm + chuyển chế độ xem + ô `datetime-local` + nút **Hiện tại**; banner vàng khi khác hiện tại.
+- `NganhMatrixTable` / `NganhTreeItem`: tiêu đề cột “đang áp dụng” hoặc “tại dd/mm/yyyy”; màu xanh (now) / cam (tương lai) / xanh dương (quá khứ); dòng phụ “Mốc kế tiếp”; ẩn nút đặt phí khi khác hiện tại.
+- `ChietKhauTable`: tô sáng dòng `hieu_luc_tai_moc`, ẩn nút Sửa/Hủy và hiện “Về hiện tại để sửa”.
+- `ChietKhauHistoryModal`: ẩn form thêm/sửa, hiện ghi chú chế độ chỉ đọc.
+
+### 3.5. File đã đụng
+`nganhDichVuReadModel` (tham số hóa + là nguồn SQL duy nhất), `sanNganhChietKhauModel` (bỏ SQL lặp), `sanNganhChietKhauService` (`listTree(asOf)`), `sanChietKhauScheduleService` (`listChietKhau(asOf)` + `hieu_luc_tai_moc`), controller + validator (`parseAsOfQuery`); FE: `NganhFeeAsOfBar` *(mới)*, page, hook, `sanCatalogService`, `NganhMatrixTable`, `NganhTreeItem`, `ChietKhauTable`, `ChietKhauHistoryModal`, `ChietKhauForm`, `formatters` (`toLocalInputVN`).
+
+### 3.6. Kiểm thử
+- `slice_12.test.js`: 12.1 (SQL dùng tham số), 12.2 (null ⇒ NOW()), 12.3 (`listTree` meta), 12.4 (validator giờ VN / 422), 12.5 (`trang_thai` theo NOW thật + tô sáng theo mốc), 12.6 (1 nguồn SQL + đơn hàng vẫn `snapshot_*` & `<= NOW()`).
+- Kết quả thật: `npm test` **211/211 PASS**; `npm run build` **PASS** (`vite v6.4.6`, exit 0).
+- Kiểm chứng DB thật: `Dịch Vụ Phục Vụ` tại now = `12.50`, tại `2026-12-27T00:00Z` = `10.00` với mốc kế tiếp `12.50`.
+
+### 3.7. ADR
+| Mã | Quyết định | Lý do |
+|---|---|---|
+| `ADR-08` | Một bộ chọn ở header, áp cho cả bảng và cây | Tránh 2 nguồn thời điểm gây lệch số |
+| `ADR-09` | Không truyền tham số = `NOW()` server | Không lệch giờ client, tương thích ngược |
+| `ADR-10` | Khác hiện tại = chỉ đọc | Không thể sửa/hủy mốc đã áp dụng thật |
+
+---
+
+## 4. NC-03 — Chế độ xem dạng thẻ cho các trang danh mục
+
+- **Trạng thái:** `DONE` · **Liên quan:** `SAN-02`, `SAN-03`, `KDL-04`, `KDL-12`, `CrudSection` · **Ngày chốt:** 27/12/2026 · **Ưu tiên:** Thấp
+- **Bối cảnh:** 5 trang danh mục (`/admin/doi-tuong-ve`, `/admin/phan-loai`, `/admin/ma-giam-gia`, `/kdl/danh-muc`, `/kdl/ma-giam-gia`) chỉ có dạng bảng, khó quét nhanh khi mỗi bản ghi có ảnh/emoji và mô tả dài.
+- **Mục tiêu:** thêm chế độ xem **Thẻ** song song **Bảng** cho đúng 5 trang trên; không đổi API, không đổi dữ liệu, không đụng nghiệp vụ.
+
+### 4.1. Quy tắc
+| Mã | Quy tắc |
+|---|---|
+| `BR-24` | Mặc định mở dạng **Bảng**; lựa chọn ghi nhớ theo `localStorage` khóa `cdtq:view:v2:crud:<idKey>` nên mỗi danh mục nhớ riêng. |
+| `BR-25` | Chuyển chế độ chỉ đổi cách hiển thị: dùng chung dữ liệu, modal thêm/sửa và hộp thoại xác nhận xóa với bảng. |
+| `BR-26` | Thẻ **không hiển thị khóa `*_ma`**; thao tác vẫn chỉ là Sửa/Xóa như bảng. |
+| `BR-27` | Trang không bật `cardView` (ví dụ `/kdl/khung-gio`) giữ nguyên bảng, không xuất hiện công tắc. |
+
+### 4.2. UI
+- `ViewModeToggle.jsx` *(mới)*: công tắc `Bảng | Thẻ` (`Table2` / `LayoutGrid`), có `aria-pressed` và tooltip.
+- `CrudCardGrid.jsx` *(mới)*: lưới 2/3/4 cột theo breakpoint; thẻ gồm dải màu theo tông, ô icon (ảnh upload / emoji / chữ cái đầu), tên, mô tả 2 dòng, chip trạng thái, khối meta 2 cột, footer Sửa/Xóa; voucher có thêm **ảnh bìa 16:9** và số **% giảm** nổi bật.
+- `useViewMode.js` *(mới)*: đọc/ghi `localStorage` có `try/catch` (bị chặn thì chỉ nhớ trong phiên).
+- `CrudSection`: thêm prop `cardView` / `card` / `cardTone`; cột khai báo vai trò bằng `card: 'cover' | 'media' | 'hero' | 'badge' | 'desc' | 'wide'`.
+- Tông màu: Sàn `brand`, KDL `ocean`, voucher `accent`.
+
+### 4.3. File đã đụng
+`CrudSection`, `SanCatalogTab`, `KdlCatalogTab`, `SanPhanLoaiPage`, `KdlDanhMucPage`, `SanVoucherPage`, `KdlVoucherPage` (dùng chung `toLocalInputVN`, bỏ bản sao `toLocalInput`); `SanDoiTuongVePage` không cần sửa vì đi qua `SanCatalogTab`. Hai trang `SanNganHangPage`, `KdlKhuDichVuPage` dùng cùng tab nên cũng có công tắc.
+
+### 4.4. Kiểm thử
+- `architectureGuard.test.js` 3/3 PASS (trần dòng: `CrudSection` 148, `CrudCardGrid` 142, trang voucher 157/158, `useViewMode` 33).
+- `npm run build` PASS, exit 0.
+- Kiểm tra trực quan: render tĩnh chính `CrudCardGrid` + CSS của `dist` với 4 bộ dữ liệu mẫu (đối tượng vé, loại dịch vụ, danh mục KDL, voucher) — không có lỗi console.
+
+---
+
+## 5. Khung cho NC-04 trở đi
 
 Khi có nâng cấp mới, sao chép khung sau và thay số:
 
 ```markdown
-## 4. NC-02 — <Tên tính năng>
+## 6. NC-04 — <Tên tính năng>
 - Trạng thái / Liên quan / Ngày chốt / Ưu tiên
-### 4.1 Bối cảnh & hiện trạng
-### 4.2 Mục tiêu / Không mục tiêu
-### 4.3 Mô hình & định nghĩa
-### 4.4 Quy tắc nghiệp vụ (BR-xx)
-### 4.5 Luồng end-to-end
-### 4.6 Thiết kế dữ liệu
-### 4.7 Thiết kế API
-### 4.8 Thiết kế UI
-### 4.9 Ảnh hưởng & file dự kiến đụng
-### 4.10 Kiểm thử & tiêu chí nghiệm thu
-### 4.11 Rủi ro & câu hỏi mở
-### 4.12 Quyết định thiết kế (ADR)
+### 6.1 Bối cảnh & hiện trạng
+### 6.2 Mục tiêu / Không mục tiêu
+### 6.3 Mô hình & định nghĩa
+### 6.4 Quy tắc nghiệp vụ (BR-xx)
+### 6.5 Luồng end-to-end
+### 6.6 Thiết kế dữ liệu
+### 6.7 Thiết kế API
+### 6.8 Thiết kế UI
+### 6.9 Ảnh hưởng & file dự kiến đụng
+### 6.10 Kiểm thử & tiêu chí nghiệm thu
+### 6.11 Rủi ro & câu hỏi mở
+### 6.12 Quyết định thiết kế (ADR)
 ```
 
 ---
@@ -389,5 +472,7 @@ Khi có nâng cấp mới, sao chép khung sau và thay số:
 
 | Ngày | Phiên bản | Nội dung |
 |---|---|---|
+| 27/12/2026 | `v1.3` | Triển khai `NC-03` (chế độ xem thẻ cho 5 trang danh mục); guard 3/3 + `vite build` PASS; đồng bộ docs 10/11 |
+| 27/12/2026 | `v1.2` | Triển khai `NC-02` (xem biểu phí theo thời điểm); 211/211 test backend PASS, `vite build` PASS; đồng bộ docs 07/09/10 + playbook `chang_2` |
 | 27/12/2026 | `v1.1` | Triển khai xong `NC-01`; 205/205 test backend PASS, `vite build` PASS; đồng bộ docs 02/03/07/09/10 + playbook `chang_2` |
 | 27/12/2026 | `v1.0` | Tạo file 11; chốt đặc tả `NC-01` (hẹn lịch phí chiết khấu + thông báo KDL) |

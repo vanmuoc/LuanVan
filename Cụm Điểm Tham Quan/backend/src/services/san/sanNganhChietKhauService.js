@@ -23,9 +23,13 @@ async function findNganhOrFail(ndvMa) {
   return current;
 }
 
-async function listTree() {
-  const list = await model.listNganh();
-  return list.map((node) => ({ ...node, is_leaf: node.so_con === 0 }));
+async function listTree(asOf = null) {
+  const rows = await model.listNganh(asOf);
+  return {
+    nodes: rows.map((node) => ({ ...node, is_leaf: node.so_con === 0 })),
+    thoi_diem_xem: asOf || new Date().toISOString(),
+    la_hien_tai: !asOf,
+  };
 }
 
 async function assertParentCanHaveChildren(ndvMaCha) {

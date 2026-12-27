@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { CrudFormModal } from './CrudFormModal';
 import { CrudTable } from './CrudTable';
+import { CrudCardGrid } from './CrudCardGrid';
+import { ViewModeToggle } from './ViewModeToggle';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EmptyState } from './EmptyState';
+import { useViewMode } from '../../hooks/useViewMode';
 
 function toForm(fields, item) {
   return Object.fromEntries(
@@ -14,6 +17,7 @@ function toForm(fields, item) {
   );
 }
 
+/** Khối CRUD danh mục dùng chung: bảng/thẻ + modal + xác nhận xóa. `cardView` bật chế độ thẻ, ghi nhớ theo `idKey`. */
 export function CrudSection({
   items = [],
   columns = [],
@@ -30,6 +34,9 @@ export function CrudSection({
   onSuccess,
   onError,
   rowActions,
+  cardView = false,
+  card,
+  cardTone,
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -37,13 +44,9 @@ export function CrudSection({
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [removing, setRemoving] = useState(false);
+  const [viewMode, setViewMode] = useViewMode(`crud:${idKey}`);
 
-  const openCreate = () => {
-    setEditing(null);
-    setForm(toForm(fields));
-    setOpen(true);
-  };
-  const openEdit = (item) => {
+  const openEditor = (item = null) => {
     setEditing(item);
     setForm(toForm(fields, item));
     setOpen(true);
@@ -77,30 +80,45 @@ export function CrudSection({
     }
   };
 
+  const showCards = cardView && viewMode === 'card';
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-500">
           {items.length} {itemLabel}
         </p>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="touch-target inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{addLabel}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {cardView && <ViewModeToggle value={viewMode} onChange={setViewMode} />}
+          <button
+            type="button"
+            onClick={() => openEditor(null)}
+            className="touch-target inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold"
+          >
+            <Plus className="w-4 h-4" /> {addLabel}
+          </button>
+        </div>
       </div>
 
       {items.length === 0 ? (
         <EmptyState title={emptyTitle} description={emptyDescription} />
+      ) : showCards ? (
+        <CrudCardGrid
+          items={items}
+          columns={columns}
+          idKey={idKey}
+          nameKey={nameKey}
+          card={card}
+          tone={cardTone}
+          onEdit={openEditor}
+          onDelete={setDeleteTarget}
+          rowActions={rowActions}
+        />
       ) : (
         <CrudTable
           items={items}
           columns={columns}
           idKey={idKey}
-          onEdit={openEdit}
+          onEdit={openEditor}
           onDelete={setDeleteTarget}
           rowActions={rowActions}
         />
@@ -120,9 +138,7 @@ export function CrudSection({
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title={`Xóa ${itemLabel}`}
-        message={`Bạn có chắc muốn xóa ${
-          nameKey ? `"${deleteTarget?.[nameKey]}"` : itemLabel
-        }? Thao tác này không thể hoàn tác.`}
+        message={`Bạn có chắc muốn xóa ${nameKey ? `"${deleteTarget?.[nameKey]}"` : itemLabel}? Thao tác này không thể hoàn tác.`}
         loading={removing}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}

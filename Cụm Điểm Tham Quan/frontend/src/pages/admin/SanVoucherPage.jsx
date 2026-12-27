@@ -5,24 +5,7 @@ import { toApiError } from '../../config/http';
 import { CrudSection } from '../../components/common/CrudSection';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
-import { formatDateTimeVN } from '../../utils/formatters';
-
-/** Chuyển ISO (UTC) sang giá trị `datetime-local` theo giờ Việt Nam để sửa lại đúng múi giờ. */
-function toLocalInput(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const text = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(d);
-  return text.replace(' ', 'T');
-}
+import { formatDateTimeVN, toLocalInputVN } from '../../utils/formatters';
 
 const FIELDS = [
   { key: 'mgg_san_ten', label: 'Tên voucher', required: true, maxLength: 100, placeholder: 'Ví dụ: Voucher toàn sàn 15%' },
@@ -33,14 +16,14 @@ const FIELDS = [
     label: 'Bắt đầu áp dụng',
     type: 'datetime-local',
     required: true,
-    fromItem: toLocalInput,
+    fromItem: toLocalInputVN,
   },
   {
     key: 'mgg_san_thoidiemketthuc',
     label: 'Kết thúc áp dụng',
     type: 'datetime-local',
     required: true,
-    fromItem: toLocalInput,
+    fromItem: toLocalInputVN,
   },
   {
     key: 'mgg_san_giatridontoithieu',
@@ -75,11 +58,13 @@ const COLUMNS = [
   {
     key: 'mgg_san_phantramgiam',
     label: '% giảm',
+    card: 'hero',
     render: (r) => `${Number(r.mgg_san_phantramgiam || 0).toLocaleString('vi-VN')}%`,
   },
   {
     key: 'hieu_luc',
     label: 'Hiệu lực',
+    card: 'wide',
     render: (r) => `${formatDateTimeVN(r.mgg_san_thoidiembatdau)} → ${formatDateTimeVN(r.mgg_san_thoidiemketthuc)}`,
   },
   {
@@ -95,6 +80,7 @@ const COLUMNS = [
   {
     key: 'mgg_san_trangthai',
     label: 'Trạng thái',
+    card: 'badge',
     render: (r) => (
       <span
         className={`text-xs font-bold px-2 py-0.5 rounded-full ${
@@ -153,6 +139,9 @@ export default function SanVoucherPage() {
         addLabel="Tạo voucher"
         emptyTitle="Chưa có voucher toàn sàn"
         emptyDescription="Tạo voucher đầu tiên để kích cầu đặt đơn trên toàn sàn."
+        cardView
+        cardTone="accent"
+        card={{ coverKey: 'mgg_san_hinhanh', descKey: 'mgg_san_mota' }}
         onCreate={async (form) => {
           await create(toPayload(form));
         }}

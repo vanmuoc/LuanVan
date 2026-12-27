@@ -13,8 +13,11 @@ function NodeIcon({ icon, alt }) {
 }
 
 /** Bảng ma trận ngành dịch vụ đa cấp (rowSpan/colSpan) kèm cột Phí Chiết Khấu Sàn bên phải. */
-export function NganhMatrixTable({ matrix, onAddChild, onEdit, onDelete, onDiscount }) {
+export function NganhMatrixTable({ matrix, asOf, onAddChild, onEdit, onDelete, onDiscount }) {
   const { headers, rows } = matrix;
+  const tuongLai = Boolean(asOf) && Date.parse(asOf) > Date.now();
+  const feeCls = !asOf ? 'text-emerald-600' : tuongLai ? 'text-amber-600' : 'text-sky-700';
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
@@ -26,7 +29,12 @@ export function NganhMatrixTable({ matrix, onAddChild, onEdit, onDelete, onDisco
                   {label}
                 </th>
               ))}
-              <th className="bg-accent-600 px-4 py-3.5 text-center w-36 whitespace-nowrap">Phí Chiết Khấu</th>
+              <th className="bg-accent-600 px-4 py-3 text-center w-44 whitespace-nowrap">
+                <span className="block">Phí Chiết Khấu</span>
+                <span className="block text-[10px] font-semibold text-white/80">
+                  {asOf ? `tại ${formatShortDateVN(asOf)}` : 'đang áp dụng'}
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -74,26 +82,30 @@ export function NganhMatrixTable({ matrix, onAddChild, onEdit, onDelete, onDisco
                     </td>
                   ))}
                   <td className="align-middle text-center px-3 py-3 bg-slate-50/40">
-                    {row.isRealLeaf ? (
+                    {!row.isRealLeaf ? (
+                      <span className="text-xs text-slate-400">—</span>
+                    ) : asOf && !hasFee ? (
+                      <span className="inline-flex px-2 py-0.5 rounded-full border border-dashed border-slate-300 bg-white text-slate-500 text-[11px] font-semibold">
+                        Chưa có phí tại mốc này
+                      </span>
+                    ) : (
                       <button
                         type="button"
                         onClick={() => onDiscount(row.leaf)}
-                        title="Bấm để cập nhật mốc % phí chiết khấu mới & xem lịch sử"
+                        title={asOf ? 'Xem lịch sử mốc phí (đang ở chế độ xem theo thời điểm)' : 'Bấm để cập nhật mốc % phí chiết khấu mới & xem lịch sử'}
                         className="w-full py-1.5 px-2 rounded-xl hover:bg-emerald-50/80 transition inline-flex flex-col items-center justify-center gap-0.5"
                       >
                         {hasFee ? (
-                          <span className="text-sm sm:text-base font-extrabold text-emerald-600">{Number(pct).toFixed(2)}%</span>
+                          <span className={`text-sm sm:text-base font-extrabold ${feeCls}`}>{Number(pct).toFixed(2)}%</span>
                         ) : (
                           <span className="px-2.5 py-0.5 rounded-full border border-dashed border-amber-400 bg-amber-50 text-amber-700 text-xs font-semibold">+ Đặt phí</span>
                         )}
                         {sap !== null && sap !== undefined && (
                           <span className="text-[11px] font-semibold text-amber-600">
-                            ↑ {Number(sap).toFixed(2)}% từ {formatShortDateVN(row.leaf.pcks_thoidiem_sap_ap_dung)}
+                            Mốc kế tiếp: {Number(sap).toFixed(2)}% · từ {formatShortDateVN(row.leaf.pcks_thoidiem_sap_ap_dung)}
                           </span>
                         )}
                       </button>
-                    ) : (
-                      <span className="text-xs text-slate-400">—</span>
                     )}
                   </td>
                 </tr>

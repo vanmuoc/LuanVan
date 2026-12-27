@@ -191,7 +191,7 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 
 #### KDL-04 · Danh mục Dịch vụ & Danh mục Điểm tham quan của KDL
 - **Actor / Dữ liệu:** KDL · `danhmucdv_kdl`, `danhmucdiemthamquan`
-- **API / UI:** `GET|POST|PUT|DELETE /api/kdl/danh-muc-dich-vu` và `/danh-muc-dtq` · `/kdl/danh-muc` → `pages/kdl/KdlDanhMucPage.jsx`
+- **API / UI:** `GET|POST|PUT|DELETE /api/kdl/danh-muc-dich-vu` và `/danh-muc-dtq` · `/kdl/danh-muc` → `pages/kdl/KdlDanhMucPage.jsx` (chuyển **Bảng/Thẻ**)
 - **Mô tả:** Danh mục nội bộ giúp KDL nhóm sản phẩm của mình (khác với danh mục gốc do Sàn quản lý); hỗ trợ ảnh biểu tượng.
 - **Quy tắc:** Chặn xóa khi còn sản phẩm tham chiếu (`409 FK_CONSTRAINT`); tên không trùng trong cùng KDL; `kdl_ma` chỉ lấy từ token.
 - **Kiểm thử:** 100% — `slice_2B.test.js` 2B.6 (chặn xóa khi còn sản phẩm), 2B.8, 2B.9.
@@ -233,7 +233,7 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 
 #### KDL-12 · Quản lý mã giảm giá của KDL
 - **Actor / Dữ liệu:** KDL · `magiamgiakhudulich`, `kho_mggkdl_kh`
-- **API / UI:** `GET|POST|PUT|DELETE /api/kdl/ma-giam-gia` · `/kdl/ma-giam-gia` → `pages/kdl/KdlVoucherPage.jsx`
+- **API / UI:** `GET|POST|PUT|DELETE /api/kdl/ma-giam-gia` · `/kdl/ma-giam-gia` → `pages/kdl/KdlVoucherPage.jsx` (chuyển **Bảng/Thẻ**, thẻ có ảnh bìa + % giảm nổi bật)
 - **Mô tả:** KDL tạo mã giảm giá riêng (phần trăm, giảm tối đa/lần, thời gian hiệu lực, số lượt), bật/tắt mã; mã đang bật xuất hiện ở trang săn mã của khách.
 - **Quy tắc:** Hệ thống **tự tính tổng thời gian** hiệu lực; bật mã → gửi thông báo cho khách đang theo dõi KDL; tắt mã → gửi thông báo cho **đúng những khách đã lưu mã** và xóa mã khỏi kho của họ; phần trăm trong `[0, 100]`; mã dùng tối đa 1 lần/đơn và không áp cùng mã KDL khác.
 - **Kiểm thử:** 100% — `slice_3C.test.js` 3C.1, 3C.2, 3C.7; `audit_fixes.test.js` FIX.1.
@@ -283,14 +283,14 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 
 #### SAN-02 · Đối tượng vé & Danh mục ngân hàng VietQR
 - **Actor / Dữ liệu:** Sàn (dùng chung) · `doi_tuong_ve`, `nganhang`
-- **API / UI:** `GET|POST|PUT|DELETE /api/san/doi-tuong-ve`, `/api/san/ngan-hang` · `/admin/doi-tuong-ve`, `/admin/ngan-hang` → `SanDoiTuongVePage.jsx`, `SanNganHangPage.jsx`
+- **API / UI:** `GET|POST|PUT|DELETE /api/san/doi-tuong-ve`, `/api/san/ngan-hang` · `/admin/doi-tuong-ve`, `/admin/ngan-hang` → `SanDoiTuongVePage.jsx`, `SanNganHangPage.jsx` (chuyển **Bảng/Thẻ**)
 - **Mô tả:** Đối tượng vé (người lớn, trẻ em, sinh viên, người cao tuổi…) là khóa bắt buộc của mọi bảng giá; ngân hàng cung cấp tên, logo và **mã BIN** để dựng mã VietQR cho khách quét.
 - **Quy tắc:** Tên trùng trả `409`; BIN chỉ nhận **4–10 chữ số**, để rỗng thì lưu `NULL`; xóa bị chặn khi đang được giá/tài khoản nhận tiền tham chiếu (`409 FK_CONSTRAINT`); logo upload được chuẩn hóa tên và thay thế an toàn.
 - **Kiểm thử:** 100% — `slice_2A.test.js` 2A.2 (BIN), 2A.7 (trùng tên + FK), 2A.8 (phân quyền).
 
 #### SAN-03 · Loại dịch vụ & Loại điểm tham quan
 - **Actor / Dữ liệu:** Sàn (dùng chung) · `loaidichvukdl`, `loaidiemthamquan`
-- **API / UI:** `GET|POST|PUT|DELETE /api/san/loai-dich-vu`, `/api/san/loai-diem-tham-quan` · `/admin/phan-loai` → `pages/admin/SanPhanLoaiPage.jsx`
+- **API / UI:** `GET|POST|PUT|DELETE /api/san/loai-dich-vu`, `/api/san/loai-diem-tham-quan` · `/admin/phan-loai` → `pages/admin/SanPhanLoaiPage.jsx` (chuyển **Bảng/Thẻ**)
 - **Mô tả:** Phân loại gốc để nhóm sản phẩm trên toàn sàn (ăn uống, vui chơi, tham quan…), kèm biểu tượng. Mỗi loại có cột điểm trung bình (`ldvkql_danhgia`, `ldtq_danhgia`) tổng hợp từ đánh giá thật.
 - **Quy tắc:** Hai cột điểm trung bình **do hệ thống đồng bộ** (`syncDvCategoryRating` / `syncDtqCategoryRating`), cấm sửa tay; tên trùng `409`; không xóa được khi còn dịch vụ/điểm tham quan tham chiếu; upload icon mới thay icon cũ.
 - **Kiểm thử:** 90% — `slice_2A.test.js` 2A.7, 2A.8; phần đồng bộ điểm được kiểm ở `slice_6A.test.js` 6A.2/6A.5 nhưng không có test riêng cho CRUD loại.
@@ -304,10 +304,10 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 
 #### SAN-05 · Lịch sử phí chiết khấu sàn
 - **Actor / Dữ liệu:** Sàn (dùng chung) · `phichieckhausan`, `nganhdichvu`
-- **API / UI:** `GET|POST|PUT|DELETE /api/san/nganh-dich-vu/:ma/chiec-khau`, `GET .../chiec-khau/tac-dong` · trong trang `/admin/nganh-dich-vu` → `SanNganhDichVuPage.jsx`
-- **Mô tả:** Mỗi ngành lá lưu **lịch sử % phí theo thời điểm**; mức đang áp dụng là dòng mới nhất có `pcks_thoidiem <= NOW()`, mốc hẹn là dòng `> NOW()` sớm nhất. Phí này được cộng vào giá net để ra giá khách thấy và tách ra khi quyết toán.
-- **Quy tắc:** Cho **thêm mốc áp dụng ngay hoặc hẹn ngày**; mốc hẹn cách hiện tại **>= 24h**; chỉ **sửa/hủy mốc chưa hiệu lực**, mốc đã áp dụng là bất biến; `%` trong `[0, 100]`, chuẩn hóa 2 chữ số thập phân; ghi đúng `stmdtdl_ma` của Sàn đang đăng nhập (không tin body); ngành cha bị chặn; công thức markup làm tròn half-up 1 đồng. Khi thêm/sửa/hủy, gửi **một thông báo cho mỗi KDL** có DV/DTQ thuộc ngành.
-- **Kiểm thử:** 100% — `slice_2A.test.js` 2A.1, 2A.6; `slice_11.test.js` 11.1–11.12 (hẹn lịch, thông báo, đơn hàng cũ không bị tính lại); `markup_pricing.test.js` (tính giá + không lộ giá KDL nhận).
+- **API / UI:** `GET|POST|PUT|DELETE /api/san/nganh-dich-vu/:ma/chiec-khau`, `GET .../chiec-khau/tac-dong`; hai endpoint đọc nhận `?tai_thoi_diem=` (xem biểu phí theo thời điểm, mặc định `NOW()`) · trong trang `/admin/nganh-dich-vu` → `SanNganhDichVuPage.jsx` + `NganhFeeAsOfBar.jsx`
+- **Mô tả:** Mỗi ngành lá lưu **lịch sử % phí theo thời điểm**; mức đang áp dụng là dòng mới nhất có `pcks_thoidiem <= NOW()`, mốc hẹn là dòng `> NOW()` sớm nhất. Phí này được cộng vào giá net để ra giá khách thấy và tách ra khi quyết toán. Cột phí trên bảng mặc định hiện **mức đang áp dụng**; bộ chọn ngày–giờ cho phép tra cứu mức hiệu lực tại bất kỳ mốc nào (quá khứ hoặc tương lai).
+- **Quy tắc:** Cho **thêm mốc áp dụng ngay hoặc hẹn ngày**; mốc hẹn cách hiện tại **>= 24h**; chỉ **sửa/hủy mốc chưa hiệu lực**, mốc đã áp dụng là bất biến; `%` trong `[0, 100]`, chuẩn hóa 2 chữ số thập phân; ghi đúng `stmdtdl_ma` của Sàn đang đăng nhập (không tin body); ngành cha bị chặn; công thức markup làm tròn half-up 1 đồng. Khi thêm/sửa/hủy, gửi **một thông báo cho mỗi KDL** có DV/DTQ thuộc ngành. Khi xem theo mốc khác `NOW()` thì **chỉ đọc**, khóa thao tác ghi phí; `trang_thai`/quyền sửa mốc luôn tính theo `NOW()` thật, không theo mốc xem.
+- **Kiểm thử:** 100% — `slice_2A.test.js` 2A.1, 2A.6; `slice_11.test.js` 11.1–11.12 (hẹn lịch, thông báo, đơn hàng cũ không bị tính lại); `slice_12.test.js` 12.1–12.6 (xem theo thời điểm, 1 nguồn SQL cây ngành, đơn hàng vẫn đọc snapshot); `markup_pricing.test.js` (tính giá + không lộ giá KDL nhận).
 
 ---
 

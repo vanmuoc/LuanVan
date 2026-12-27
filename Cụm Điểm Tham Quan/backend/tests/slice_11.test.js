@@ -363,8 +363,8 @@ test('11.12 Không còn truy vấn giá nào lấy mốc mới nhất mà thiế
       const segment = content.slice(Math.max(0, fromIdx), match.index + 40);
       assert.match(
         segment,
-        /pcks_thoidiem\s*(?:<=|>)\s*NOW\(\)/,
-        `${rel} thiếu điều kiện <= NOW() hoặc > NOW()`
+        /pcks_thoidiem\s*(?:<=|>)\s*(?:COALESCE\(\s*\$1::timestamptz\s*,\s*NOW\(\)\s*\)|NOW\(\))/,
+        `${rel} thiếu điều kiện thời gian cho mốc phí`
       );
       match = regex.exec(content);
     }

@@ -16,6 +16,7 @@ export function ChietKhauHistoryModal({
   history = [],
   loading,
   impact,
+  laHienTai = true,
   onClose,
   loadImpact,
   onCreate,
@@ -68,16 +69,24 @@ export function ChietKhauHistoryModal({
         maxWidth="max-w-3xl"
       >
         <div className="space-y-5">
-          <ChietKhauForm
-            impact={impact}
-            editing={editing}
-            saving={saving}
-            onSubmit={submit}
-            onCancelEdit={() => setEditing(null)}
-          />
+          {laHienTai ? (
+            <ChietKhauForm
+              impact={impact}
+              editing={editing}
+              saving={saving}
+              onSubmit={submit}
+              onCancelEdit={() => setEditing(null)}
+            />
+          ) : (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-800">
+              Đang xem biểu phí theo thời điểm nên chỉ tra cứu lịch sử. Bấm <strong>Hiện tại</strong> trên trang để
+              thêm/sửa/hủy mốc phí.
+            </div>
+          )}
           <ChietKhauTable
             history={history}
             loading={loading}
+            laHienTai={laHienTai}
             onEdit={setEditing}
             onCancel={setCancelTarget}
           />

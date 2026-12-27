@@ -9,7 +9,8 @@ const STATUS = {
 
 const ACT = 'p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition';
 
-export function ChietKhauTable({ history = [], loading, onEdit, onCancel }) {
+/** Lịch sử mốc % phí; `hieu_luc_tai_moc` chỉ để tô sáng mốc đang hiệu lực tại thời điểm đang xem. */
+export function ChietKhauTable({ history = [], loading, laHienTai = true, onEdit, onCancel }) {
   return (
     <div>
       <p className="text-sm font-semibold text-slate-800 mb-2">Lịch sử mốc áp dụng</p>
@@ -33,8 +34,18 @@ export function ChietKhauTable({ history = [], loading, onEdit, onCancel }) {
                 const status = STATUS[row.trang_thai] || STATUS.DA_AP_DUNG;
                 const future = row.trang_thai === 'SAP_AP_DUNG';
                 return (
-                  <tr key={row.pcks_thoidiem} className="border-t border-slate-100">
-                    <td className="px-4 py-2.5 text-slate-700">{formatDateTimeVN(row.pcks_thoidiem)}</td>
+                  <tr
+                    key={row.pcks_thoidiem}
+                    className={`border-t border-slate-100 ${row.hieu_luc_tai_moc ? 'bg-emerald-50/70' : ''}`}
+                  >
+                    <td className="px-4 py-2.5 text-slate-700">
+                      {formatDateTimeVN(row.pcks_thoidiem)}
+                      {row.hieu_luc_tai_moc && (
+                        <span className="ml-2 inline-flex px-1.5 py-0.5 rounded border border-emerald-300 bg-white text-[10px] font-bold text-emerald-700">
+                          hiệu lực tại mốc xem
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 font-semibold text-slate-800">
                       {Number(row.pcks_phantram).toFixed(2)}%
                     </td>
@@ -44,7 +55,9 @@ export function ChietKhauTable({ history = [], loading, onEdit, onCancel }) {
                       </span>
                     </td>
                     <td className="px-4 py-2.5">
-                      {future ? (
+                      {!laHienTai ? (
+                        <p className="text-right text-xs text-amber-600">Về hiện tại để sửa</p>
+                      ) : future ? (
                         <div className="flex items-center justify-end gap-1">
                           <button type="button" onClick={() => onEdit(row)} className={ACT} title="Sửa mốc chưa hiệu lực">
                             <Pencil className="w-3.5 h-3.5" />

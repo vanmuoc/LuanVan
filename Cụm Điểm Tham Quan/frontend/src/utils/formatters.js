@@ -53,8 +53,7 @@ export function formatDateVN(dateStr) {
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
 
-/** 'dd/mm/yyyy' theo giờ Việt Nam từ ISO/TIMESTAMPTZ (dùng cho nhãn mốc phí sắp áp dụng). */
-export function formatShortDateVN(isoStr) {
+/** 'dd/mm/yyyy' theo giờ Việt Nam từ ISO/TIMESTAMPTZ (dùng cho nhãn mốc phí sắp áp dụng). */export function formatShortDateVN(isoStr) {
   if (!isoStr) return '—';
   const d = new Date(isoStr);
   if (Number.isNaN(d.getTime())) return '—';
@@ -66,6 +65,23 @@ export function formatShortDateVN(isoStr) {
   }).formatToParts(d);
   const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
   return `${map.day}/${map.month}/${map.year}`;
+}
+
+/** ISO (UTC) → giá trị `datetime-local` theo giờ Việt Nam (`YYYY-MM-DDTHH:mm`). */
+export function toLocalInputVN(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const text = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+  return text.replace(' ', 'T');
 }
 
 export function buildVietQrUrl({ bin, accountNo, accountName, amount, addInfo }) {

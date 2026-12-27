@@ -20,6 +20,7 @@ export function NganhTreeItem({
   node,
   childrenMap,
   depth = 0,
+  asOf = null,
   onAddChild,
   onEdit,
   onDelete,
@@ -69,17 +70,19 @@ export function NganhTreeItem({
           {node.ndv_mota && <p className="text-xs text-slate-500 mt-0.5">{node.ndv_mota}</p>}
           {isLeaf && (
             <p className="text-xs text-slate-500 mt-0.5">
-              % chiết khấu hiện hành:{' '}
+              {asOf ? '% chiết khấu tại mốc xem:' : '% chiết khấu hiện hành:'}{' '}
               <span className="font-semibold text-slate-700">
                 {phantram === null || phantram === undefined
-                  ? 'Chưa cấu hình'
+                  ? asOf
+                    ? 'Chưa có phí tại mốc này'
+                    : 'Chưa cấu hình'
                   : `${Number(phantram).toFixed(2)}%`}
               </span>
             </p>
           )}
           {isLeaf && node.pcks_phantram_sap_ap_dung !== null && node.pcks_phantram_sap_ap_dung !== undefined && (
             <p className="text-xs text-amber-600 mt-0.5">
-              Sắp áp dụng: <span className="font-semibold">{Number(node.pcks_phantram_sap_ap_dung).toFixed(2)}%</span>{' '}
+              Mốc kế tiếp: <span className="font-semibold">{Number(node.pcks_phantram_sap_ap_dung).toFixed(2)}%</span>{' '}
               từ {formatShortDateVN(node.pcks_thoidiem_sap_ap_dung)}
             </p>
           )}
@@ -120,6 +123,7 @@ export function NganhTreeItem({
             node={child}
             childrenMap={childrenMap}
             depth={depth + 1}
+            asOf={asOf}
             onAddChild={onAddChild}
             onEdit={onEdit}
             onDelete={onDelete}
