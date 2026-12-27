@@ -14,8 +14,8 @@ import { formatCurrencyVND, formatDateTimeVN } from '../../utils/formatters';
 
 const INCIDENT_TABS = [
   { value: '', label: 'Tất cả' },
-  { value: 'CHUA_XU_LY', label: 'Chờ xử lý' },
-  { value: 'DA_XU_LY', label: 'Đã xử lý' },
+  { value: 'chua', label: 'Chờ xử lý' },
+  { value: 'da', label: 'Đã xử lý' },
 ];
 
 export default function SanSuCoHoanTienPage() {

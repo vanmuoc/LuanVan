@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const model = require('../../models/common/sepayWebhookModel');
+const settlementWebhook = require('./settlementWebhookService');
 const ticketIssue = require('../kh/ticketIssueHelper');
 const notification = require('../../shared/services/notificationService');
 const { withTransaction } = require('../../shared/utils/tx');
@@ -66,6 +67,9 @@ async function processIncoming(owner, payload, sepayId, type) {
 
     if (type !== 'IN') return finish(false, 'Bỏ qua giao dịch tiền ra (OUT)');
     if (!madoisoat) return finish(false, 'Không bóc tách được mã đối soát trong nội dung');
+    if (settlementWebhook.isSettlementCode(madoisoat)) {
+      return settlementWebhook.handleMatched({ owner, payload, amount, madoisoat, client, finish });
+    }
     if (!INVOICE_CODE.test(madoisoat)) {
       return finish(false, 'Mã đối soát thuộc luồng tất toán phí sàn / trợ giá (Gói 5C xử lý)');
     }
@@ -154,4 +158,10 @@ async function simulateForOrder(khMa, body = {}) {
   return processIncoming(owner, payload, payload.id, 'IN');
 }
 
-module.exports = { handle, simulateForOrder, verifySecret, parseAmount, parseTransactionDate };
+const simulateFeeTicket = (ma) => settlementWebhook.simulateSettlement('PTTPS', ma, processIncoming);
+const simulateSubsidyTicket = (ma) => settlementWebhook.simulateSettlement('PTTG', ma, processIncoming);
+
+module.exports = {
+  handle, simulateForOrder, simulateFeeTicket, simulateSubsidyTicket, processIncoming,
+  verifySecret, parseAmount, parseTransactionDate,
+};

@@ -9,7 +9,6 @@ const { validate } = require('../../middlewares/validate');
 const { createImageUploader, createKdlMediaUploader } = require('../../middlewares/upload');
 const { ROLES } = require('../../shared/constants');
 const v = require('../../validators/kdl/kdlAuthValidator');
-
 const mediaUp = createKdlMediaUploader('kdl');
 const avatarUp = createImageUploader('kdl');
 const regFields = mediaUp.fields([{ name: 'avatar', maxCount: 1 }, { name: 'images', maxCount: 12 }, { name: 'videos', maxCount: 4 }]);
@@ -36,4 +35,5 @@ protectedRouter.use(productRouter);
 protectedRouter.use('/ma-giam-gia', voucherRouter);
 protectedRouter.use('/don-hang', require('./kdlOrderRoutes'));
 protectedRouter.use(require('./kdlRefundRoutes'));
+protectedRouter.use(require('./kdlSettlementRoutes'));
 module.exports = { kdlAuthPublicRoutes: publicRouter, kdlProtectedRoutes: protectedRouter };

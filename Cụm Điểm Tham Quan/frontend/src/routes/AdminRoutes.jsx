@@ -35,6 +35,7 @@ const SanDuyetDtqPage = lazy(() => import('../pages/admin/SanDuyetDtqPage'));
 const SanVoucherPage = lazy(() => import('../pages/admin/SanVoucherPage'));
 const SanHoaDonSePayPage = lazy(() => import('../pages/admin/SanHoaDonSePayPage'));
 const SanSuCoHoanTienPage = lazy(() => import('../pages/admin/SanSuCoHoanTienPage'));
+const SanTroGiaKdlPage = lazy(() => import('../pages/admin/SanTroGiaKdlPage'));
 const SanTaiKhoanLookupPage = lazy(() => import('../pages/admin/SanTaiKhoanLookupPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
@@ -116,7 +117,7 @@ export function renderAdminRoutes() {
         <Route path="ngan-hang" element={<SanNganHangPage />} />
         <Route path="ma-giam-gia" element={<SanVoucherPage />} />
         <Route path="hoa-don" element={<SanHoaDonSePayPage />} />
-        <Route path="tro-gia-kdl" element={<MilestonePlaceholderPage title="Thanh toán tiền Trợ giá Giảm giá Sàn cho KDL" milestone="Chặng 5" />} />
+        <Route path="tro-gia-kdl" element={<SanTroGiaKdlPage />} />
         <Route path="su-co-hoan-tien" element={<SanSuCoHoanTienPage />} />
         <Route path="tai-khoan" element={<SanTaiKhoanLookupPage />} />
         <Route path="thong-bao" element={<MilestonePlaceholderPage title="Hộp thư thông báo Sàn" milestone="Chặng 6" />} />

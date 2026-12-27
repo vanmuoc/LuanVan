@@ -42,6 +42,7 @@ const KdlDtqEditorPage = lazy(() =>
 );
 const KdlVoucherPage = lazy(() => import('../pages/kdl/KdlVoucherPage'));
 const KdlOrdersCheckinPage = lazy(() => import('../pages/kdl/KdlOrdersCheckinPage'));
+const KdlTatToanPhiSanPage = lazy(() => import('../pages/kdl/KdlTatToanPhiSanPage'));
 const MilestonePlaceholderPage = lazy(() => import('../pages/common/MilestonePlaceholderPage'));
 
 const KDL_MENU_GROUPS = [
@@ -128,7 +129,7 @@ export function renderKdlRoutes() {
         <Route path="de-xuat-danh-muc" element={<KdlDeXuatDanhMucPage />} />
         <Route path="ma-giam-gia" element={<KdlVoucherPage />} />
         <Route path="don-hang" element={<KdlOrdersCheckinPage />} />
-        <Route path="tat-toan-phi-san" element={<MilestonePlaceholderPage title="Tất toán phí sàn qua SePay" milestone="Chặng 5" />} />
+        <Route path="tat-toan-phi-san" element={<KdlTatToanPhiSanPage />} />
         <Route path="danh-gia" element={<MilestonePlaceholderPage title="Đánh giá & Phản hồi du khách" milestone="Chặng 6" />} />
         <Route path="thong-bao-khach" element={<MilestonePlaceholderPage title="Gửi thông báo nhóm khách theo dõi" milestone="Chặng 6" />} />
         <Route path="thong-bao" element={<MilestonePlaceholderPage title="Hộp thư thông báo KDL" milestone="Chặng 6" />} />

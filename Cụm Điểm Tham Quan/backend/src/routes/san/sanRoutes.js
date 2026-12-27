@@ -31,5 +31,6 @@ protectedRouter.use(moderationRouter);
 protectedRouter.use('/ma-giam-gia', voucherRouter);
 protectedRouter.use('/hoa-don', invoiceRouter);
 protectedRouter.use(require('./sanIncidentRoutes'));
+protectedRouter.use(require('./sanSubsidyRoutes'));
 
 module.exports = { sanAuthPublicRoutes: publicRouter, sanProtectedRoutes: protectedRouter };

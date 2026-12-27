@@ -664,7 +664,7 @@ CREATE TABLE hoadonkhudulich (
 -- @access: KDL=CREATE/READ/DELETE_UNPAID(self) | SAN=READ
 -- @rules: (1) pttps_ma đồng thời là mã nội dung chuyển khoản VietQR (NGOẠI LỆ: được hiển thị trên QR & nội dung chuyển khoản để SePay tự bóc tách, cấm sửa). (2) Chỉ gom các dòng hoadonkdltheokdl thuộc cùng kdl_ma đã đạt HOAN_THANH (hoặc DA_HUY có hdtkdl_tongtienphuphi > 0), chưa gắn pttps_ma và không còn sự cố đang treo. (3) Khi SePay bắn webhook tiền vào STK Sàn khớp pttps_ma và transferAmount >= pttps_tongtien -> tự động đặt pttps_trangthai = TRUE, pttps_thoidiemthanhtoan = NOW() và gửi thongbao_kdl + thongbao_san.
 CREATE TABLE phieutattoanphisan (
-    pttps_ma VARCHAR(50) NOT NULL, -- [AUTO] Mã phiếu kiêm mã nội dung chuyển khoản SePay (vd: TTPS000001)
+    pttps_ma VARCHAR(50) NOT NULL, -- [AUTO] Mã phiếu kiêm mã nội dung chuyển khoản SePay (vd: PTTPS000001)
     pttps_thoidiemtao TIMESTAMPTZ NOT NULL,
     pttps_tongtien NUMERIC(14,2) NOT NULL, -- [CALC] Tổng phí chiết khấu sàn phải nộp của các dòng đơn trong phiếu
     pttps_trangthai BOOLEAN DEFAULT FALSE NOT NULL, -- FALSE = chờ KDL chuyển khoản, TRUE = SePay đã xác nhận tự động
@@ -686,7 +686,7 @@ CREATE TABLE phieutattoanphisan (
 -- @access: SAN=CREATE/READ/DELETE_UNPAID | KDL=READ(self)
 -- @rules: (1) pttg_ma đồng thời là mã nội dung chuyển khoản VietQR (NGOẠI LỆ: được hiển thị trên QR & nội dung chuyển khoản để SePay tự bóc tách, cấm sửa). (2) Chỉ gom các dòng hoadonkdltheokdl của cùng 1 kdl_ma đã đạt HOAN_THANH, có hdtkdl_tongtiengiamsan > 0 và chưa gắn pttg_ma. (3) Khi SePay bắn webhook tiền vào STK KDL khớp pttg_ma và transferAmount >= pttg_tongtien -> tự động đặt pttg_trangthai = TRUE, pttg_thoidiemthanhtoan = NOW() và gửi thongbao_kdl + thongbao_san.
 CREATE TABLE phieutrogiagiamgiasan (
-    pttg_ma VARCHAR(50) NOT NULL, -- [AUTO] Mã phiếu kiêm mã nội dung chuyển khoản SePay (vd: TTTG000001)
+    pttg_ma VARCHAR(50) NOT NULL, -- [AUTO] Mã phiếu kiêm mã nội dung chuyển khoản SePay (vd: PTTG000001)
     pttg_thoidiemtao TIMESTAMPTZ NOT NULL,
     pttg_tongtien NUMERIC(14,2) NOT NULL, -- [CALC] SUM(hdtkdl_tongtiengiamsan) của các dòng đơn trong phiếu
     pttg_trangthai BOOLEAN DEFAULT FALSE NOT NULL, -- FALSE = chờ Sàn chuyển khoản, TRUE = SePay đã xác nhận tự động
@@ -1238,7 +1238,7 @@ CREATE TABLE hoantien_kdl (
 -- @desc: Nhật ký biến động giao dịch tiền vào nhận từ SePay Webhook trên các tài khoản của KDL (thongtinnhantien_kdl) và Sàn (thongtinnhantien_stmdtdl) để đối soát tự động 100% (Khách trả đơn cho KDL, KDL tất toán phí sàn cho Sàn, Sàn chuyển trả tiền giảm giá cho KDL) và chống xử lý trùng (Idempotency)
 -- @owner: SYSTEM (SePay Webhook qua /api/public/webhooks/sepay/:webhookToken) & SAN (giám sát đối soát tự động)
 -- @access: SAN=READ | KDL=READ(giao dịch thuộc STK của KDL mình) | SYSTEM=CREATE
--- @rules: (1) Xác thực từng tài khoản bằng cặp (:webhookToken, Authorization: Apikey <*_webhook_secret>) trên thongtinnhantien_kdl hoặc thongtinnhantien_stmdtdl. (2) gdsp_sepay_id UNIQUE chặn tuyệt đối xử lý trùng khi SePay retry webhook. (3) Hệ thống bóc tách gdsp_madoisoat từ code/content của giao dịch tiền vào ('IN') để tự động kích hoạt trạng thái trên hoadonkdltheokdl (DHKDL*), phieutattoanphisan (TTPS*) hoặc phieutrogiagiamgiasan (TTTG*); riêng chuyển tiền hoàn cho Khách hàng dùng cơ chế lưu minh chứng trên hoantien_kdl (không qua SePay).
+-- @rules: (1) Xác thực từng tài khoản bằng cặp (:webhookToken, Authorization: Apikey <*_webhook_secret>) trên thongtinnhantien_kdl hoặc thongtinnhantien_stmdtdl. (2) gdsp_sepay_id UNIQUE chặn tuyệt đối xử lý trùng khi SePay retry webhook. (3) Hệ thống bóc tách gdsp_madoisoat từ code/content của giao dịch tiền vào ('IN') để tự động kích hoạt trạng thái trên hoadonkdltheokdl (DHKDL*), phieutattoanphisan (PTTPS*) hoặc phieutrogiagiamgiasan (PTTG*); riêng chuyển tiền hoàn cho Khách hàng dùng cơ chế lưu minh chứng trên hoantien_kdl (không qua SePay).
 CREATE TABLE giaodich_sepay (
     gdsp_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     gdsp_sepay_id VARCHAR(50) NOT NULL UNIQUE, -- ID giao dịch duy nhất từ SePay payload (chặn xử lý trùng Idempotency)
@@ -1247,7 +1247,7 @@ CREATE TABLE giaodich_sepay (
     gdsp_loaigiaodich VARCHAR(10) NOT NULL, -- 'IN' (tiền vào đối soát tự động) hoặc 'OUT' (nếu SePay gửi biến động ra, chỉ ghi log không đối soát)
     gdsp_sotien NUMERIC(14,2) NOT NULL, -- Số tiền giao dịch thực tế (transferAmount)
     gdsp_noidung TEXT, -- Nội dung chuyển khoản gốc (content)
-    gdsp_madoisoat VARCHAR(50), -- Mã đối soát tiền vào bóc tách được (DHKDL* / TTPS* / TTTG*)
+    gdsp_madoisoat VARCHAR(50), -- Mã đối soát tiền vào bóc tách được (DHKDL* / PTTPS* / PTTG*)
     gdsp_mathamchieu VARCHAR(100), -- Mã tham chiếu ngân hàng (referenceCode)
     gdsp_thoidiemgiaodich TIMESTAMPTZ NOT NULL, -- Thời điểm giao dịch ngân hàng (transactionDate)
     gdsp_thoidiemnhan TIMESTAMPTZ DEFAULT NOW() NOT NULL, -- Thời điểm hệ thống nhận webhook
