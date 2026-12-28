@@ -120,7 +120,7 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 #### KH-06 · Thích / bỏ thích Dịch vụ & Điểm tham quan
 - **Actor / Dữ liệu:** Khách hàng · `thich_dvkdl`, `thich_dtq`, `dichvu_kdl`, `diem_tham_quan`
 - **API / UI:** `POST|DELETE /api/kh/tuong-tac/:type/:slug`, `GET /api/kh/tuong-tac` · nút thích trên trang chi tiết, danh sách tại `/tai-khoan/yeu-thich` → `pages/kh/KhFavoritesPage.jsx`
-- **Mô tả:** Bật/tắt trạng thái yêu thích cho một dịch vụ hoặc điểm tham quan; danh sách yêu thích gộp cả hai loại và trả kèm slug để mở lại trang chi tiết.
+- **Mô tả:** Bật/tắt trạng thái yêu thích cho một dịch vụ hoặc điểm tham quan; danh sách yêu thích gộp cả hai loại, trả kèm slug để mở lại trang chi tiết và `hinh_anh` (tối đa 5 ảnh album) để thẻ tự đổi ảnh khi rê chuột.
 - **Quy tắc:** Chỉ tương tác được với sản phẩm có lần duyệt **mới nhất** là `DA_DUYET`; mỗi lần thay đổi **đếm lại** `*_luotthich` bằng `COUNT(*)` (không cộng/trừ mù để tránh lệch); thao tác nằm trong transaction.
 - **Kiểm thử:** 100% — `slice_3B.test.js` 3B.1 (INSERT + đếm lại), 3B.3 (chặn DV/DTQ chưa duyệt), 3B.7 (đúng bảng/cột).
 
@@ -318,7 +318,7 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 #### KH-04 · Danh sách / tìm kiếm / lọc KDL, Dịch vụ, Điểm tham quan
 - **Actor / Dữ liệu:** Khách hàng & khách vãng lai · đọc `khudulich`, `dichvu_kdl`, `diem_tham_quan`, `dia_chi`, `xa`, `tinh`, `gia_*`, `*_tonngay`
 - **API / UI:** `GET /api/public/kham-pha/khu-du-lich|dich-vu|diem-tham-quan`, `GET /api/public/kham-pha/trang-chu` · `/`, `/khu-du-lich`, `/dich-vu`, `/diem-tham-quan` → `KhHomePage`, `KdlListPage`, `DichVuListPage`, `DtqListPage`
-- **Mô tả:** Tìm theo từ khóa, tỉnh/xã, ngành dịch vụ, loại, khoảng giá và ngày; có phân trang và sắp xếp. Trang chủ trả 4 khối: KDL nổi bật, dịch vụ, điểm tham quan, mã giảm giá đang chạy.
+- **Mô tả:** Tìm theo từ khóa, tỉnh/xã, ngành dịch vụ, loại, khoảng giá và ngày; có phân trang và sắp xếp. Trang chủ trả 4 khối: KDL nổi bật, dịch vụ, điểm tham quan, mã giảm giá đang chạy. Mỗi DV/DTQ trả kèm `hinh_anh` (tối đa 5 ảnh album) để thẻ tự đổi ảnh mỗi 2 giây khi rê chuột.
 - **Quy tắc:** **Chỉ hiện mục có lần duyệt mới nhất `DA_DUYET`** (SQL lấy trạng thái mới nhất, không quét cả lịch sử); giá hiển thị = giá net + phí sàn, **không lộ giá KDL thực nhận**; ngành cha được mở rộng thành các ngành con; bộ lọc sai (ngày sai định dạng, giá âm, giá đảo chiều) trả `422`; ngành/slug không tồn tại trả danh sách rỗng hoặc `404`, không quét toàn sàn.
 - **Kiểm thử:** 100% — `slice_3A.test.js` 3A.1–3A.5, 3A.7 (chỉ lấy `DA_DUYET`), 3A.8; `markup_pricing.test.js`.
 
@@ -339,8 +339,8 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 #### KH-18 · Xem Dịch vụ và Điểm tham quan theo Khu du lịch
 - **Actor / Dữ liệu:** Khách hàng · đọc sản phẩm + danh mục + giá/tồn của một KDL
 - **API / UI:** `GET /api/public/kham-pha/khu-du-lich/:slug/san-pham` · `/khu-du-lich/:slug/kham-pha` → `pages/kh/KdlExploreByAreaPage.jsx`
-- **Mô tả:** Tab “Sản phẩm” của một KDL, gộp dịch vụ và điểm tham quan; lọc theo loại, ngành, khung giờ và khoảng giá; hiển thị đánh giá và giá thấp nhất.
-- **Quy tắc:** Chỉ hiện sản phẩm đã duyệt của đúng KDL; slug sai `404`; route `/san-pham` phải khai báo **trước** `/:slug` để không bị nuốt; bộ lọc ngành/loại chuyển đúng mã danh mục nội bộ của KDL.
+- **Mô tả:** Tab “Sản phẩm” của một KDL, gộp dịch vụ và điểm tham quan; lọc theo loại, ngành, khung giờ và khoảng giá; hiển thị đánh giá và giá thấp nhất. Mỗi sản phẩm trả kèm `hinh_anh` (tối đa 5 ảnh album) để thẻ tự đổi ảnh mỗi 2 giây khi rê chuột.
+- **Quy tắc:** Chỉ hiện sản phẩm đã duyệt của đúng KDL; slug sai `404`; route `/san-pham` phải khai báo **trước** `/:slug` để không bị nuốt; bộ lọc ngành/loại chuyển đúng mã danh mục nội bộ của KDL. Bấm thân thẻ mở chi tiết DV/DTQ **cùng tab** (kèm `state.from`), bấm tên KDL trong thẻ hoặc tiêu đề hero mở trang KDL; quay lại bằng Back khôi phục đúng vị trí cuộn.
 - **Kiểm thử:** 100% — `slice_3A.test.js` 3A.6, 3A.9.
 
 #### KH-19 · Xuất trình vé điện tử
@@ -732,7 +732,7 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 - **Actor / Dữ liệu:** Khách vãng lai, KH · chỉ đọc.
 - **API / UI:** `GET /api/public/kham-pha/trang-chu|khu-du-lich|dich-vu|diem-tham-quan` · `/`, `/khu-du-lich`, `/dich-vu`, `/diem-tham-quan`.
 - **Mô tả:** Tầng dữ liệu dùng chung cho 3 trang danh sách và trang chủ; hợp nhất bộ lọc từ khóa/địa bàn/ngành/loại/giá/ngày.
-- **Quy tắc:** Chỉ trả mục có lần duyệt mới nhất `DA_DUYET`; giá đã cộng phí sàn; lọc sai `422`; phân trang chuẩn.
+- **Quy tắc:** Chỉ trả mục có lần duyệt mới nhất `DA_DUYET`; giá đã cộng phí sàn; lọc sai `422`; phân trang chuẩn; mỗi DV/DTQ kèm `hinh_anh` (tối đa 5 ảnh) cho thẻ sản phẩm.
 - **Kiểm thử:** 100% — `slice_3A.test.js` 3A.1–3A.5, 3A.8.
 
 #### PUB-02 · Chi tiết công khai + Preview nội bộ

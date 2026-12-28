@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { BookmarkCheck, BookmarkPlus, ChevronLeft, Layers, MapPin, Ticket, TicketPercent } from 'lucide-react';
 import { useKdlExplore } from '../../hooks/useKdlExplore';
+import { useScrollMemory } from '../../hooks/useScrollMemory';
 import { useExploreOptions } from '../../hooks/usePublicHome';
 import { useKhVouchers } from '../../hooks/useKhVouchers';
 import { useToast } from '../../contexts/ToastContext';
@@ -28,6 +29,7 @@ export default function KdlExploreByAreaPage() {
   const { data, filters, updateFilters, resetFilters, loading, error, reload } = useKdlExplore(slug);
   const { options } = useExploreOptions();
   const vouchers = useKhVouchers(slug);
+  useScrollMemory(!loading && Boolean(data));
 
   const rawTab = searchParams.get('tab');
   const tab = rawTab === 'dich-vu' || rawTab === 'diem-tham-quan' ? rawTab : 'tat-ca';
@@ -122,6 +124,7 @@ export default function KdlExploreByAreaPage() {
           kdl={kdl}
           inventorySummary={`${dichVu.length} dịch vụ · ${diemThamQuan.length} điểm tham quan`}
           actions={<FollowKdlButton slug={slug} count={kdl.kdl_theodoi ?? 0} />}
+          titleTo={`/khu-du-lich/${encodeURIComponent(slug)}`}
         />
       ) : loading ? (
         <div className="h-56 w-full animate-pulse rounded-2xl bg-slate-200/80" aria-hidden="true" />
@@ -201,13 +204,13 @@ export default function KdlExploreByAreaPage() {
             {dichVu.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2"><Ticket className="w-5 h-5 text-brand-700" /> Dịch vụ ({dichVu.length})</h2>
-                <div className={GRID_CLS}>{dichVu.map((item) => <ProductCard key={item.dvkdl_ma} kind="dich-vu" item={item} />)}</div>
+                <div className={GRID_CLS}>{dichVu.map((item) => <ProductCard key={item.dvkdl_ma} kind="dich-vu" item={item} openInNewTab={false} />)}</div>
               </section>
             )}
             {diemThamQuan.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2"><MapPin className="w-5 h-5 text-ocean-700" /> Điểm tham quan ({diemThamQuan.length})</h2>
-                <div className={GRID_CLS}>{diemThamQuan.map((item) => <ProductCard key={item.dtq_ma} kind="diem-tham-quan" item={item} />)}</div>
+                <div className={GRID_CLS}>{diemThamQuan.map((item) => <ProductCard key={item.dtq_ma} kind="diem-tham-quan" item={item} openInNewTab={false} />)}</div>
               </section>
             )}
           </div>
@@ -221,7 +224,7 @@ export default function KdlExploreByAreaPage() {
       ) : (
         <div className={GRID_CLS}>
           {(tab === 'dich-vu' ? dichVu : diemThamQuan).map((item) => (
-            <ProductCard key={item.dvkdl_ma || item.dtq_ma} kind={tab} item={item} />
+            <ProductCard key={item.dvkdl_ma || item.dtq_ma} kind={tab} item={item} openInNewTab={false} />
           ))}
         </div>
       )}

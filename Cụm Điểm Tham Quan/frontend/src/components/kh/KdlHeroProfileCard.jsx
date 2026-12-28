@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ExternalLink, MapPin, Star, Ticket, Users } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/formatters';
 
 /** Hero Profile Card học từ ChiTietKhachSan.jsx: ảnh bìa lớn + tên chữ trắng + rating pill + dải thumbnail đổi bìa + 4 cột thông tin. */
-export function KdlHeroProfileCard({ kdl, inventorySummary, actions }) {
+export function KdlHeroProfileCard({ kdl, inventorySummary, actions, titleTo }) {
   const images = Array.isArray(kdl?.hinh_anh) && kdl.hinh_anh.length > 0
     ? kdl.hinh_anh
     : kdl?.anh_bia
@@ -31,7 +32,13 @@ export function KdlHeroProfileCard({ kdl, inventorySummary, actions }) {
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-100">Khu du lịch</p>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white drop-shadow-sm line-clamp-2">
-              {kdl?.kdl_ten || 'Khu du lịch'}
+              {titleTo ? (
+                <Link to={titleTo} className="hover:underline decoration-white/60 underline-offset-4">
+                  {kdl?.kdl_ten || 'Khu du lịch'}
+                </Link>
+              ) : (
+                kdl?.kdl_ten || 'Khu du lịch'
+              )}
             </h1>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/60 px-3 py-1.5 text-sm font-bold text-white backdrop-blur-sm">

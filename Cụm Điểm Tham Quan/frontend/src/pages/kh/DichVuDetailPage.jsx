@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { CalendarPlus, ChevronLeft } from 'lucide-react';
 import { useEntityDetail } from '../../hooks/useEntityDetail';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
@@ -12,6 +12,9 @@ import { ROUTES } from '../../constants/routes';
 
 export default function KhDichVuDetailPage() {
   const { slug } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const from = location.state?.from;
   const { data, loading, error, reload } = useEntityDetail('dich-vu', slug);
   const [adding, setAdding] = useState(false);
   const [pickInit, setPickInit] = useState(null);
@@ -27,10 +30,17 @@ export default function KhDichVuDetailPage() {
   return (
     <div className="py-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link to={ROUTES.DICH_VU_LIST} className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-brand-700">
-          <ChevronLeft className="w-4 h-4" />
-          Danh sách dịch vụ
-        </Link>
+        {from ? (
+          <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-brand-700">
+            <ChevronLeft className="w-4 h-4" />
+            Quay lại
+          </button>
+        ) : (
+          <Link to={ROUTES.DICH_VU_LIST} className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-brand-700">
+            <ChevronLeft className="w-4 h-4" />
+            Danh sách dịch vụ
+          </Link>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"

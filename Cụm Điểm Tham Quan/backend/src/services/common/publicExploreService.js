@@ -1,6 +1,7 @@
 const kdlModel = require('../../models/common/publicKdlExploreModel');
 const dvModel = require('../../models/common/publicExploreModel');
 const dtqModel = require('../../models/common/publicDtqExploreModel');
+const album = require('./publicAlbumService');
 const { decodeEntitySlug, encodeEntitySlug } = require('../../shared/utils/slugToken');
 const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 const { AppError } = require('../../shared/errors/AppError');
@@ -88,10 +89,14 @@ async function getHome() {
     dtqModel.listDiemThamQuan({ sort: 'pho_bien' }, 8, 0),
     kdlModel.mapPins(),
   ]);
+  const [dichVu, diemThamQuan] = await Promise.all([
+    album.attachDichVu(popularDv.map(decorateDichVu)),
+    album.attachDiemThamQuan(popularDtq.map(decorateDiemThamQuan)),
+  ]);
   return {
     top_kdl: topKdl.map(decorateKdl),
-    popular_dich_vu: popularDv.map(decorateDichVu),
-    popular_dtq: popularDtq.map(decorateDiemThamQuan),
+    popular_dich_vu: dichVu,
+    popular_dtq: diemThamQuan,
     map_pins: pins.map(decorateKdl),
   };
 }
@@ -116,13 +121,13 @@ async function listKhuDuLich(query = {}) {
 async function listDichVu(query = {}) {
   const filters = await productFilters('dich-vu', query);
   const data = await pageResult(filters, query, dvModel.listDichVu, dvModel.countDichVu);
-  return { ...data, items: data.items.map(decorateDichVu) };
+  return { ...data, items: await album.attachDichVu(data.items.map(decorateDichVu)) };
 }
 
 async function listDiemThamQuan(query = {}) {
   const filters = await productFilters('diem-tham-quan', query);
   const data = await pageResult(filters, query, dtqModel.listDiemThamQuan, dtqModel.countDiemThamQuan);
-  return { ...data, items: data.items.map(decorateDiemThamQuan) };
+  return { ...data, items: await album.attachDiemThamQuan(data.items.map(decorateDiemThamQuan)) };
 }
 
 async function getKdlSanPham(slug, query = {}) {
@@ -143,14 +148,18 @@ async function getKdlSanPham(slug, query = {}) {
     dvModel.listDichVu(dvFilters, 100, 0),
     dtqModel.listDiemThamQuan(dtqFilters, 100, 0),
   ]);
+  const [dvItems, dtqItems] = await Promise.all([
+    album.attachDichVu(dichVu.map(decorateDichVu)),
+    album.attachDiemThamQuan(diemThamQuan.map(decorateDiemThamQuan)),
+  ]);
   return {
     khu_du_lich: decorateKdl(khuDuLich),
     khudichvu,
     danh_muc_dich_vu: danhMucDv,
     danh_muc_diem_tham_quan: danhMucDtq,
     khung_gio: khungGio,
-    dich_vu: dichVu.map(decorateDichVu),
-    diem_tham_quan: diemThamQuan.map(decorateDiemThamQuan),
+    dich_vu: dvItems,
+    diem_tham_quan: dtqItems,
   };
 }
 

@@ -4,6 +4,7 @@ const { withTransaction } = require('../../shared/utils/tx');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
+const album = require('../common/publicAlbumService');
 
 const TYPES = {
   'dich-vu': {
@@ -108,9 +109,13 @@ async function getInteractions(khMa, query = {}) {
     model.countFollowedKhuDuLich(khMa),
   ]);
   const so_luong = { dich_vu: soLuongDv, diem_tham_quan: soLuongDtq, khu_du_lich: soLuongKdl };
+  const decorated = rows.map(conf.decorate);
+  const items = loai === 'dich-vu' ? await album.attachDichVu(decorated)
+    : loai === 'diem-tham-quan' ? await album.attachDiemThamQuan(decorated)
+      : decorated;
   return {
     loai,
-    items: rows.map(conf.decorate),
+    items,
     meta: buildMeta(page, pageSize, so_luong[conf.key]),
     so_luong,
   };

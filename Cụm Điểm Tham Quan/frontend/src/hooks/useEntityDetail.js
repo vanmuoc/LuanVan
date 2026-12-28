@@ -36,5 +36,10 @@ export function useEntityDetail(type, slug) {
     load();
   }, [load]);
 
+  // Mở trang chi tiết (kể cả khi đi từ danh sách đang cuộn) luôn bắt đầu từ đầu trang.
+  useEffect(() => {
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [type, slug]);
+
   return { data, loading, error, reload: load };
 }

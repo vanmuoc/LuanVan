@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 
 // Mở đúng trang chi tiết KDL / Dịch vụ / Điểm tham quan ở Tab mới (không lộ *_ma lên URL, tự gắn ngữ cảnh preview khi mở từ Dashboard KDL/Sàn)
-export function EntityNewTabLink({ type = 'kdl', slug, label, className = '', showIcon = true }) {
+export function EntityNewTabLink({ type = 'kdl', slug, label, className = '', showIcon = true, onClick }) {
   if (!label) return null;
   const prefix =
     type === 'dich-vu' ? '/dich-vu' : type === 'diem-tham-quan' ? '/diem-tham-quan' : '/khu-du-lich';
@@ -18,6 +18,7 @@ export function EntityNewTabLink({ type = 'kdl', slug, label, className = '', sh
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onClick}
       className={`inline-flex items-center gap-1 font-medium text-brand-700 hover:text-ocean-600 hover:underline transition ${className}`}
       title={`Mở "${label}" trong tab mới`}
     >

@@ -76,7 +76,7 @@
 - **Bảng ghi (`WRITE`):** Không ghi
 - **Giao diện / Đầu vào:** Từ khóa tìm kiếm, lọc theo tỉnh/xã, loại DV/DTQ, ngành dịch vụ, khoảng giá, tìm theo ngày đi, ngày về, thấy mã giảm giá, sắp xếp theo **Lượt mua phổ biến (`*_luotmua DESC`) · Điểm đánh giá cao · Giá tăng dần · Giá giảm dần · Lượt thích nhiều (`*_luotthich DESC`)**, xem vị trí KDL trên bản đồ **Leaflet / OpenStreetMap** (`*_gps`), phân trang (`page`, `pageSize`).
 - **Điều kiện chặn (Validate):** Chỉ lấy DV/DTQ có trạng thái duyệt mới nhất là **`DA_DUYET`**.
-- **Xử lý chính:** Truy vấn phân trang phía server kèm ảnh đại diện, giá hiệu lực thấp nhất và điểm đánh giá.
+- **Xử lý chính:** Truy vấn phân trang phía server kèm ảnh đại diện, **album tối đa 5 ảnh/sản phẩm** (`hinhanhdvkdl` / `hinhanhdtq`, gom bằng `ROW_NUMBER()` theo đúng danh sách đang trả) để thẻ tự đổi ảnh mỗi **2 giây** khi rê chuột, giá hiệu lực thấp nhất và điểm đánh giá. Bấm vào thân thẻ (ảnh, mô tả, giá) hoặc tên sản phẩm đều mở trang chi tiết ở **tab mới** (nếu trình duyệt chặn tab mới thì mở ngay trong tab hiện tại).
 - **Hệ quả kéo theo:** Không có.
 
 ### [KH-05] Xem chi tiết KDL / Dịch vụ / Điểm tham quan (kèm chế độ Preview nội bộ)
@@ -98,7 +98,7 @@
 - **Bảng ghi (`WRITE`):** Không ghi _(khi bấm Lưu voucher hoặc Thêm vào lịch trình thì gọi luồng `[KH-08]` / `[KH-10]`)_
 - **Giao diện / Đầu vào:** Đầu trang hiển thị tóm tắt KDL + băng chuyền các mã giảm giá đang mở của riêng KDL đó (`magiamgiakhudulich`). Thanh chuyển nhanh **Tất cả · Dịch vụ · Điểm tham quan** thuộc KDL đó; bộ lọc chuyên sâu theo cấu trúc nội bộ của KDL (**Khu dịch vụ `khudichvu`**, **Danh mục DV riêng `danhmucdv_kdl`**, **Danh mục DTQ riêng `danhmucdiemthamquan`**), loại DV/DTQ, ngành dịch vụ, khung giờ phục vụ (`khunggiophucvu`), khoảng giá, từ khóa tìm kiếm và phân trang (`page`, `pageSize`). Trên điện thoại bộ lọc gom gọn vào ngăn kéo trượt dưới lên (`Bottom Sheet Filter`).
 - **Điều kiện chặn (Validate):** `kdl_ma` giải mã từ `:slug` phải tồn tại; chỉ trả về các DV/DTQ thuộc đúng `kdl_ma` đó và đang có trạng thái duyệt mới nhất là **`DA_DUYET`**.
-- **Xử lý chính:** Truy vấn phân trang phía server các DV và/hoặc DTQ thuộc `kdl_ma` kèm khu dịch vụ nội bộ, ảnh chính (`thutu = 0`), mức giá hiệu lực thấp nhất và điểm đánh giá; bấm vào tên bất kỳ DV/DTQ nào sẽ mở trang chi tiết mục đó ở **tab mới**; hỗ trợ nút *"Thêm nhanh vào lịch trình"* để khách gom nhiều mục cùng KDL vào chuyến đi.
+- **Xử lý chính:** Truy vấn phân trang phía server các DV và/hoặc DTQ thuộc `kdl_ma` kèm khu dịch vụ nội bộ, ảnh chính (`thutu = 0`), **album ảnh tối đa 5 ảnh/sản phẩm** (`hinhanhdvkdl` / `hinhanhdtq`, gom bằng `ROW_NUMBER()`), mức giá hiệu lực thấp nhất và điểm đánh giá. **Bấm vào thân thẻ** (ảnh, mô tả, giá, nút *"Xem chi tiết"*) mở trang chi tiết DV/DTQ đó **cùng tab** kèm `state.from` để nút *"Quay lại"* trỏ về đúng trang khám phá; **bấm đúng dòng tên KDL** trong thẻ hoặc **tiêu đề lớn ở hero** mở trang chi tiết KDL (`/khu-du-lich/:slug`); rời trang thì lưu `scrollY` theo `pathname + search` vào `sessionStorage` và khôi phục khi quay lại bằng Back/Forward. **Rê chuột vào thẻ** sẽ tự đổi ảnh album mỗi **2 giây** (chờ 250ms, mờ dần, có chấm báo ảnh), rời chuột dừng ngay và về ảnh bìa; chỉ chạy trên thiết bị có chuột, tôn trọng `prefers-reduced-motion`, thẻ 1 ảnh đứng yên. Hỗ trợ nút *"Thêm nhanh vào lịch trình"* để khách gom nhiều mục cùng KDL vào chuyến đi.
 - **Hệ quả kéo theo:** Không có.
 
 ### [KH-06] Thích / Bỏ thích Dịch vụ & Điểm tham quan
@@ -109,7 +109,7 @@
 - **Bảng ghi (`WRITE`):** `thich_dvkdl` hoặc `thich_dtq` (`INSERT`/`DELETE`), `dichvu_kdl` hoặc `diem_tham_quan` (`UPDATE *_luotthich`)
 - **Giao diện / Đầu vào:** Bấm nút Thích / Bỏ thích trên thẻ hoặc trang chi tiết DV/DTQ.
 - **Điều kiện chặn (Validate):** Mục phải đang ở trạng thái `DA_DUYET`.
-- **Xử lý chính:** Thêm hoặc xóa dòng `(dvkdl_ma/dtq_ma, kh_ma)` trong bảng thích tương ứng.
+- **Xử lý chính:** Thêm hoặc xóa dòng `(dvkdl_ma/dtq_ma, kh_ma)` trong bảng thích tương ứng. Danh sách ở `/tai-khoan/yeu-thich` trả kèm **album tối đa 5 ảnh/sản phẩm** để thẻ tự đổi ảnh mỗi **2 giây** khi rê chuột.
 - **Hệ quả kéo theo:** Đồng bộ lại cột đếm `dvkdl_luotthich` / `dtq_luotthich`.
 - **Tải dần (cuộn):** Trang Yêu thích tải riêng từng tab qua `GET /kh/tuong-tac?loai=dich-vu|diem-tham-quan|khu-du-lich&page=…&pageSize=…`; cuộn tới cuối danh sách tự nạp trang tiếp và **nối vào cuối** (không nháy skeleton), badge số lượng 3 tab lấy từ `so_luong` trong cùng response. Footer cho chọn số dòng (12/24/48) và nhảy tới trang bất kỳ.
 

@@ -12,6 +12,7 @@ const db = require('../src/config/db');
 const kdlModel = require('../src/models/common/publicKdlExploreModel');
 const dvModel = require('../src/models/common/publicExploreModel');
 const dtqModel = require('../src/models/common/publicDtqExploreModel');
+const albumModel = require('../src/models/common/publicAlbumModel');
 const service = require('../src/services/common/publicExploreService');
 const { encodeEntitySlug, decodeEntitySlug } = require('../src/shared/utils/slugToken');
 
@@ -63,11 +64,13 @@ test('3A.2 Khám phá Dịch vụ: giải mã kdl_slug và mở rộng ngành ch
         return [{ ...DV_ROW }];
       }],
       [dvModel, 'countDichVu', async () => 1],
+      [albumModel, 'listAnhDichVuTheoMa', async (ids) => [{ ma: ids[0], link: '/uploads/dv-a.jpg', thutu: 0 }]],
     ],
     async () => {
       const res = await service.listDichVu({ kdl_slug: slug, ndv_ma: 'NDV000001', gia_tu: '100000', gia_den: '200000' });
       assert.ok(res.items[0].dvkdl_slug);
       assert.ok(res.items[0].kdl_slug);
+      assert.deepEqual(res.items[0].hinh_anh, [{ link: '/uploads/dv-a.jpg', thutu: 0 }]);
       assert.equal(res.meta.total, 1);
     }
   );
@@ -113,6 +116,8 @@ test('3A.5 Trang chủ trả đủ 4 khối dữ liệu kèm slug, không lộ s
       [kdlModel, 'mapPins', async () => [{ ...KDL_ROW, dc_gps: '10.0,105.0' }]],
       [dvModel, 'listDichVu', async () => [{ ...DV_ROW }]],
       [dtqModel, 'listDiemThamQuan', async () => [{ ...DTQ_ROW }]],
+      [albumModel, 'listAnhDichVuTheoMa', async () => [{ ma: 'DV000001', link: '/uploads/home-dv.jpg', thutu: 0 }]],
+      [albumModel, 'listAnhDiemThamQuanTheoMa', async () => [{ ma: 'DTQ000001', link: '/uploads/home-dtq.jpg', thutu: 0 }]],
     ],
     async () => {
       const home = await service.getHome();
@@ -120,6 +125,8 @@ test('3A.5 Trang chủ trả đủ 4 khối dữ liệu kèm slug, không lộ s
       assert.ok(home.top_kdl[0].kdl_slug);
       assert.ok(home.popular_dich_vu[0].dvkdl_slug);
       assert.ok(home.popular_dtq[0].dtq_slug);
+      assert.equal(home.popular_dich_vu[0].hinh_anh.length, 1);
+      assert.equal(home.popular_dtq[0].hinh_anh[0].link, '/uploads/home-dtq.jpg');
       assert.equal(home.map_pins[0].dc_gps, '10.0,105.0');
     }
   );
@@ -134,6 +141,13 @@ test('3A.6 Khám phá theo KDL: giải mã slug, trả danh mục + sản phẩm
       [kdlModel, 'listDanhMucDv', async () => [{ dmdvkdl_ma: 'DMDV000001', dmdvkdl_ten: 'Danh mục DV' }]],
       [kdlModel, 'listDanhMucDtq', async () => [{ dmdtq_ma: 'DMDTQ000001', dmdtq_ten: 'Danh mục DTQ' }]],
       [kdlModel, 'listKhungGio', async () => [{ kgpvkdl_ma: 'KG000001', kgpvkdl_ten: 'Ca sáng' }]],
+      [albumModel, 'listAnhDichVuTheoMa', async () => [
+        { ma: 'DV000001', link: '/uploads/dv-1.jpg', thutu: 0 },
+        { ma: 'DV000001', link: '/uploads/dv-2.jpg', thutu: 1 },
+      ]],
+      [albumModel, 'listAnhDiemThamQuanTheoMa', async () => [
+        { ma: 'DTQ000001', link: '/uploads/dtq-1.jpg', thutu: 0 },
+      ]],
       [dvModel, 'listDichVu', async () => [{ ...DV_ROW }]],
       [dtqModel, 'listDiemThamQuan', async () => [{ ...DTQ_ROW }]],
     ],
@@ -146,6 +160,13 @@ test('3A.6 Khám phá theo KDL: giải mã slug, trả danh mục + sản phẩm
       assert.equal(res.khung_gio.length, 1);
       assert.ok(res.dich_vu[0].dvkdl_slug);
       assert.ok(res.diem_tham_quan[0].dtq_slug);
+      assert.deepEqual(res.dich_vu[0].hinh_anh, [
+        { link: '/uploads/dv-1.jpg', thutu: 0 },
+        { link: '/uploads/dv-2.jpg', thutu: 1 },
+      ]);
+      assert.deepEqual(res.diem_tham_quan[0].hinh_anh, [
+        { link: '/uploads/dtq-1.jpg', thutu: 0 },
+      ]);
     }
   );
 
