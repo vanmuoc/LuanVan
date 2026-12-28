@@ -14,6 +14,15 @@ export default function KhDichVuDetailPage() {
   const { slug } = useParams();
   const { data, loading, error, reload } = useEntityDetail('dich-vu', slug);
   const [adding, setAdding] = useState(false);
+  const [pickInit, setPickInit] = useState(null);
+  const openAddModal = (initial = null) => {
+    setPickInit(initial);
+    setAdding(true);
+  };
+  const closeAddModal = () => {
+    setAdding(false);
+    setPickInit(null);
+  };
 
   return (
     <div className="py-6 space-y-4">
@@ -25,7 +34,7 @@ export default function KhDichVuDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setAdding(true)}
+            onClick={() => openAddModal()}
             disabled={!data || data.is_preview}
             className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
             title={data?.is_preview ? 'Sản phẩm chưa được duyệt nên chưa thể thêm vào lịch trình' : undefined}
@@ -42,17 +51,22 @@ export default function KhDichVuDetailPage() {
         <ErrorState message={error.message} onRetry={reload} />
       ) : (
         <>
-          <ProductDetailView kind="dich-vu" data={data} />
+          <ProductDetailView
+            kind="dich-vu"
+            data={data}
+            onPickTicket={(selection) => openAddModal(selection)}
+          />
           <ReviewListSection type="dich-vu" slug={slug} />
         </>
       )}
 
       <AddToItineraryModal
         open={adding}
-        onClose={() => setAdding(false)}
+        onClose={closeAddModal}
         loai="dich-vu"
         productSlug={slug}
         data={data}
+        initial={pickInit}
         onAdded={reload}
       />
     </div>

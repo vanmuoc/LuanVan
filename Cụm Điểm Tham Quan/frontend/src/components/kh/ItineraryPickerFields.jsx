@@ -1,7 +1,53 @@
 import { formatCurrencyVND, formatDateVN } from '../../utils/formatters';
+import { formatShiftRange } from '../../utils/priceScheduleUtils';
 
 const field =
   'w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400';
+
+/** Khối tóm tắt vé đã chọn sẵn từ ô lịch (chỉ đọc) cho modal thêm nhanh. */
+export function QuickPickSummary({ quick, soluong }) {
+  if (!quick) return null;
+  const hasGia = quick.donGia !== null && quick.donGia !== undefined;
+  const qty = Number(soluong);
+  const total = hasGia && Number.isFinite(qty) && qty > 0 ? Number(quick.donGia) * qty : null;
+  const shiftName = quick.kg?.ten || '';
+  const shiftRange = quick.kg ? formatShiftRange(quick.kg.batdau, quick.kg.ketthuc) : '';
+  const rangeInName =
+    Boolean(shiftName) &&
+    shiftName.includes(String(quick.kg?.batdau || '').slice(0, 5)) &&
+    shiftName.includes(String(quick.kg?.ketthuc || '').slice(0, 5));
+  const shift = !quick.kg
+    ? '—'
+    : rangeInName || !shiftRange
+      ? shiftName || '—'
+      : `${shiftName} (${shiftRange})`;
+  const items = [
+    { label: 'Đối tượng vé', value: quick.dtvTen || '—' },
+    { label: 'Khung giờ phục vụ', value: shift },
+    { label: 'Ngày đến dự kiến', value: formatDateVN(quick.ngay) },
+    { label: 'Đơn giá / vé', value: hasGia ? formatCurrencyVND(quick.donGia) : '—' },
+    { label: 'Còn lại', value: `${quick.conLai} vé` },
+    { label: 'Tạm tính', value: total === null ? '—' : formatCurrencyVND(total) },
+  ];
+
+  return (
+    <section className="rounded-xl border border-brand-200 bg-brand-50/50 p-3.5 space-y-2.5">
+      {quick.productName && (
+        <p className="text-sm font-bold leading-snug text-slate-900">{quick.productName}</p>
+      )}
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+        {items.map((item) => (
+          <div key={item.label} className="min-w-0">
+            <dt className="text-[11px] font-medium text-slate-500">{item.label}</dt>
+            <dd className="text-sm font-semibold text-slate-900 break-words tabular-nums">
+              {item.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
 /** Lưới chọn đối tượng vé, khung giờ, ngày, giờ đến, số lượng vé và đơn giá. */
 export function ItineraryPickerFields({

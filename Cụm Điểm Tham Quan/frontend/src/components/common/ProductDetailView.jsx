@@ -32,7 +32,7 @@ function StatChip({ icon: Icon, label, value }) {
 }
 
 /** Khối chi tiết công khai bố cục 2 cột dùng chung cho Dịch vụ, Điểm tham quan & Live Preview KDL. */
-export function ProductDetailView({ kind, data }) {
+export function ProductDetailView({ kind, data, onPickTicket }) {
   const cfg = FIELDS[kind];
   const minPrice = useMemo(() => {
     const prices = (data?.bang_gia || []).map((g) => Number(g.gia)).filter((n) => Number.isFinite(n));
@@ -125,7 +125,12 @@ export function ProductDetailView({ kind, data }) {
         </aside>
       </div>
 
-      <PublicPriceScheduleBox khungGio={shifts} bangGia={data.bang_gia || []} tonNgay={data.ton_ngay || []} />
+      <PublicPriceScheduleBox
+        khungGio={shifts}
+        bangGia={data.bang_gia || []}
+        tonNgay={data.ton_ngay || []}
+        onPickTicket={!data.is_preview && typeof onPickTicket === 'function' ? onPickTicket : undefined}
+      />
     </article>
   );
 }

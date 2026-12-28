@@ -7,7 +7,7 @@ import {
 } from '../../utils/priceScheduleUtils';
 
 /** Khối Ma trận Giá & Lịch giá 14 ngày tới cho trang chi tiết công khai. */
-export function PublicPriceScheduleBox({ khungGio = [], bangGia = [], tonNgay = [] }) {
+export function PublicPriceScheduleBox({ khungGio = [], bangGia = [], tonNgay = [], onPickTicket }) {
   const [mode, setMode] = useState(() => (tonNgay.length > 0 ? 'schedule' : 'matrix'));
   const dtvList = useMemo(() => {
     const map = new Map();
@@ -78,7 +78,21 @@ export function PublicPriceScheduleBox({ khungGio = [], bangGia = [], tonNgay = 
                     return (
                       <td key={kg.ma} className="px-3 py-2.5 text-center">
                         {raw !== undefined ? (
-                          <span className="inline-flex items-center px-3.5 py-1.5 rounded-xl border border-brand-500/60 bg-brand-50/50 text-brand-800 text-xs sm:text-sm font-extrabold tabular-nums">{formatPillPrice(raw)} đ</span>
+                          onPickTicket ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedDtv(dtv.dtv_ma);
+                                setMode('schedule');
+                              }}
+                              title="Xem lịch 14 ngày và chọn vé"
+                              className="inline-flex items-center px-3.5 py-1.5 rounded-xl border border-brand-500/60 bg-brand-50/50 text-brand-800 text-xs sm:text-sm font-extrabold tabular-nums cursor-pointer transition hover:bg-brand-50 hover:ring-2 hover:ring-brand-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                            >
+                              {formatPillPrice(raw)} đ
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center px-3.5 py-1.5 rounded-xl border border-brand-500/60 bg-brand-50/50 text-brand-800 text-xs sm:text-sm font-extrabold tabular-nums">{formatPillPrice(raw)} đ</span>
+                          )
                         ) : <span className="text-xs text-slate-400">—</span>}
                       </td>
                     );
@@ -100,7 +114,21 @@ export function PublicPriceScheduleBox({ khungGio = [], bangGia = [], tonNgay = 
             </div>
             <p className="text-xs text-slate-500">Hôm nay mở bán: <strong className="text-brand-700">{schedule.summary.openShiftsToday}/{schedule.summary.totalShifts} khung giờ</strong></p>
           </div>
-          <PublicScheduleTable khungGio={khungGio} schedule={schedule} />
+          <PublicScheduleTable
+            khungGio={khungGio}
+            schedule={schedule}
+            dtvTen={dtvList.find((d) => d.dtv_ma === selectedDtv)?.dtv_ten || ''}
+            onPickCell={
+              onPickTicket
+                ? (cell, gio) => onPickTicket({
+                    dtvMa: selectedDtv,
+                    kgpvkdlMa: cell.kgId,
+                    ngay: cell.date.iso,
+                    gio,
+                  })
+                : undefined
+            }
+          />
         </div>
       )}
     </section>

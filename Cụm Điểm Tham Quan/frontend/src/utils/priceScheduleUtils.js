@@ -3,8 +3,48 @@
  */
 const WEEKDAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
-export function todayVnStr() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+export function todayVnStr(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(now);
+}
+
+function nowVnMinutes(now = new Date()) {
+  const text = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(now);
+  const [h, m] = text.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/**
+ * Trả về giờ đến gợi ý (HH:mm) nếu ô vé có thể chọn nhanh (còn tồn, có giá, thời điểm hợp lệ),
+ * ngược lại trả về null. Ô của ngày hôm nay phải còn thời gian hợp lệ sau hiện tại trong ca.
+ */
+export function resolveQuickPickTime(cell, now = new Date()) {
+  if (!cell?.breakdown?.hasPrice || !cell.stock) return null;
+  if (Number(cell.stock.ton ?? 0) <= 0) return null;
+  const dateIso = cell.date?.iso || '';
+  const today = todayVnStr(now);
+  if (!dateIso || dateIso < today) return null;
+
+  const parseHM = (raw) => {
+    const [h, m] = String(raw || '').split(':').map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+  };
+  const start = parseHM(cell.kg?.batdau);
+  const end = parseHM(cell.kg?.ketthuc);
+  if (start === null || end === null || end <= start) return null;
+
+  const fmt = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+  if (dateIso > today) return fmt(start);
+
+  const nowMin = nowVnMinutes(now);
+  if (nowMin >= end) return null;
+  if (nowMin < start) return fmt(start);
+  const nextSlot = Math.ceil((nowMin + 1) / 5) * 5;
+  return fmt(nextSlot <= end ? nextSlot : end);
 }
 
 export function addDaysISO(dateStr, days) {
