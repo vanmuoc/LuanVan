@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { khVoucherService } from '../services/kh/khVoucherService';
+import { useInfiniteList } from './useInfiniteList';
 import { useAuth } from '../contexts/AuthContext';
 import { toApiError } from '../config/http';
 
@@ -54,43 +55,35 @@ export function useKhVouchers(kdlSlug = null) {
   return { data, loading, error, reload, toggleSave, busyKey };
 }
 
-/** Kho voucher đã lưu của KH: BE tự dọn mã hết hiệu lực và gửi thông báo. */
+/** Kho voucher đã lưu của KH: 2 danh sách cuộn-tải độc lập (Sàn / KDL), BE tự dọn mã hết hiệu lực. */
 export function useKhWallet() {
-  const [data, setData] = useState(EMPTY);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const sanLoader = useCallback(
+    ({ page, pageSize }) => khVoucherService.listWallet({ loai: 'san', page, pageSize }),
+    []
+  );
+  const kdlLoader = useCallback(
+    ({ page, pageSize }) => khVoucherService.listWallet({ loai: 'kdl', page, pageSize }),
+    []
+  );
+  const san = useInfiniteList(sanLoader);
+  const kdl = useInfiniteList(kdlLoader);
   const [busyKey, setBusyKey] = useState(null);
-
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await khVoucherService.listWallet();
-      setData({ san: res?.san || [], kdl: res?.kdl || [] });
-      setError(null);
-    } catch (err) {
-      setError(toApiError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
 
   const remove = useCallback(async (item) => {
     setBusyKey(item.voucher_token);
     try {
       await khVoucherService.unsave(item.loai, item.voucher_token);
-      setData((prev) => {
-        const next = { san: [...prev.san], kdl: [...prev.kdl] };
-        next[item.loai] = next[item.loai].filter((x) => x.voucher_token !== item.voucher_token);
-        return next;
-      });
+      const target = item.loai === 'kdl' ? kdl : san;
+      target.updateItems((list) => list.filter((x) => x.voucher_token !== item.voucher_token));
+      target.adjustTotal(-1);
+      // Xoá dòng cuối cùng của một trang đã chọn ⇒ lùi về trang trước; còn lại thì nạp lại khoảng trang
+      // đang hiển thị để không bị lệch offset (mục kế tiếp bị nhảy cóc).
+      if (target.items.length <= 1 && target.page > 1) target.goToPage(target.page - 1);
+      else target.refreshLoaded();
     } finally {
       setBusyKey(null);
     }
-  }, []);
+  }, [san, kdl]);
 
-  return { data, loading, error, reload, remove, busyKey };
+  return { san, kdl, remove, busyKey };
 }

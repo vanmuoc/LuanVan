@@ -3,6 +3,7 @@ const { decodeEntitySlug, encodeEntitySlug } = require('../../shared/utils/slugT
 const { withTransaction } = require('../../shared/utils/tx');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
+const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 
 const TYPES = {
   'dich-vu': {
@@ -88,16 +89,30 @@ async function getStatus(rawType, slug, khMa) {
   return { active: Boolean(row.active), count: Number(row.count ?? 0) };
 }
 
-async function getInteractions(khMa) {
-  const [dichVu, diemThamQuan, khuDuLich] = await Promise.all([
-    model.listLikedDichVu(khMa),
-    model.listLikedDiemThamQuan(khMa),
-    model.listFollowedKhuDuLich(khMa),
+// Mỗi tab Yêu thích/Đang theo dõi nạp riêng 1 nhóm để FE cuộn tới đâu tải tới đó.
+const LIST_CONF = {
+  'dich-vu': { list: 'listLikedDichVu', decorate: decorateDichVu, key: 'dich_vu' },
+  'diem-tham-quan': { list: 'listLikedDiemThamQuan', decorate: decorateDiemThamQuan, key: 'diem_tham_quan' },
+  'khu-du-lich': { list: 'listFollowedKhuDuLich', decorate: decorateKhuDuLich, key: 'khu_du_lich' },
+};
+
+async function getInteractions(khMa, query = {}) {
+  const { page, pageSize, limit, offset } = parsePageParams(query);
+  const raw = String(query.loai || '').trim();
+  const loai = LIST_CONF[raw] ? raw : 'dich-vu';
+  const conf = LIST_CONF[loai];
+  const [rows, soLuongDv, soLuongDtq, soLuongKdl] = await Promise.all([
+    model[conf.list](khMa, limit, offset),
+    model.countLikedDichVu(khMa),
+    model.countLikedDiemThamQuan(khMa),
+    model.countFollowedKhuDuLich(khMa),
   ]);
+  const so_luong = { dich_vu: soLuongDv, diem_tham_quan: soLuongDtq, khu_du_lich: soLuongKdl };
   return {
-    dich_vu: dichVu.map(decorateDichVu),
-    diem_tham_quan: diemThamQuan.map(decorateDiemThamQuan),
-    khu_du_lich: khuDuLich.map(decorateKhuDuLich),
+    loai,
+    items: rows.map(conf.decorate),
+    meta: buildMeta(page, pageSize, so_luong[conf.key]),
+    so_luong,
   };
 }
 

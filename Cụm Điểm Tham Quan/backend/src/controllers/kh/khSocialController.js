@@ -2,7 +2,7 @@ const service = require('../../services/kh/khSocialService');
 const { ok } = require('../../shared/http/respond');
 
 async function getInteractions(req, res) {
-  const data = await service.getInteractions(req.auth.kh_ma);
+  const data = await service.getInteractions(req.auth.kh_ma, req.query);
   return ok(res, data);
 }
 

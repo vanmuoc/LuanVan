@@ -233,6 +233,7 @@
 - **Điều kiện chặn (Validate):** Chỉ đọc/cập nhật thông báo có `kdl_ma = req.auth.kdl_ma`.
 - **Xử lý chính:** Khi mở xem đặt `tbkdl_daxem = TRUE`, `tbkdl_thoidiemxem = NOW()`.
 - **Hệ quả kéo theo:** Giảm số đếm thông báo chưa đọc trên giao diện KDL.
+- **Tải dần (cuộn):** Hộp thư cuộn tới đâu tải tới đó qua `GET /kdl/thong-bao?page=…&pageSize=…`; footer cho chọn số dòng (12/24/48) và nhảy tới trang bất kỳ. Đánh dấu đã đọc cập nhật tại chỗ, không nạp lại cả trang.
 
 ### [KDL-17] Gửi thông báo chủ động cho nhóm Khách hàng đang theo dõi
 - **Actor:** KDL

@@ -6,6 +6,7 @@ import { useKhIncidentActions } from '../../hooks/useKdlRefunds';
 import { useToast } from '../../contexts/ToastContext';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
+import { ListFooter } from '../../components/common/ListFooter';
 import { OrderSubKdlCard } from '../../components/kh/OrderSubKdlCard';
 import { MultiKdlVietQrPaymentModal } from '../../components/kh/MultiKdlVietQrPaymentModal';
 import { CancelOrderModal } from '../../components/kh/CancelOrderModal';
@@ -253,9 +254,9 @@ export default function KhOrdersPage() {
 
       {orders.detailError && <ErrorState message={orders.detailError.message} onRetry={orders.reload} />}
 
-      {orders.loading ? (
+      {orders.loading && orders.items.length === 0 ? (
         <PageSkeleton rows={4} />
-      ) : orders.error ? (
+      ) : orders.error && orders.items.length === 0 ? (
         <ErrorState message={orders.error.message} onRetry={orders.reload} />
       ) : orders.items.length === 0 ? (
         <EmptyState
@@ -271,28 +272,23 @@ export default function KhOrdersPage() {
         </div>
       )}
 
-      {orders.meta.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-1">
-          <button
-            type="button"
-            disabled={orders.page <= 1}
-            onClick={() => orders.setPage(orders.page - 1)}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
-          >
-            Trang trước
-          </button>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">
-            {orders.page}/{orders.meta.totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={orders.page >= orders.meta.totalPages}
-            onClick={() => orders.setPage(orders.page + 1)}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
-          >
-            Trang sau
-          </button>
-        </div>
+      {orders.items.length > 0 && (
+        <>
+          <div ref={orders.sentinelRef} aria-hidden="true" className="h-2" />
+          <ListFooter
+            page={orders.page}
+            pageSize={orders.pageSize}
+            meta={orders.meta}
+            shown={orders.items.length}
+            loadingMore={orders.loadingMore}
+            hasMore={orders.hasMore}
+            error={orders.error}
+            onPageSize={orders.setPageSize}
+            onGoto={orders.goToPage}
+            onRetry={orders.loadMore}
+            unit="đơn"
+          />
+        </>
       )}
     </div>
   );

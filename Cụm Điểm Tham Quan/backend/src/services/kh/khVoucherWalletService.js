@@ -4,6 +4,7 @@ const { withTransaction } = require('../../shared/utils/tx');
 const { notifyKh } = require('../../shared/services/notificationService');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
+const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 
 const KINDS = {
   san: {
@@ -96,12 +97,25 @@ async function purgeInvalid(khMa) {
   }
 }
 
-async function listWallet(khMa) {
+/**
+ * Kho voucher đã lưu: phân trang từ server theo `loai` (san|kdl) để FE cuộn tới đâu tải tới đó.
+ * `so_luong` trả kèm số lượng của cả 2 loại để hiển thị tiêu đề mục mà không phải gọi thêm.
+ */
+async function listWallet(khMa, query = {}) {
   await purgeInvalid(khMa);
-  const [san, kdl] = await Promise.all([model.listSavedSan(khMa), model.listSavedKdl(khMa)]);
+  const { page, pageSize, limit, offset } = parsePageParams(query);
+  const loai = query.loai === 'kdl' ? 'kdl' : 'san';
+  const [rows, soLuongSan, soLuongKdl] = await Promise.all([
+    model[loai === 'kdl' ? 'listSavedKdl' : 'listSavedSan'](khMa, limit, offset),
+    model.countSavedSan(khMa),
+    model.countSavedKdl(khMa),
+  ]);
+  const so_luong = { san: soLuongSan, kdl: soLuongKdl };
   return {
-    san: san.map((row) => decorate(row, 'san', new Set([row.ma]))),
-    kdl: kdl.map((row) => decorate(row, 'kdl', new Set([row.ma]))),
+    loai,
+    items: rows.map((row) => decorate(row, loai, new Set([row.ma]))),
+    meta: buildMeta(page, pageSize, so_luong[loai]),
+    so_luong,
   };
 }
 

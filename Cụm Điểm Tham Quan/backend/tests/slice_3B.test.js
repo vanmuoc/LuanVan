@@ -139,19 +139,35 @@ test('3B.4 Trạng thái: nhận type kdl, trả active + count; KDL không tồ
   });
 });
 
-test('3B.5 Danh sách tương tác: đủ 3 nhóm, mọi mục có slug giải mã đúng mã gốc', async () => {
+test('3B.5 Danh sách tương tác: mỗi lượt tải 1 nhóm theo `loai`, slug giải mã đúng mã gốc + số lượng 3 nhóm', async () => {
+  const calls = [];
   await withPatches(
     [
-      [model, 'listLikedDichVu', async () => [{ ...DV_ROW }]],
+      [model, 'listLikedDichVu', async (khMa, limit, offset) => {
+        calls.push(['dich-vu', khMa, limit, offset]);
+        return [{ ...DV_ROW }];
+      }],
       [model, 'listLikedDiemThamQuan', async () => [{ ...DTQ_ROW }]],
       [model, 'listFollowedKhuDuLich', async () => [{ ...KDL_ROW }]],
+      [model, 'countLikedDichVu', async () => 3],
+      [model, 'countLikedDiemThamQuan', async () => 2],
+      [model, 'countFollowedKhuDuLich', async () => 1],
     ],
     async () => {
-      const res = await service.getInteractions(KH);
-      assert.deepEqual(Object.keys(res).sort(), ['dich_vu', 'diem_tham_quan', 'khu_du_lich']);
-      assert.equal(decodeEntitySlug(res.dich_vu[0].dvkdl_slug), DV_ROW.dvkdl_ma);
-      assert.equal(decodeEntitySlug(res.diem_tham_quan[0].dtq_slug), DTQ_ROW.dtq_ma);
-      assert.equal(decodeEntitySlug(res.khu_du_lich[0].kdl_slug), KDL_ROW.kdl_ma);
+      const res = await service.getInteractions(KH, { page: '2', pageSize: '5' });
+      assert.deepEqual(calls[0], ['dich-vu', KH, 5, 5]);
+      assert.equal(res.loai, 'dich-vu');
+      assert.equal(decodeEntitySlug(res.items[0].dvkdl_slug), DV_ROW.dvkdl_ma);
+      assert.deepEqual(res.meta, { page: 2, pageSize: 5, total: 3, totalPages: 1 });
+      assert.deepEqual(res.so_luong, { dich_vu: 3, diem_tham_quan: 2, khu_du_lich: 1 });
+
+      const dtq = await service.getInteractions(KH, { loai: 'diem-tham-quan' });
+      assert.equal(dtq.loai, 'diem-tham-quan');
+      assert.equal(decodeEntitySlug(dtq.items[0].dtq_slug), DTQ_ROW.dtq_ma);
+
+      const kdl = await service.getInteractions(KH, { loai: 'khu-du-lich' });
+      assert.equal(kdl.loai, 'khu-du-lich');
+      assert.equal(decodeEntitySlug(kdl.items[0].kdl_slug), KDL_ROW.kdl_ma);
     }
   );
 });

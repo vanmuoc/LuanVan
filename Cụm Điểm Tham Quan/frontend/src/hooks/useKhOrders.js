@@ -1,44 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { khOrderService } from '../services/kh/khOrderService';
+import { useInfiniteList } from './useInfiniteList';
 import { toApiError } from '../config/http';
 
-const EMPTY_META = { page: 1, pageSize: 20, total: 0, totalPages: 0 };
-
-/** Danh sách đơn hàng của khách + chi tiết một đơn (vé, mã đối soát, tài khoản nhận tiền). */
+/** Danh sách đơn hàng (cuộn tải) + chi tiết một đơn (vé, mã đối soát, tài khoản nhận tiền). */
 export function useKhOrders() {
   const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState([]);
-  const [meta, setMeta] = useState(EMPTY_META);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const loader = useCallback(({ page, pageSize }) => khOrderService.list({
+    page, pageSize, trangthai: status || undefined,
+  }), [status]);
+  const list = useInfiniteList(loader);
+
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState(null);
   const detailTokenRef = useRef(null);
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await khOrderService.list({ page, pageSize: 10, trangthai: status || undefined });
-      setItems(Array.isArray(data?.items) ? data.items : []);
-      setMeta(data?.meta || EMPTY_META);
-      setError(null);
-    } catch (err) {
-      setItems([]);
-      setError(toApiError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [page, status]);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
+  const reload = list.reload;
 
   const changeStatus = useCallback((value) => {
     setStatus(value);
-    setPage(1);
   }, []);
 
   const select = useCallback(async (hdToken) => {
@@ -77,9 +58,7 @@ export function useKhOrders() {
 
   const cancelPreview = useCallback((hdToken) => khOrderService.cancelPreview(hdToken), []);
 
-  // Hủy xong trả kết quả ngay cho modal, rồi nạp lại danh sách + chi tiết ở nền.
-  // Không dùng `select` (bật `detailLoading`) vì trang sẽ unmount modal và mất màn hình
-  // "Đơn hàng đã hủy"; `refreshDetail` cập nhật chi tiết mà không nháy trang.
+  // Hủy xong trả kết quả ngay cho modal, rồi nạp lại danh sách (về trang 1) + chi tiết ở nền.
   const cancel = useCallback(async (hdToken, payload) => {
     const result = await khOrderService.cancel(hdToken, payload);
     reload();
@@ -95,17 +74,22 @@ export function useKhOrders() {
 
   return {
     status,
-    page,
-    items,
-    meta,
-    loading,
-    error,
+    changeStatus,
+    items: list.items,
+    meta: list.meta,
+    page: list.page,
+    pageSize: list.pageSize,
+    loading: list.loading,
+    loadingMore: list.loadingMore,
+    error: list.error,
+    hasMore: list.hasMore,
+    sentinelRef: list.sentinelRef,
+    goToPage: list.goToPage,
+    setPageSize: list.setPageSize,
+    reload,
     detail,
     detailLoading,
     detailError,
-    reload,
-    changeStatus,
-    setPage,
     select,
     refreshDetail,
     simulateSePay,

@@ -46,20 +46,33 @@ const savedKdlIds = async (khMa) => (await db.query(
   [khMa]
 )).rows.map((r) => r.mgg_kdl_ma);
 
-const listSavedSan = async (khMa) => (await db.query(
+const listSavedSan = async (khMa, limit = null, offset = 0) => (await db.query(
   `SELECT ${SAN_COLS}, w.kmggkh_thoidiem AS luu_luc
    FROM kho_mggs_kh w JOIN magiamgiasan v ON v.mgg_san_ma = w.mgg_san_ma
-   WHERE w.kh_ma = $1 ORDER BY w.kmggkh_thoidiem DESC`,
-  [khMa]
+   WHERE w.kh_ma = $1 ORDER BY w.kmggkh_thoidiem DESC${limit ? ' LIMIT $2 OFFSET $3' : ''}`,
+  limit ? [khMa, limit, offset] : [khMa]
 )).rows;
 
-const listSavedKdl = async (khMa) => (await db.query(
+const listSavedKdl = async (khMa, limit = null, offset = 0) => (await db.query(
   `SELECT ${KDL_COLS}, w.kmggkdl_thoidiem AS luu_luc
    FROM kho_mggkdl_kh w JOIN magiamgiakhudulich v ON v.mgg_kdl_ma = w.mgg_kdl_ma
    JOIN khudulich k ON k.kdl_ma = v.kdl_ma
-   WHERE w.kh_ma = $1 ORDER BY w.kmggkdl_thoidiem DESC`,
-  [khMa]
+   WHERE w.kh_ma = $1 ORDER BY w.kmggkdl_thoidiem DESC${limit ? ' LIMIT $2 OFFSET $3' : ''}`,
+  limit ? [khMa, limit, offset] : [khMa]
 )).rows;
+
+// Đếm cùng điều kiện JOIN với 2 hàm list ở trên để `meta.total` khớp số dòng thực trả về.
+const countSavedSan = async (khMa) => Number((await db.query(
+  `SELECT COUNT(*)::int AS total FROM kho_mggs_kh w
+   JOIN magiamgiasan v ON v.mgg_san_ma = w.mgg_san_ma WHERE w.kh_ma = $1`,
+  [khMa]
+)).rows[0]?.total || 0);
+
+const countSavedKdl = async (khMa) => Number((await db.query(
+  `SELECT COUNT(*)::int AS total FROM kho_mggkdl_kh w
+   JOIN magiamgiakhudulich v ON v.mgg_kdl_ma = w.mgg_kdl_ma WHERE w.kh_ma = $1`,
+  [khMa]
+)).rows[0]?.total || 0);
 
 const saveSan = (ma, khMa, client = db) => client.query(
   `INSERT INTO kho_mggs_kh (kh_ma, mgg_san_ma) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -112,6 +125,6 @@ const deleteInvalidKdl = (khMa, client = db) => client.query(
 
 module.exports = {
   listActiveSan, listActiveKdl, findActiveSan, findActiveKdl, savedSanIds, savedKdlIds,
-  listSavedSan, listSavedKdl, saveSan, saveKdl, unsaveSan, unsaveKdl,
+  listSavedSan, listSavedKdl, countSavedSan, countSavedKdl, saveSan, saveKdl, unsaveSan, unsaveKdl,
   listInvalidSan, listInvalidKdl, deleteInvalidSan, deleteInvalidKdl,
 };

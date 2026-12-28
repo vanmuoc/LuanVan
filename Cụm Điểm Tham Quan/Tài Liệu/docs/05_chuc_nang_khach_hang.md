@@ -111,6 +111,7 @@
 - **Điều kiện chặn (Validate):** Mục phải đang ở trạng thái `DA_DUYET`.
 - **Xử lý chính:** Thêm hoặc xóa dòng `(dvkdl_ma/dtq_ma, kh_ma)` trong bảng thích tương ứng.
 - **Hệ quả kéo theo:** Đồng bộ lại cột đếm `dvkdl_luotthich` / `dtq_luotthich`.
+- **Tải dần (cuộn):** Trang Yêu thích tải riêng từng tab qua `GET /kh/tuong-tac?loai=dich-vu|diem-tham-quan|khu-du-lich&page=…&pageSize=…`; cuộn tới cuối danh sách tự nạp trang tiếp và **nối vào cuối** (không nháy skeleton), badge số lượng 3 tab lấy từ `so_luong` trong cùng response. Footer cho chọn số dòng (12/24/48) và nhảy tới trang bất kỳ.
 
 ### [KH-07] Theo dõi / Bỏ theo dõi Khu du lịch
 
@@ -122,6 +123,7 @@
 - **Điều kiện chặn (Validate):** `kdl_ma` phải tồn tại.
 - **Xử lý chính:** Thêm hoặc xóa dòng `(kdl_ma, kh_ma)` trong `kh_theodoi_kdl`.
 - **Hệ quả kéo theo:** Cập nhật bộ đếm `khudulich.kdl_theodoi`; khách bắt đầu (hoặc ngừng) nhận `thongbao_kh` tự động từ KDL đó.
+- **Tải dần (cuộn):** Tab "KDL đang theo dõi" dùng chung `GET /kh/tuong-tac?loai=khu-du-lich&page=…&pageSize=…`; cuộn tới cuối tự nạp trang tiếp và nối vào cuối danh sách.
 
 ### [KH-08] Xem & Lưu mã giảm giá vào kho cá nhân (Sàn & KDL)
 
@@ -132,6 +134,7 @@
 - **Giao diện / Đầu vào:** Bấm "Lưu mã" trên danh sách voucher của Sàn hoặc của KDL; xem trang "Kho voucher của tôi".
 - **Điều kiện chặn (Validate):** Mã phải đang khả dụng (`trangthai = TRUE`, `NOW()` nằm trong khoảng hiệu lực, `soluongconlai > 0` — chưa kiểm tra `tongtien` đơn lúc lưu); không lưu trùng mã đã có trong kho.
 - **Xử lý chính:** Ghi bản ghi vào `kho_mggs_kh` (mã sàn) hoặc `kho_mggkdl_kh` (mã KDL). Khi khách mở Kho voucher (hoặc qua tiến trình dọn định kỳ / sự kiện tắt mã), các mã đã hết hạn hoặc không còn hiệu lực sẽ tự động được gửi `thongbao_kh` báo cho khách rồi xóa khỏi `kho_mggs_kh` / `kho_mggkdl_kh`.
+- **Tải dần (cuộn):** Trang Kho Voucher giữ 2 mục xếp dọc (*Voucher toàn sàn* / *Ưu đãi từ Khu du lịch*), mỗi mục tải độc lập qua `GET /kh/kho-ma?loai=san|kdl&page=…&pageSize=…` (kèm `so_luong` của cả 2 loại); cuộn tới cuối mục nào tự nạp tiếp mục đó và nối vào cuối, bỏ lưu thì dòng biến mất ngay và số lượng mục giảm tại chỗ.
 - **Hệ quả kéo theo:** Không trừ `soluongconlai` lúc lưu vào kho (chỉ kiểm tra điều kiện đơn tối thiểu và khóa dòng trừ `soluongconlai` thật khi bấm Đặt đơn).
 
 ---
@@ -210,6 +213,7 @@
 - **Điều kiện chặn (Validate):** Chỉ được xem hóa đơn có `kh_ma = req.auth.kh_ma`.
 - **Xử lý chính:** Hiển thị tổng tiền dịch vụ, tổng tiền điểm tham quan, giảm giá, phụ phí, phần tách theo từng KDL kèm **trạng thái & tiến độ check-in vé của từng KDL (`Đã check-in X/Y vé`)**, lịch sử trạng thái đơn tổng (`chitiettrangthai_hdkdl`) và danh sách phiếu hoàn tiền `hoantien_kdl` (cả hoàn tiền thừa hủy đơn lẫn hoàn sự cố, kèm ảnh minh chứng chuyển tiền `ht_kdl_hinhanh` và cụm nút xác nhận nhận tiền của `[KH-15]`); mọi tên KDL, DV, DTQ bấm vào đều mở trang chi tiết ở **tab mới**. Phần KDL nào đang `CHO_THANH_TOAN` thì hiện mã **QR VietQR của chính KDL đó** (`thongtinnhantien_kdl` + `hdtkdl_madoisoat`, tự động cập nhật sang `DA_THANH_TOAN` ngay khi SePay nhận tiền); phần KDL nào đã `DA_THANH_TOAN` hoặc `HOAN_THANH` thì hiển thị danh sách **Mã vé điện tử (`ve_dv_kdl_ma`, `ve_dtq_kdl_ma`) kèm QR từng vé** và nút nổi bật **"Xuất trình vé"** mở thẳng chế độ thẻ vé toàn màn hình `[KH-19]`.
 - **Hệ quả kéo theo:** Không có.
+- **Tải dần (cuộn):** Danh sách đơn nạp theo trang (mặc định 12 dòng, chọn 12/24/48 ở footer); cuộn tới cuối tự nạp trang tiếp và nối vào cuối, footer cho chọn số dòng và nhảy tới trang bất kỳ. Đổi bộ lọc trạng thái thì quay về trang 1.
 
 ### [KH-19] Xuất trình vé điện tử tại cổng Khu du lịch
 
@@ -283,4 +287,5 @@
 - **Giao diện / Đầu vào:** Xem danh sách thông báo (lọc tất cả / chưa đọc, phân trang), mở đọc chi tiết hoặc bấm "Đánh dấu tất cả đã đọc".
 - **Điều kiện chặn (Validate):** Chỉ đọc/cập nhật thông báo có `kh_ma = req.auth.kh_ma`.
 - **Xử lý chính:** Trả nội dung thông báo kèm danh sách file (`thongbao_kh_file`) và ảnh sắp theo `tbkhh_thutu` (`thongbao_kh_hinh_anh`); đặt `tbkh_daxem = TRUE`, `tbkh_thoidiemxem = NOW()` khi mở xem.
-- **Hệ quả kéo theo:** Cập nhật số lượng thông báo chưa đọc trên thanh Header.
+- **Hệ quả kéo theo:** Cập nhật số lượng thông báo chưa đọc trên thanh Header (đánh dấu đã đọc cập nhật tại chỗ, không nạp lại cả trang nên không mất vị trí cuộn).
+- **Tải dần (cuộn):** Hộp thư cuộn tới đâu tải tới đó qua `GET /kh/thong-bao?page=…&pageSize=…`; dòng vừa đánh dấu đã đọc vẫn nằm trong danh sách (mờ đi) cho tới khi đổi bộ lọc hoặc tải lại.

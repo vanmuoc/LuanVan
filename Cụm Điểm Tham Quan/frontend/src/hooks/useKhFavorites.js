@@ -1,56 +1,41 @@
 import { useCallback, useEffect, useState } from 'react';
 import { khSocialService } from '../services/kh/khSocialService';
-import { toApiError } from '../config/http';
+import { useInfiniteList } from './useInfiniteList';
 
-const EMPTY = { dich_vu: [], diem_tham_quan: [], khu_du_lich: [] };
-const LIST_KEY = {
-  'dich-vu': 'dich_vu',
-  'diem-tham-quan': 'diem_tham_quan',
-  'khu-du-lich': 'khu_du_lich',
-};
-const SLUG_KEY = {
-  'dich-vu': 'dvkdl_slug',
-  'diem-tham-quan': 'dtq_slug',
-  'khu-du-lich': 'kdl_slug',
-};
+const LOAI = { dich_vu: 'dich-vu', diem_tham_quan: 'diem-tham-quan', khu_du_lich: 'khu-du-lich' };
+const SLUG_KEY = { 'dich-vu': 'dvkdl_slug', 'diem-tham-quan': 'dtq_slug', 'khu-du-lich': 'kdl_slug' };
+const EMPTY_COUNTS = { dich_vu: 0, diem_tham_quan: 0, khu_du_lich: 0 };
 
-/** Nạp 3 nhóm tương tác của Khách hàng và bỏ nhanh một mục khỏi danh sách. */
+/** 3 tab Yêu thích/Đang theo dõi: mỗi tab cuộn tới đâu tải tới đó, số lượng lấy từ BE. */
 export function useKhFavorites() {
-  const [data, setData] = useState(EMPTY);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await khSocialService.getInteractions();
-      setData({
-        dich_vu: res?.dich_vu || [],
-        diem_tham_quan: res?.diem_tham_quan || [],
-        khu_du_lich: res?.khu_du_lich || [],
-      });
-      setError(null);
-    } catch (err) {
-      setError(toApiError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [tab, setTabState] = useState('dich_vu');
+  const loader = useCallback(({ page, pageSize }) => khSocialService.getInteractions({
+    loai: LOAI[tab], page, pageSize,
+  }), [tab]);
+  const list = useInfiniteList(loader);
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
+  const { payload, updateItems, adjustTotal, items, page, goToPage, refreshLoaded } = list;
 
   useEffect(() => {
-    reload();
-  }, [reload]);
+    if (payload?.so_luong) setCounts(payload.so_luong);
+  }, [payload]);
+
+  const setTab = useCallback((next) => {
+    if (LOAI[next]) setTabState(next);
+  }, []);
 
   const remove = useCallback(async (type, slug) => {
     const res = await khSocialService.remove(type, slug);
-    const listKey = LIST_KEY[type];
-    const slugKey = SLUG_KEY[type];
-    setData((prev) => ({
-      ...prev,
-      [listKey]: (prev[listKey] || []).filter((item) => item[slugKey] !== slug),
-    }));
+    const key = type === 'khu-du-lich' ? 'khu_du_lich' : type;
+    updateItems((items) => items.filter((item) => item[SLUG_KEY[type]] !== slug));
+    adjustTotal(-1);
+    setCounts((prev) => ({ ...prev, [key]: Math.max(0, (prev[key] || 0) - 1) }));
+    // Xoá dòng cuối cùng của một trang đã chọn ⇒ lùi về trang trước; còn lại thì nạp lại khoảng trang
+    // đang hiển thị để không bị lệch offset (mục kế tiếp bị nhảy cóc).
+    if (items.length <= 1 && page > 1) goToPage(page - 1);
+    else refreshLoaded();
     return res;
-  }, []);
+  }, [updateItems, adjustTotal, items.length, page, goToPage, refreshLoaded]);
 
-  return { data, loading, error, reload, remove };
+  return { tab, setTab, counts, remove, ...list };
 }

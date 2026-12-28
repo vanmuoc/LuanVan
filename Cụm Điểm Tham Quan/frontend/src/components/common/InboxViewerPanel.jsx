@@ -1,8 +1,9 @@
-import { Bell, CheckCheck, ChevronLeft, ChevronRight, Loader2, Paperclip } from 'lucide-react';
+import { Bell, CheckCheck, Paperclip } from 'lucide-react';
 import { useInbox } from '../../hooks/useInbox';
 import { useToast } from '../../contexts/ToastContext';
 import { EmptyState, ErrorState } from './EmptyState';
 import { PageSkeleton } from './PageSkeleton';
+import { ListFooter } from './ListFooter';
 import { formatDateTimeVN, getUploadFileName, resolveMediaUrl } from '../../utils/formatters';
 
 function Attachments({ files, images }) {
@@ -83,9 +84,9 @@ export function InboxViewerPanel({ role, title, subtitle, emptyText }) {
         ))}
       </div>
 
-      {inbox.loading ? (
+      {inbox.loading && inbox.items.length === 0 ? (
         <PageSkeleton rows={3} />
-      ) : inbox.error ? (
+      ) : inbox.error && inbox.items.length === 0 ? (
         <ErrorState message={inbox.error.message} onRetry={inbox.reload} />
       ) : inbox.items.length === 0 ? (
         <EmptyState icon={Bell} title="Hộp thư đang trống" description={emptyText} />
@@ -114,16 +115,23 @@ export function InboxViewerPanel({ role, title, subtitle, emptyText }) {
         </ul>
       )}
 
-      {inbox.meta.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-1">
-          <button type="button" disabled={inbox.page <= 1} onClick={() => inbox.setPage(inbox.page - 1)} className="rounded-lg border border-slate-300 p-1.5 text-slate-600 disabled:opacity-40">
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">{inbox.page}/{inbox.meta.totalPages}</span>
-          <button type="button" disabled={inbox.page >= inbox.meta.totalPages} onClick={() => inbox.setPage(inbox.page + 1)} className="rounded-lg border border-slate-300 p-1.5 text-slate-600 disabled:opacity-40">
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+      {inbox.items.length > 0 && (
+        <>
+          <div ref={inbox.sentinelRef} aria-hidden="true" className="h-2" />
+          <ListFooter
+            page={inbox.page}
+            pageSize={inbox.pageSize}
+            meta={inbox.meta}
+            shown={inbox.items.length}
+            loadingMore={inbox.loadingMore}
+            hasMore={inbox.hasMore}
+            error={inbox.error}
+            onPageSize={inbox.setPageSize}
+            onGoto={inbox.goToPage}
+            onRetry={inbox.loadMore}
+            unit="thông báo"
+          />
+        </>
       )}
     </div>
   );

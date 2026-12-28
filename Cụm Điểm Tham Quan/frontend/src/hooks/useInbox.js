@@ -1,59 +1,38 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { inboxService } from '../services/common/inboxService';
-import { toApiError } from '../config/http';
+import { useInfiniteList } from './useInfiniteList';
 
-const EMPTY_META = { page: 1, pageSize: 20, total: 0, totalPages: 1 };
 // Đồng bộ badge chuông ngay khi đọc thư (layout và trang hộp thư là 2 cây component tách biệt).
 const INBOX_EVENT = 'inbox:unread-changed';
 const notifyInboxChanged = () => {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(INBOX_EVENT));
 };
 
-/** [KH-17] / [KDL-16] / [SAN-12] Danh sách hộp thư + đánh dấu đã đọc của chính vai trò. */
+/** [KH-17] / [KDL-16] / [SAN-12] Danh sách hộp thư + đánh dấu đã đọc (cuộn tới đâu tải tới đó). */
 export function useInbox(role) {
   const [status, setStatusState] = useState('');
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState([]);
-  const [meta, setMeta] = useState(EMPTY_META);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const seqRef = useRef(0);
+  const loader = useCallback(({ page, pageSize }) => inboxService.list(role, {
+    page, pageSize, ...(status ? { trang_thai: status } : {}),
+  }), [role, status]);
+  const list = useInfiniteList(loader);
+  const { updateItems } = list;
 
-  const load = useCallback(async () => {
-    const seq = ++seqRef.current;
-    setLoading(true);
-    try {
-      const params = { page, pageSize: 20 };
-      if (status) params.trang_thai = status;
-      const res = await inboxService.list(role, params);
-      if (seqRef.current !== seq) return;
-      setItems(res?.data || []);
-      setMeta(res?.meta || EMPTY_META);
-      setError(null);
-    } catch (err) {
-      if (seqRef.current !== seq) return;
-      setError(toApiError(err));
-    } finally {
-      if (seqRef.current === seq) setLoading(false);
-    }
-  }, [role, status, page]);
+  const setStatus = useCallback((next) => { setStatusState(next); }, []);
 
-  useEffect(() => { load(); }, [load]);
-
-  const setStatus = useCallback((next) => { setStatusState(next); setPage(1); }, []);
   const markRead = useCallback(async (token) => {
     await inboxService.markRead(role, token);
     notifyInboxChanged();
-    await load();
-  }, [role, load]);
+    updateItems((items) => items.map((item) => (item.token === token ? { ...item, da_xem: true } : item)));
+  }, [role, updateItems]);
+
   const markAll = useCallback(async () => {
     const res = await inboxService.markAll(role);
     notifyInboxChanged();
-    await load();
+    updateItems((items) => items.map((item) => (item.da_xem ? item : { ...item, da_xem: true })));
     return res;
-  }, [role, load]);
+  }, [role, updateItems]);
 
-  return { status, setStatus, page, setPage, items, meta, loading, error, reload: load, markRead, markAll };
+  return { status, setStatus, ...list, markRead, markAll };
 }
 
 /** Đếm số thông báo chưa đọc cho badge chuông trên header. */

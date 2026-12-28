@@ -191,8 +191,10 @@ test('3C.5 Kho voucher: dọn mã hết hiệu lực, gửi thông báo và tr�
         purged = true;
       }],
       [khModel, 'deleteInvalidKdl', async () => {}],
-      [khModel, 'listSavedSan', async () => [{ ...SAN_ROW }]],
-      [khModel, 'listSavedKdl', async () => [{ ...KDL_VOUCHER_ROW }]],
+      [khModel, 'listSavedSan', async (khMa, limit, offset) => [{ ...SAN_ROW }]],
+      [khModel, 'listSavedKdl', async (khMa, limit, offset) => [{ ...KDL_VOUCHER_ROW }]],
+      [khModel, 'countSavedSan', async () => 1],
+      [khModel, 'countSavedKdl', async () => 1],
       [db, 'query', async (sql) => {
         captured.push(sql);
         return { rows: [], rowCount: 0 };
@@ -200,14 +202,19 @@ test('3C.5 Kho voucher: dọn mã hết hiệu lực, gửi thông báo và tr�
       [db, 'connect', async () => fakeClient(captured)],
     ],
     async () => {
-      const res = await khService.listWallet(KH_ID);
-      assert.equal(res.san.length, 1);
-      assert.equal(res.kdl.length, 1);
-      assert.equal(res.san[0].da_luu, true);
-      assert.ok(!('ma' in res.san[0]));
-      assert.ok(!('kdl_ma' in res.kdl[0]));
-      assert.equal(decodeEntitySlug(res.san[0].voucher_token), 'MGGSAN000001');
-      assert.equal(decodeEntitySlug(res.kdl[0].kdl_slug), KDL_ID);
+      const san = await khService.listWallet(KH_ID, { loai: 'san', page: '1', pageSize: '12' });
+      assert.equal(san.loai, 'san');
+      assert.equal(san.items.length, 1);
+      assert.equal(san.items[0].da_luu, true);
+      assert.ok(!('ma' in san.items[0]));
+      assert.equal(decodeEntitySlug(san.items[0].voucher_token), 'MGGSAN000001');
+      assert.deepEqual(san.meta, { page: 1, pageSize: 12, total: 1, totalPages: 1 });
+      assert.deepEqual(san.so_luong, { san: 1, kdl: 1 });
+
+      const kdl = await khService.listWallet(KH_ID, { loai: 'kdl' });
+      assert.equal(kdl.loai, 'kdl');
+      assert.ok(!('kdl_ma' in kdl.items[0]));
+      assert.equal(decodeEntitySlug(kdl.items[0].kdl_slug), KDL_ID);
     }
   );
   assert.equal(purged, true);
@@ -277,9 +284,9 @@ test('3C.7 HTTP: công khai xem voucher, kho mã bắt buộc KH, route KDL/Sàn
           calls.push(['public', khMa]);
           return { san: [], kdl: [] };
         }],
-        [khService, 'listWallet', async (khMa) => {
-          calls.push(['wallet', khMa]);
-          return { san: [], kdl: [] };
+        [khService, 'listWallet', async (khMa, query) => {
+          calls.push(['wallet', khMa, { ...query }]);
+          return { loai: 'kdl', items: [], meta: { page: 2, pageSize: 5, total: 0, totalPages: 0 }, so_luong: { san: 0, kdl: 0 } };
         }],
         [khService, 'save', async (khMa, loai, token) => {
           calls.push(['save', khMa, loai, token]);
@@ -301,7 +308,7 @@ test('3C.7 HTTP: công khai xem voucher, kho mã bắt buộc KH, route KDL/Sàn
 
         assert.equal((await fetch(`${base}/kh/kho-ma`)).status, 401);
         assert.equal((await fetch(`${base}/kh/kho-ma`, { headers: { Authorization: `Bearer ${kdlToken}` } })).status, 403);
-        assert.equal((await fetch(`${base}/kh/kho-ma`, { headers: khHeaders })).status, 200);
+        assert.equal((await fetch(`${base}/kh/kho-ma?loai=kdl&page=2&pageSize=5`, { headers: khHeaders })).status, 200);
         const saveRes = await fetch(`${base}/kh/kho-ma/luu`, {
           method: 'POST',
           headers: { ...khHeaders, 'Content-Type': 'application/json' },
@@ -321,7 +328,7 @@ test('3C.7 HTTP: công khai xem voucher, kho mã bắt buộc KH, route KDL/Sàn
   assert.deepEqual(calls, [
     ['public', null],
     ['public', KH_ID],
-    ['wallet', KH_ID],
+    ['wallet', KH_ID, { loai: 'kdl', page: '2', pageSize: '5' }],
     ['save', KH_ID, 'kdl', 'tok'],
     ['kdl', KDL_ID],
     ['san', SAN_ID],

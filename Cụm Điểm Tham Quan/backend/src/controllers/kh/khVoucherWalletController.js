@@ -9,7 +9,7 @@ async function listPublic(req, res) {
 }
 
 async function listWallet(req, res) {
-  return ok(res, await service.listWallet(req.auth.kh_ma));
+  return ok(res, await service.listWallet(req.auth.kh_ma, req.query));
 }
 
 async function save(req, res) {

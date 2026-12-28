@@ -191,6 +191,7 @@
 - **Điều kiện chặn (Validate):** Chỉ thuộc `req.auth.stmdtdl_ma`.
 - **Xử lý chính:** Khi mở đọc chi tiết đặt `tbs_daxem = TRUE`, `tbs_thoidiemxem = NOW()`.
 - **Hệ quả kéo theo:** Giảm số đếm thông báo chưa đọc trên thanh Header Admin.
+- **Tải dần (cuộn):** Hộp thư cuộn tới đâu tải tới đó qua `GET /san/thong-bao?page=…&pageSize=…`; footer cho chọn số dòng (12/24/48) và nhảy tới trang bất kỳ. Đánh dấu đã đọc cập nhật tại chỗ, không nạp lại cả trang.
 
 ### [SAN-13] Gửi thông báo / cảnh báo chủ động tới KDL hoặc Khách hàng
 - **Actor:** SAN
