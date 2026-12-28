@@ -1,5 +1,11 @@
 const db = require('../../config/db');
 
+// Mỗi lịch trình chỉ có tối đa 1 hóa đơn (UNIQUE lt_ma) và hóa đơn không xóa cứng được.
+const existsByItinerary = async (ltMa, client = db) => (await client.query(
+  'SELECT 1 FROM hoadonkhudulich WHERE lt_ma = $1 LIMIT 1',
+  [ltMa]
+)).rows.length > 0;
+
 const insertParent = async (data, client = db) => (await client.query(
   `INSERT INTO hoadonkhudulich
      (hd_kdl_ma, hd_kdl_thoidiemlap, hd_kdl_ghichu, hd_kdl_tongtiendichvu,
@@ -76,6 +82,7 @@ const insertVeDtq = (data, client = db) => client.query(
 );
 
 module.exports = {
+  existsByItinerary,
   insertParent,
   insertSub,
   insertParentStatus,

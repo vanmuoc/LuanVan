@@ -288,9 +288,10 @@ test('11.9 Đơn hàng đã tạo không bị tính lại chiết khấu khi ph�
     ],
     async () => {
       const data = await orderQuery.detail('KH000001', token);
-      assert.equal(data.tong.chiet_khau_dv, '10000.00');
-      assert.equal(data.tong.chiet_khau_dtq, '5000.00');
-      assert.equal(data.don_con[0].tien_kdl_thuc_nhan, '135000.00');
+      // Khách tuyệt đối không thấy phí chiết khấu Sàn hay phần KDL thực nhận.
+      assert.equal('chiet_khau_dv' in data.tong, false);
+      assert.equal('chiet_khau_dtq' in data.tong, false);
+      assert.equal('tien_kdl_thuc_nhan' in data.don_con[0], false);
       assert.equal(data.don_con[0].items[0].dongia, '100000.00');
       assert.equal('pcks_phantram' in data.don_con[0].items[0], false);
     }

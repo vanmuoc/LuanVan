@@ -11,7 +11,6 @@ const {
   validateSanLogin,
   validateSanUpdateProfile,
   validateSanChangePassword,
-  validateSanBankAccount,
 } = require('../../validators/san/sanAuthValidator');
 
 const publicRouter = express.Router();
@@ -22,10 +21,7 @@ protectedRouter.use(verifyToken, requireRole(ROLES.SAN));
 protectedRouter.get('/cau-hinh', ctrl.getProfile);
 protectedRouter.put('/cau-hinh', validate(validateSanUpdateProfile), ctrl.updateProfile);
 protectedRouter.put('/doi-mat-khau', validate(validateSanChangePassword), ctrl.changePassword);
-protectedRouter.get('/tai-khoan-nhan-tien', ctrl.listBankAccounts);
-protectedRouter.post('/tai-khoan-nhan-tien', validate(validateSanBankAccount), ctrl.createBankAccount);
-protectedRouter.put('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', validate(validateSanBankAccount), ctrl.updateBankAccount);
-protectedRouter.delete('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', ctrl.deleteBankAccount);
+protectedRouter.use('/tai-khoan-nhan-tien', require('./sanBankRoutes'));
 protectedRouter.use(catalogRouter);
 protectedRouter.use(moderationRouter);
 protectedRouter.use('/ma-giam-gia', voucherRouter);

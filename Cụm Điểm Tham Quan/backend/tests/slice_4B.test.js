@@ -170,7 +170,6 @@ test('4B.3 Xem trước: server tính bảng tiền, trả voucher khả dụng 
   assert.deepEqual(data.totals, {
     tong_dich_vu: '220000.00',
     tong_diem_tham_quan: '50000.00',
-    tong_chieckhau: '20000.00',
     giam_kdl: '22000.00',
     giam_san: '13500.00',
     thanh_toan: '234500.00',
@@ -336,6 +335,7 @@ test('4B.7 Đơn 0đ một phần: chỉ KDL 0đ được phát hành vé, đơn
 test('4B.8 Chặn đặt đơn: lịch trình đã đặt, đang có đơn treo, thiếu tài khoản SePay', async () => {
   const cases = [
     ['đã đặt', [[lockModel, 'findItinerary', async () => ({ ...LT, lt_dadat: true })]], 409, 'CONFLICT'],
+    ['đã có hóa đơn', [[orderModel, 'existsByItinerary', async () => true]], 409, 'CONFLICT'],
     ['đơn treo', [[lockModel, 'hasPendingOrder', async () => true]], 409, 'CONFLICT'],
     ['thiếu payee', [[lockModel, 'missingPayeeKdls', async () => ['KDL000002']]], 422, 'VALIDATION_ERROR'],
   ];

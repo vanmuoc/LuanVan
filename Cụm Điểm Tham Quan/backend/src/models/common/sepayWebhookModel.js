@@ -12,6 +12,15 @@ const findPayeeByToken = async (token) => (await db.query(
   [token]
 )).rows[0] || null;
 
+// Token webhook phải là duy nhất trên phạm vi cả KDL lẫn Sàn (tra cứu union khi nhận webhook).
+const isWebhookTokenTaken = async (token, client = db) => (await client.query(
+  `SELECT 1 FROM thongtinnhantien_kdl WHERE ttnt_kdl_webhook_token = $1
+   UNION ALL
+   SELECT 1 FROM thongtinnhantien_stmdtdl WHERE ttnt_stmdtdl_webhook_token = $1
+   LIMIT 1`,
+  [token]
+)).rows.length > 0;
+
 // Tài khoản mặc định của KDL (dùng cho endpoint giả lập SePay ở môi trường dev).
 const findDefaultPayeeByKdl = async (kdlMa) => (await db.query(
   `SELECT 'kdl' AS loai, kdl_ma AS owner_ma, ttnt_kdl_sotaikhoan AS sotaikhoan,
@@ -41,8 +50,19 @@ const updateResult = (gdspMa, madoisoat, dakhop, ketqua, client = db) => client.
   [gdspMa, madoisoat, dakhop, ketqua]
 );
 
-// Khóa dòng phần đơn trước rồi mới đọc thông tin hiển thị: 2 webhook đồng thời không thể cùng phát hành vé.
+// NC-04: khóa đơn cha TRƯỚC rồi mới khóa dòng phần đơn — cùng thứ tự với luồng hủy giữ chỗ
+// nên webhook và job hết hạn không thể deadlock, cũng không thể vừa hủy vừa phát hành vé.
 const findInvoiceByMadoisoat = async (madoisoat, kdlMa, client = db) => {
+  const found = (await client.query(
+    `SELECT hd_kdl_ma, kdl_ma FROM hoadonkdltheokdl
+     WHERE hdtkdl_madoisoat = $1 AND kdl_ma = $2`,
+    [madoisoat, kdlMa]
+  )).rows[0];
+  if (!found) return null;
+  await client.query(
+    'SELECT hd_kdl_ma FROM hoadonkhudulich WHERE hd_kdl_ma = $1 FOR UPDATE',
+    [found.hd_kdl_ma]
+  );
   const sub = (await client.query(
     `SELECT hd_kdl_ma, kdl_ma, hdtkdl_tongtienthanhtoan
      FROM hoadonkdltheokdl
@@ -103,6 +123,7 @@ const insertParentStatus = (hdMa, ttdMa, thoidiem, ghichu, client = db) => clien
 
 module.exports = {
   findPayeeByToken,
+  isWebhookTokenTaken,
   findDefaultPayeeByKdl,
   insertTransaction,
   updateResult,

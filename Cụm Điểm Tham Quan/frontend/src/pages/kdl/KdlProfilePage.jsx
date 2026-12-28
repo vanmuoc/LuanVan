@@ -28,6 +28,7 @@ export default function KdlProfilePage() {
     makeMainImage,
     deleteImage,
     deleteVideo,
+    issueBankWebhookToken,
     saveBank,
     deleteBank,
   } = useKdlProfile();
@@ -195,6 +196,7 @@ export default function KdlProfilePage() {
         <KdlSePayBankSection
           accounts={bankAccounts}
           banks={nganHangList}
+          onIssueWebhookToken={issueBankWebhookToken}
           onSave={saveBank}
           onDelete={deleteBank}
           onSuccess={(msg) => toast.success(msg)}

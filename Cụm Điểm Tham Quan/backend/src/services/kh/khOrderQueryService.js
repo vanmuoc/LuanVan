@@ -5,6 +5,7 @@ const { encodeEntitySlug, decodeEntitySlug } = require('../../shared/utils/slugT
 const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 const { fail } = require('./checkoutShared');
 const { ERROR_CODES } = require('../../shared/errors/codes');
+const { describePayment } = require('./orderPaymentWindowHelper');
 
 const STATUSES = new Set(['CHO_THANH_TOAN', 'DA_THANH_TOAN', 'HOAN_THANH', 'DA_HUY']);
 
@@ -104,11 +105,14 @@ async function detail(khMa, hdToken) {
   const ticketsByKdl = groupTickets(tickets);
   const { latest, history } = groupStatuses(subStatuses);
   const bankByKdl = new Map(banks.map((bank) => [bank.kdl_ma, bank]));
+  const trangThai = parentStatuses.at(-1)?.ttd_ma || 'CHO_THANH_TOAN';
+  const payment = describePayment(order, latest, subOrders, trangThai);
   return {
     hd_token: encodeEntitySlug(order.lt_ten, order.hd_kdl_ma),
     thoidiemlap: order.hd_kdl_thoidiemlap,
     ghichu: order.hd_kdl_ghichu,
-    trang_thai: parentStatuses.at(-1)?.ttd_ma || 'CHO_THANH_TOAN',
+    trang_thai: trangThai,
+    ...payment,
     lt: {
       lt_ten: order.lt_ten,
       lt_ngaybatdau: order.lt_ngaybatdau,
@@ -117,8 +121,6 @@ async function detail(khMa, hdToken) {
     tong: {
       tong_dich_vu: order.hd_kdl_tongtiendichvu,
       tong_diem_tham_quan: order.hd_kdl_tongtiendiemthamquan,
-      chiet_khau_dv: order.hd_kdl_tongtienchieckhaudv,
-      chiet_khau_dtq: order.hd_kdl_tongtienchieckhaudtq,
       phu_phi: order.hd_kdl_tongtienphuphi,
       giam_kdl: order.hd_kdl_tongtiengiamkdl,
       giam_san: order.hd_kdl_tongtiengiamsan,
@@ -131,19 +133,18 @@ async function detail(khMa, hdToken) {
     })),
     don_con: subOrders.map((sub) => {
       const bank = bankByKdl.get(sub.kdl_ma);
+      const subStatus = latest.get(sub.kdl_ma) || 'CHO_THANH_TOAN';
       return {
         kdl_slug: encodeEntitySlug(sub.kdl_ten, sub.kdl_ma),
         kdl_ten: sub.kdl_ten,
-        trang_thai: latest.get(sub.kdl_ma) || 'CHO_THANH_TOAN',
+        trang_thai: subStatus,
+        co_the_thanh_toan: subStatus === 'CHO_THANH_TOAN' && payment.co_the_thanh_toan,
         tong_dich_vu: sub.hdtkdl_tongtiendichvu,
         tong_diem_tham_quan: sub.hdtkdl_tongtiendiemthamquan,
-        chiet_khau_dv: sub.hdtkdl_tongtienchieckhaudv,
-        chiet_khau_dtq: sub.hdtkdl_tongtienchieckhaudtq,
         giam_kdl: sub.hdtkdl_tongtiengiamkdl,
         giam_san: sub.hdtkdl_tongtiengiamsan,
         phu_phi: sub.hdtkdl_tongtienphuphi,
         thanh_toan: sub.hdtkdl_tongtienthanhtoan,
-        tien_kdl_thuc_nhan: sub.hdtkdl_tienkdlthucnhan,
         ma_doi_soat: sub.hdtkdl_madoisoat,
         ngan_hang: bank
           ? {

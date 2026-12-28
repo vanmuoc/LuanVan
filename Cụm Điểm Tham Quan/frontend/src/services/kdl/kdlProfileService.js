@@ -19,6 +19,7 @@ export const kdlProfileService = {
   removeVideo: (vgtkdlMa) =>
     axiosClient.delete(`/kdl/media/video/${encodeURIComponent(vgtkdlMa)}`).then(unwrap),
   listBankAccounts: () => axiosClient.get('/kdl/tai-khoan-nhan-tien').then(unwrap),
+  createBankWebhookToken: () => axiosClient.post('/kdl/tai-khoan-nhan-tien/webhook-token').then(unwrap),
   createBankAccount: (payload) => axiosClient.post('/kdl/tai-khoan-nhan-tien', payload).then(unwrap),
   updateBankAccount: (nhgMa, soTaiKhoan, payload) =>
     axiosClient

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarPlus, CalendarRange, Route } from 'lucide-react';
 import { useKhItinerary } from '../../hooks/useKhItinerary';
@@ -25,9 +25,14 @@ export default function KhItineraryPage() {
   const toast = useToast();
   const checkout = useKhCheckout({
     onSuccess: (data) => {
-      toast.success(`Đã đặt đơn ${formatCurrencyVND(data.tong_tien)} cho ${data.so_kdl} Khu du lịch`);
       reload({ silent: true });
-      navigate(ROUTES.KH_DON_HANG);
+      if (data?.can_thanh_toan === false) {
+        toast.success(`Đã đặt đơn ${formatCurrencyVND(data.tong_tien)} và thanh toán tự động`);
+        navigate(ROUTES.KH_DON_HANG);
+        return;
+      }
+      toast.info('Đơn đã tạo – vui lòng hoàn tất thanh toán trong thời gian giữ chỗ');
+      navigate(ROUTES.KH_THANH_TOAN.replace(':hdToken', encodeURIComponent(data.hd_token)));
     },
   });
   const [dialog, setDialog] = useState(null);
@@ -37,6 +42,16 @@ export default function KhItineraryPage() {
   const [confirm, setConfirm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [errMsg, setErrMsg] = useState('');
+
+  const hasHeld = itineraries.some((lt) => lt.dang_giu_cho);
+  const openCount = itineraries.filter((lt) => !lt.dang_giu_cho).length;
+
+  // Lịch trình đang giữ chỗ: làm mới mỗi 5 giây để thẻ tự chuyển về bình thường khi đơn hết hạn.
+  useEffect(() => {
+    if (!hasHeld) return undefined;
+    const timer = setInterval(() => reload({ silent: true }), 5000);
+    return () => clearInterval(timer);
+  }, [hasHeld, reload]);
 
   const openCreate = () => {
     setForm({ lt_ten: '', lt_mota: '', ngay_bat_dau_moi: todayVN() });
@@ -137,12 +152,12 @@ export default function KhItineraryPage() {
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
             Gom dịch vụ &amp; điểm tham quan của nhiều Khu du lịch vào cùng một chuyến đi. Mỗi khách hàng có tối đa
-            10 lịch trình đang mở.
+            10 lịch trình đang mở (lịch trình đang giữ đơn chờ thanh toán không tính vào giới hạn này).
           </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 tabular-nums">
-            {itineraries.length}/10
+            {openCount}/10
           </span>
           <button
             type="button"
@@ -189,6 +204,9 @@ export default function KhItineraryPage() {
               onEditItem={openEditItem}
               onRemoveItem={(row, item) => setConfirm({ lt: row, item })}
               onCheckout={(row) => checkout.openPreview(row.lt_token)}
+              onContinuePayment={(row) =>
+                navigate(ROUTES.KH_THANH_TOAN.replace(':hdToken', encodeURIComponent(row.giu_cho.hd_token)))
+              }
             />
           ))}
         </div>

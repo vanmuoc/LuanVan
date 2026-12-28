@@ -3,6 +3,7 @@ const env = require('./src/config/env');
 const db = require('./src/config/db');
 const checkinService = require('./src/services/kdl/kdlOrderCheckinService');
 const cancelService = require('./src/services/kh/khCancelOrderService');
+const holdCancelService = require('./src/services/kh/khHoldCancelService');
 const incidentRefundService = require('./src/services/common/incidentRefundService');
 
 const server = app.listen(env.PORT, () => {
@@ -17,6 +18,16 @@ if (env.NODE_ENV !== 'test') {
     });
   }, 5 * 60 * 1000);
   timer.unref();
+
+  // NC-04: quét đơn giữ chỗ quá hạn thanh toán (3 phút + 60 giây ân hạn) mỗi 20 giây.
+  if (env.PAYMENT_EXPIRY_SCAN_MS > 0) {
+    const holdTimer = setInterval(() => {
+      holdCancelService.autoCancelExpiredHeldOrders().catch((err) => {
+        console.error('[BACKEND] Lỗi tự hủy đơn hết hạn giữ chỗ:', err.message);
+      });
+    }, env.PAYMENT_EXPIRY_SCAN_MS);
+    holdTimer.unref();
+  }
 
   // Timer 10 phút tự hủy đơn CHO_THANH_TOAN quá 24 giờ chưa thanh toán.
   const cancelTimer = setInterval(() => {

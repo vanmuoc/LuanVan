@@ -88,7 +88,6 @@ function previewDto(lt, computed) {
     totals: {
       tong_dich_vu: fromCents(computed.totals.tongDv),
       tong_diem_tham_quan: fromCents(computed.totals.tongDtq),
-      tong_chieckhau: fromCents(computed.totals.chieckhauDv + computed.totals.chieckhauDtq),
       giam_kdl: fromCents(computed.totals.giamKdl),
       giam_san: fromCents(computed.totals.giamSan),
       thanh_toan: fromCents(computed.totals.thanhToan),

@@ -10,6 +10,7 @@ export const khOrderService = {
   detail: (hdToken) => axiosClient.get(`${BASE}/${encodeURIComponent(hdToken)}`).then(unwrap),
   cancelPreview: (hdToken) => axiosClient.get(`${BASE}/${encodeURIComponent(hdToken)}/xem-truoc-phi-huy`).then(unwrap),
   cancel: (hdToken, payload) => axiosClient.post(`${BASE}/${encodeURIComponent(hdToken)}/huy`, payload).then(unwrap),
+  cancelHold: (hdToken) => axiosClient.post(`${BASE}/${encodeURIComponent(hdToken)}/huy-giu-cho`).then(unwrap),
   devSimulateSePay: (payload) => axiosClient.post(`${BASE}/dev-simulate-sepay`, payload).then(unwrap),
   myTickets: () => axiosClient.get('/kh/ve-cua-toi').then(unwrap),
 };

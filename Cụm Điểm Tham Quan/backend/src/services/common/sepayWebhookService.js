@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const model = require('../../models/common/sepayWebhookModel');
 const settlementWebhook = require('./settlementWebhookService');
+const latePayment = require('./sepayLatePaymentHelper');
 const ticketIssue = require('../kh/ticketIssueHelper');
 const notification = require('../../shared/services/notificationService');
 const { withTransaction } = require('../../shared/utils/tx');
@@ -9,6 +10,7 @@ const { toCents, fromCents } = require('../../shared/utils/money');
 const { decodeEntitySlug } = require('../../shared/utils/slugToken');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
+const { verifyHmac } = require('../../shared/utils/sepaySignature');
 
 const MARKET_CODE = /\b(HDKDL\d{6,}|PTTPS\d{6,}|PTTG\d{6,})\b/i;
 
@@ -18,6 +20,16 @@ function verifySecret(header, secret) {
   const given = Buffer.from(matched[1].trim(), 'utf8');
   const expected = Buffer.from(String(secret), 'utf8');
   return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
+
+/** Hỗ trợ cả 2 kiểu xác thực của SePay: HMAC-SHA256 (ưu tiên) và API Key/Bearer. */
+function isAuthorized(auth, secret) {
+  if (!secret) return false;
+  if (typeof auth === 'string') return verifySecret(auth, secret);
+  if (auth?.signature) {
+    return verifyHmac(auth.signature, auth.timestamp, auth.rawBody, secret);
+  }
+  return verifySecret(auth?.authorization, secret);
 }
 
 function parseAmount(value) {
@@ -75,6 +87,10 @@ async function processIncoming(owner, payload, sepayId, type) {
     }
     const invoice = await model.findInvoiceByMadoisoat(madoisoat, owner.owner_ma, client);
     if (!invoice) return finish(false, 'Không tìm thấy phần đơn khớp mã đối soát');
+    const parentNow = await model.findLatestParentStatus(invoice.hd_kdl_ma, client);
+    if (parentNow?.ttd_ma === 'DA_HUY') {
+      return latePayment.handleLatePayment({ gdspMa, madoisoat, amount, invoice, client });
+    }
     const latest = await model.findLatestSubStatus(invoice.hd_kdl_ma, invoice.kdl_ma, client);
     if (latest?.ttd_ma !== 'CHO_THANH_TOAN') {
       return finish(false, 'Phần đơn không ở trạng thái chờ thanh toán');
@@ -115,10 +131,10 @@ async function processIncoming(owner, payload, sepayId, type) {
   });
 }
 
-async function handle(webhookToken, authorization, payload) {
+async function handle(webhookToken, auth, payload) {
   const owner = await model.findPayeeByToken(String(webhookToken || '').trim());
   if (!owner) throw new AppError(ERROR_CODES.NOT_FOUND, 404, 'Không tìm thấy tài khoản nhận Webhook SePay');
-  if (!owner.secret || !verifySecret(authorization, owner.secret)) {
+  if (!isAuthorized(auth, owner.secret)) {
     throw new AppError(ERROR_CODES.UNAUTHORIZED, 401, 'Webhook Secret không hợp lệ');
   }
   const sepayId = String(payload?.id ?? '').trim();

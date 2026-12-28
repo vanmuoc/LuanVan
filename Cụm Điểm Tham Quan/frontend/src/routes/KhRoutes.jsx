@@ -11,6 +11,7 @@ const KhFavoritesPage = lazy(() => import('../pages/kh/KhFavoritesPage'));
 const KhVoucherCenterPage = lazy(() => import('../pages/kh/KhVoucherCenterPage'));
 const KhSavedVouchersPage = lazy(() => import('../pages/kh/KhSavedVouchersPage'));
 const KhItineraryPage = lazy(() => import('../pages/kh/KhItineraryPage'));
+const KhPaymentPage = lazy(() => import('../pages/kh/KhPaymentPage'));
 const KhOrdersPage = lazy(() => import('../pages/kh/KhOrdersPage'));
 const KhMyTicketsPage = lazy(() => import('../pages/kh/KhMyTicketsPage'));
 const KhInboxPage = lazy(() => import('../pages/kh/KhInboxPage'));
@@ -64,6 +65,14 @@ export function renderKhRoutes() {
         element={
           <ProtectedRoute role="KH">
             <KhMyTicketsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tai-khoan/thanh-toan/:hdToken"
+        element={
+          <ProtectedRoute role="KH">
+            <KhPaymentPage />
           </ProtectedRoute>
         }
       />

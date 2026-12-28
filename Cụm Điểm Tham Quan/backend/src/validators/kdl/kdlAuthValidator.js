@@ -9,6 +9,7 @@ const {
   normalizeAccountHolder,
   validateAccountNumber,
 } = require('../common/rules');
+const { isValidWebhookToken } = require('../../shared/utils/webhookToken');
 
 function validateKdlRegister(body = {}) {
   const errors = [];
@@ -94,6 +95,16 @@ function validateKdlBankAccount(body = {}) {
       message: 'Mã bảo mật Webhook Secret phải có ít nhất 6 ký tự',
     });
   }
+  const webhook_token_raw =
+    body.ttnt_kdl_webhook_token !== undefined && body.ttnt_kdl_webhook_token !== null
+      ? String(body.ttnt_kdl_webhook_token).trim()
+      : '';
+  if (webhook_token_raw && !isValidWebhookToken(webhook_token_raw)) {
+    errors.push({
+      field: 'ttnt_kdl_webhook_token',
+      message: 'Đường link Webhook không hợp lệ, vui lòng tải lại form để lấy link mới',
+    });
+  }
   throwIfErrors(errors);
   return {
     nhg_ma,
@@ -101,6 +112,7 @@ function validateKdlBankAccount(body = {}) {
     ttnt_kdl_tenchutaikhoan,
     ttnt_kdl_macdinh,
     ttnt_kdl_webhook_secret: webhook_secret_raw || null,
+    ttnt_kdl_webhook_token: webhook_token_raw || null,
   };
 }
 

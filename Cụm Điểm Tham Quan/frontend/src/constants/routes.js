@@ -12,6 +12,7 @@ export const ROUTES = Object.freeze({
   DTQ_DETAIL: '/diem-tham-quan/:slug',
   VOUCHERS: '/ma-giam-gia',
   LICH_TRINH: '/lich-trinh',
+  KH_THANH_TOAN: '/tai-khoan/thanh-toan/:hdToken',
   KH_VE_CUA_TOI: '/tai-khoan/ve-cua-toi',
   KH_DON_HANG: '/tai-khoan/don-hang',
   KH_HO_SO: '/tai-khoan/ho-so',

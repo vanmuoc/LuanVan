@@ -53,7 +53,6 @@ export function OrderSubKdlCard({ sub, hdToken, onReportIncident, onConfirmRefun
         <div className="border-t border-dashed border-slate-200 pt-1">
           <MoneyLine label="Khách thanh toán" value={sub.thanh_toan} strong />
         </div>
-        <MoneyLine label="KDL thực nhận (sau chiết khấu Sàn)" value={sub.tien_kdl_thuc_nhan} />
       </div>
 
       <OrderSubPaymentBox sub={sub} />

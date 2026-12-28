@@ -6,6 +6,7 @@ process.env.NODE_ENV = 'test';
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 
 const env = require('../src/config/env');
@@ -18,6 +19,7 @@ const sanService = require('../src/services/san/sanInvoiceMonitorService');
 const notification = require('../src/shared/services/notificationService');
 const ticketIssue = require('../src/services/kh/ticketIssueHelper');
 const { encodeEntitySlug, decodeEntitySlug } = require('../src/shared/utils/slugToken');
+const { verifyHmac } = require('../src/shared/utils/sepaySignature');
 
 const OWNER = {
   loai: 'kdl', owner_ma: 'KDL000001', sotaikhoan: '1903888999001', secret: 's3cret', nhg_ma: 'NHG000001',
@@ -100,6 +102,20 @@ test('4C.1 Xác thực webhook: token lạ 404, secret sai/thiếu 401, Apikey &
   assert.equal(sepayService.verifySecret('Apikey s3cret', 's3cret'), true);
   assert.equal(sepayService.verifySecret('Bearer s3cret', 's3cret'), true);
   assert.equal(sepayService.verifySecret('apikey S3CRET', 's3cret'), false);
+});
+
+test('4C.1b Xác thực webhook HMAC-SHA256 của SePay (X-SePay-Signature + timestamp)', () => {
+  const rawBody = Buffer.from(JSON.stringify({ id: 'SEPAY-HMAC', transferType: 'IN' }));
+  const ts = String(Math.floor(Date.now() / 1000));
+  const sign = (secret, stamp = ts) =>
+    `sha256=${crypto.createHmac('sha256', secret).update(`${stamp}.`).update(rawBody).digest('hex')}`;
+
+  assert.equal(verifyHmac(sign('s3cret'), ts, rawBody, 's3cret'), true);
+  assert.equal(verifyHmac(sign('s3cret'), ts, rawBody, 'sai-secret'), false);
+  assert.equal(verifyHmac(sign('s3cret'), ts, Buffer.from('{}'), 's3cret'), false);
+  assert.equal(verifyHmac('', ts, rawBody, 's3cret'), false);
+  const oldTs = String(Number(ts) - 600);
+  assert.equal(verifyHmac(sign('s3cret', oldTs), oldTs, rawBody, 's3cret'), false);
 });
 
 test('4C.2 Khớp HDKDL: ghi log, chốt đơn con, phát hành vé, chốt đơn cha khi mọi KDL đã trả', async () => {

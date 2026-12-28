@@ -45,6 +45,11 @@ export function useSanConfig() {
     await sanConfigService.changePassword(payload);
   }, []);
 
+  const issueBankWebhookToken = useCallback(
+    () => sanConfigService.createBankWebhookToken(),
+    []
+  );
+
   const saveBank = useCallback(async (editingKey, payload) => {
     if (editingKey) {
       await sanConfigService.updateBankAccount(
@@ -74,6 +79,7 @@ export function useSanConfig() {
     reload,
     updateInfo,
     changePwd,
+    issueBankWebhookToken,
     saveBank,
     deleteBank,
   };

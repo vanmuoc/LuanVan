@@ -1,10 +1,11 @@
-const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const env = require('../../config/env');
 const sanModel = require('../../models/san/sanModel');
 const ttntSanModel = require('../../models/san/thongTinNhanTienSanModel');
 const danhMucChungModel = require('../../models/common/danhMucChungModel');
+const sepayWebhookTokenService = require('../common/sepayWebhookTokenService');
+const { buildSepayWebhookUrl } = require('../../shared/utils/webhookToken');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 const { ROLES } = require('../../shared/constants');
@@ -21,8 +22,12 @@ function enrichWebhookUrl(row) {
   if (!row) return null;
   return {
     ...row,
-    webhook_url: `${env.PUBLIC_BASE_URL}/api/public/webhooks/sepay/${row.ttnt_stmdtdl_webhook_token}`,
+    webhook_url: buildSepayWebhookUrl(row.ttnt_stmdtdl_webhook_token),
   };
+}
+
+async function createPreviewWebhookToken() {
+  return sepayWebhookTokenService.issuePreviewWebhook();
 }
 
 async function login({ stmdtdl_email, mat_khau }) {
@@ -84,7 +89,10 @@ async function createBankAccount(stmdtdlMa, input) {
     const existing = await ttntSanModel.findOne(stmdtdlMa, input.nhg_ma, input.ttnt_stmdtdl_sotaikhoan, client);
     if (existing) throw new AppError(ERROR_CODES.DUPLICATE_RESOURCE, 409, 'Tài khoản ngân hàng này của Sàn đã tồn tại');
     if (input.ttnt_stmdtdl_macdinh) await ttntSanModel.clearDefault(stmdtdlMa, client);
-    const webhookToken = crypto.randomBytes(24).toString('hex');
+    const webhookToken = await sepayWebhookTokenService.resolveForCreate(
+      input.ttnt_stmdtdl_webhook_token,
+      client
+    );
     return ttntSanModel.insertAccount(
       {
         stmdtdl_ma: stmdtdlMa,
@@ -140,6 +148,7 @@ module.exports = {
   updateProfile,
   changePassword,
   listBankAccounts,
+  createPreviewWebhookToken,
   createBankAccount,
   updateBankAccount,
   deleteBankAccount,

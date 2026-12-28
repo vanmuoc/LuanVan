@@ -1,7 +1,7 @@
-const crypto = require('crypto');
-const env = require('../../config/env');
 const ttntKdlModel = require('../../models/kdl/thongTinNhanTienKdlModel');
 const danhMucChungModel = require('../../models/common/danhMucChungModel');
+const sepayWebhookTokenService = require('../common/sepayWebhookTokenService');
+const { buildSepayWebhookUrl } = require('../../shared/utils/webhookToken');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 const { withTransaction } = require('../../shared/utils/tx');
@@ -10,8 +10,12 @@ function enrichWebhookUrl(row) {
   if (!row) return null;
   return {
     ...row,
-    webhook_url: `${env.PUBLIC_BASE_URL}/api/public/webhooks/sepay/${row.ttnt_kdl_webhook_token}`,
+    webhook_url: buildSepayWebhookUrl(row.ttnt_kdl_webhook_token),
   };
+}
+
+async function createPreviewWebhookToken() {
+  return sepayWebhookTokenService.issuePreviewWebhook();
 }
 
 async function listBankAccounts(kdlMa) {
@@ -45,7 +49,10 @@ async function createBankAccount(kdlMa, input) {
     if (input.ttnt_kdl_macdinh) {
       await ttntKdlModel.clearDefault(kdlMa, client);
     }
-    const webhookToken = crypto.randomBytes(24).toString('hex');
+    const webhookToken = await sepayWebhookTokenService.resolveForCreate(
+      input.ttnt_kdl_webhook_token,
+      client
+    );
     return ttntKdlModel.insertAccount(
       {
         kdl_ma: kdlMa,
@@ -107,6 +114,7 @@ async function deleteBankAccount(kdlMa, nhgMa, soTaiKhoan) {
 
 module.exports = {
   listBankAccounts,
+  createPreviewWebhookToken,
   createBankAccount,
   updateBankAccount,
   deleteBankAccount,

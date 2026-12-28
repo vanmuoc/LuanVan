@@ -13,6 +13,7 @@ const app = require('../src/app');
 const db = require('../src/config/db');
 const ltModel = require('../src/models/kh/lichTrinhModel');
 const detailModel = require('../src/models/kh/chiTietLichTrinhModel');
+const hoaDonModel = require('../src/models/kh/hoaDonKhModel');
 const productModel = require('../src/models/kh/itineraryProductModel');
 const service = require('../src/services/kh/lichTrinhService');
 const cloneService = require('../src/services/kh/lichTrinhCloneService');
@@ -171,6 +172,23 @@ test('4A.3 Lịch trình đã đặt (lt_dadat = TRUE): mọi thao tác sửa/x�
       await assert.rejects(
         () => service.remove(KH_ID, token),
         (err) => err.status === 409 && err.code === 'CONFLICT'
+      );
+    }
+  );
+});
+
+test('4A.3b Lịch trình đã có hóa đơn: chặn xóa 409 với thông điệp rõ, không đụng bảng lichtrinh', async () => {
+  await withPatches(
+    [
+      [ltModel, 'findOwned', async () => ({ ...LT_OPEN })],
+      [hoaDonModel, 'existsByItinerary', async () => true],
+      [ltModel, 'remove', async () => assert.fail('không được xóa lịch trình đã có hóa đơn')],
+      [db, 'connect', async () => fakeClient()],
+    ],
+    async () => {
+      await assert.rejects(
+        () => service.remove(KH_ID, encodeEntitySlug(LT_OPEN.lt_ten, LT_ID)),
+        (err) => err.status === 409 && err.code === 'CONFLICT' && /hóa đơn/.test(err.message)
       );
     }
   );
@@ -726,4 +744,6 @@ test('4A.14 Danh sách: gộp DV + DTQ, sắp theo thời điểm, tính tạm t
   assert.equal(first.soluong, 2);
   assert.equal(first.dongia, '110000.00');
   assert.equal(first.thanhtien, '50000.00');
+  // Khách không nhận phí chiết khấu Sàn trong dữ liệu lịch trình.
+  assert.equal('tongtienchieckhau' in first, false);
 });

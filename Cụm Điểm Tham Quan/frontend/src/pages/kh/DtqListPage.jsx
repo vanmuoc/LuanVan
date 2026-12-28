@@ -24,7 +24,7 @@ export default function DtqListPage() {
       <ProductHeroSearch
         eyebrow="Khám phá toàn sàn"
         title="Khám phá điểm tham quan nổi bật"
-        subtitle="Giá hiển thị là giá khách trả, đã gồm phí sàn. Chọn ngày để lọc điểm còn vé mở bán."
+        subtitle="Giá hiển thị là giá khách trả. Chọn ngày để lọc điểm còn vé mở bán."
         kind="diem-tham-quan"
         filters={filters}
         onChange={updateFilters}

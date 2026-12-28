@@ -3,6 +3,7 @@ const detailModel = require('../../models/kh/chiTietLichTrinhModel');
 const itemService = require('./lichTrinhItemService');
 const { encodeEntitySlug } = require('../../shared/utils/slugToken');
 const { toCents, fromCents } = require('../../shared/utils/money');
+const paymentWindow = require('./paymentWindow');
 
 function decorateDetail(row) {
   return {
@@ -22,12 +23,11 @@ function decorateDetail(row) {
     soluong: Number(row.soluong),
     dongia: String(row.dongia),
     thanhtien: String(row.thanhtien),
-    tongtienchieckhau: String(row.tongtienchieckhau),
     ghichu: row.ghichu || null,
   };
 }
 
-function decorateLt(row, chiTiet) {
+function decorateLt(row, chiTiet, giuCho = null) {
   const totalCents = chiTiet.reduce((sum, item) => sum + toCents(item.thanhtien), 0n);
   return {
     lt_token: encodeEntitySlug(row.lt_ten, row.lt_ma),
@@ -38,6 +38,8 @@ function decorateLt(row, chiTiet) {
     lt_thoidiemcapnhat: row.lt_thoidiemcapnhat,
     so_luong: chiTiet.length,
     tong_tien: fromCents(totalCents),
+    dang_giu_cho: Boolean(giuCho),
+    giu_cho: giuCho,
     chi_tiet: chiTiet,
   };
 }
@@ -60,9 +62,15 @@ async function loadDetails(ltMas) {
 }
 
 async function list(khMa) {
-  const rows = await ltModel.listOpen(khMa);
+  const rows = await ltModel.listOpen(khMa, paymentWindow.expireAfterSeconds());
   const details = await loadDetails(rows.map((row) => row.lt_ma));
-  return rows.map((row) => decorateLt(row, details.get(row.lt_ma) || []));
+  return rows.map((row) => {
+    const window = row.giu_cho_hd_ma ? paymentWindow.windowOf(row.giu_cho_thoidiemlap) : null;
+    const giuCho = window
+      ? { hd_token: encodeEntitySlug(row.lt_ten, row.giu_cho_hd_ma), ...window }
+      : null;
+    return decorateLt(row, details.get(row.lt_ma) || [], giuCho);
+  });
 }
 
 module.exports = { decorateDetail, decorateLt, loadDetails, list };

@@ -8,6 +8,7 @@ const {
   normalizeAccountHolder,
   validateAccountNumber,
 } = require('../common/rules');
+const { isValidWebhookToken } = require('../../shared/utils/webhookToken');
 
 function validateSanLogin(body = {}) {
   const errors = [];
@@ -64,6 +65,16 @@ function validateSanBankAccount(body = {}) {
       message: 'Mã bảo mật Webhook Secret phải có ít nhất 6 ký tự',
     });
   }
+  const webhook_token_raw =
+    body.ttnt_stmdtdl_webhook_token !== undefined && body.ttnt_stmdtdl_webhook_token !== null
+      ? String(body.ttnt_stmdtdl_webhook_token).trim()
+      : '';
+  if (webhook_token_raw && !isValidWebhookToken(webhook_token_raw)) {
+    errors.push({
+      field: 'ttnt_stmdtdl_webhook_token',
+      message: 'Đường link Webhook không hợp lệ, vui lòng tải lại form để lấy link mới',
+    });
+  }
   throwIfErrors(errors);
   return {
     nhg_ma,
@@ -71,6 +82,7 @@ function validateSanBankAccount(body = {}) {
     ttnt_stmdtdl_tentaikhoan,
     ttnt_stmdtdl_macdinh,
     ttnt_stmdtdl_webhook_secret: webhook_secret_raw || null,
+    ttnt_stmdtdl_webhook_token: webhook_token_raw || null,
   };
 }
 

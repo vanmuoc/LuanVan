@@ -4,6 +4,7 @@ const queryService = require('../../services/kh/khOrderQueryService');
 const ticketPassService = require('../../services/kh/khTicketPassService');
 const sepayService = require('../../services/common/sepayWebhookService');
 const cancelService = require('../../services/kh/khCancelOrderService');
+const holdCancelService = require('../../services/kh/khHoldCancelService');
 const { ok, created } = require('../../shared/http/respond');
 
 async function preview(req, res) {
@@ -39,4 +40,10 @@ async function cancel(req, res) {
   return ok(res, await cancelService.cancelOrderByCustomer(req.auth.kh_ma, req.params.hdToken, req.body));
 }
 
-module.exports = { preview, checkout, list, detail, devSimulateSePay, myTickets, previewCancel, cancel };
+async function cancelHold(req, res) {
+  return ok(res, await holdCancelService.cancelHeldOrder(req.auth.kh_ma, req.params.hdToken));
+}
+
+module.exports = {
+  preview, checkout, list, detail, devSimulateSePay, myTickets, previewCancel, cancel, cancelHold,
+};

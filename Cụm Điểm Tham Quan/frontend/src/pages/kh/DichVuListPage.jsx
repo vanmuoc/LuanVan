@@ -24,7 +24,7 @@ export default function DichVuListPage() {
       <ProductHeroSearch
         eyebrow="Khám phá toàn sàn"
         title="Tìm dịch vụ du lịch cho chuyến đi của bạn"
-        subtitle="Giá hiển thị là giá khách trả, đã gồm phí sàn. Chỉ hiển thị dịch vụ đã được Sàn kiểm duyệt."
+        subtitle="Giá hiển thị là giá khách trả. Chỉ hiển thị dịch vụ đã được Sàn kiểm duyệt."
         kind="dich-vu"
         filters={filters}
         onChange={updateFilters}

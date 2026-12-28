@@ -10,7 +10,7 @@ import { OrderSubKdlCard } from '../../components/kh/OrderSubKdlCard';
 import { MultiKdlVietQrPaymentModal } from '../../components/kh/MultiKdlVietQrPaymentModal';
 import { CancelOrderModal } from '../../components/kh/CancelOrderModal';
 import { ReportIncidentModal } from '../../components/kh/ReportIncidentModal';
-import { formatCurrencyVND, formatDateVN, formatDateTimeVN } from '../../utils/formatters';
+import { formatCurrencyVND, formatDateVN, formatDateTimeVN, formatDuration } from '../../utils/formatters';
 import { ORDER_STATUS_STYLE, ORDER_STATUS_TABS, orderStatusLabel } from '../../utils/orderStatus';
 
 /** Dòng giảm giá: chỉ thêm dấu "-" khi tiền khác 0 (tiền là chuỗi từ BE, không quy đổi Number). */
@@ -54,6 +54,7 @@ function OrderCard({ order, onOpen }) {
 
 function OrderDetail({ detail, onBack, onPay, onCancel, onReportIncident, onConfirmRefund, onDisputeRefund }) {
   const pendingCount = detail.don_con.filter(needsPayment).length;
+  const canPay = pendingCount > 0 && detail.co_the_thanh_toan !== false;
   const canCancel = ['CHO_THANH_TOAN', 'DA_THANH_TOAN'].includes(detail.trang_thai);
   return (
     <div className="space-y-4">
@@ -99,10 +100,13 @@ function OrderDetail({ detail, onBack, onPay, onCancel, onReportIncident, onConf
         {detail.ghichu && <p className="mt-2 text-xs text-slate-500">Ghi chú: {detail.ghichu}</p>}
       </section>
 
-      {pendingCount > 0 && (
+      {pendingCount > 0 && canPay && (
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 p-3">
           <p className="text-xs font-semibold text-brand-900">
             Còn {pendingCount} Khu du lịch chưa thanh toán. Quét VietQR từng thẻ và hệ thống tự xác nhận khi tiền vào.
+            {detail.so_giay_con_lai > 0 && (
+              <> Thời gian giữ chỗ còn lại: {formatDuration(detail.so_giay_con_lai)}.</>
+            )}
           </p>
           <button
             type="button"
@@ -111,6 +115,15 @@ function OrderDetail({ detail, onBack, onPay, onCancel, onReportIncident, onConf
           >
             <QrCode className="w-4 h-4" /> Thanh toán VietQR nhiều KDL
           </button>
+        </section>
+      )}
+
+      {pendingCount > 0 && !canPay && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-3">
+          <p className="text-xs font-semibold text-amber-900">
+            Đơn đã quá hạn giữ chỗ nên mã QR tạm khóa. Hệ thống đang chờ giao dịch cuối cùng trước khi tự hủy đơn;
+            nếu đơn bị hủy, lịch trình vẫn được giữ trong giỏ để bạn đặt lại.
+          </p>
         </section>
       )}
 

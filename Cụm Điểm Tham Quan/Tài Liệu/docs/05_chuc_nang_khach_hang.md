@@ -145,7 +145,7 @@
 - **Bảng đọc (`READ`):** `lichtrinh`, `chitietlichtrinh_dvkdl`, `chitietlichtrinh_dtq`
 - **Bảng ghi (`WRITE`):** `lichtrinh` (`INSERT`/`UPDATE`/`DELETE`)
 - **Giao diện / Đầu vào:** Nhập `lt_ten`, `lt_mota` _(không nhập tay `lt_ngaybatdau`/`lt_ngayketthuc` vì hệ thống tự tính theo các vé đã chọn)_; xem danh sách các lịch trình đang mở (`lt_dadat = FALSE`) — các lịch trình đã đặt (`lt_dadat = TRUE`) chuyển sang hiển thị ở mục **Đơn hàng của tôi**.
-- **Điều kiện chặn (Validate):** Phải thuộc đúng `req.auth.kh_ma`; mỗi khách hàng chỉ có tối đa **`10` lịch trình đang mở** (`lt_dadat = FALSE`); **chặn sửa/xóa** nếu `lt_dadat = TRUE` (`409 CONFLICT`).
+- **Điều kiện chặn (Validate):** Phải thuộc đúng `req.auth.kh_ma`; mỗi khách hàng chỉ có tối đa **`10` lịch trình đang mở** (`lt_dadat = FALSE`); **chặn sửa/xóa** nếu `lt_dadat = TRUE` (`409 CONFLICT`). Lịch trình đã từng lập hóa đơn — kể cả hóa đơn đã `DA_HUY` — **không thể xóa cứng** (`hoadonkhudulich.lt_ma` là `UNIQUE` + `ON DELETE RESTRICT`): API trả `409 CONFLICT` kèm hướng dẫn nhân bản lịch trình nếu muốn đặt lại.
 - **Xử lý chính:** Tạo mới (`lt_dadat = FALSE`, `lt_ngaybatdau = NULL`, `lt_ngayketthuc = NULL`, `lt_thoidiemtao = NOW()`), sửa tên/mô tả hoặc xóa lịch trình chưa đặt.
 - **Hệ quả kéo theo:** Khi xóa lịch trình chưa đặt, các dòng `chitietlichtrinh_*` tự xóa theo (`ON DELETE CASCADE`).
 
@@ -181,6 +181,8 @@
   4. Khóa & trừ `magiamgiakhudulich` (theo từng KDL) và `magiamgiasan` (trên đơn tổng).
   5. Tạo `hoadonkhudulich` (`lt_ma UNIQUE`, gắn cố định `pttt_ma = 'THANH_TOAN_QR'`) + các dòng `hoadonkdltheokdl` (mỗi KDL có `hdtkdl_madoisoat` duy nhất) + dòng trạng thái khởi tạo **`CHO_THANH_TOAN`** ở cả **`chitiettrangthai_hdkdl`** và **`chitiettrangthai_hdkdl_theokdl`** (**chưa sinh bản ghi vé** cho tới khi SePay Webhook xác nhận nhận tiền; *riêng phần đơn KDL nào có `hdtkdl_tongtienthanhtoan = 0` do giảm giá 100% thì tự động chuyển thẳng lên **`DA_THANH_TOAN`** và phát hành vé ngay lúc đặt đơn, không cần quét QR `0đ`*).
   6. Đặt `lichtrinh.lt_dadat = TRUE` (ẩn khỏi giỏ lịch trình mở và khóa chỉ đọc vĩnh viễn 100% lịch trình + 2 bảng chi tiết).
+- **Hết hạn giữ chỗ:** đơn `CHO_THANH_TOAN` quá hạn bị tự hủy và hoàn tồn; lịch trình gốc giữ nguyên `lt_dadat = TRUE` (mỏ neo hóa đơn, `hoadonkhudulich.lt_ma` là `UNIQUE` + `ON DELETE RESTRICT`) và hệ thống **tạo bản sao lịch trình mới cùng tên** (`lt_dadat = FALSE`) trả về giỏ để khách sửa/đặt lại — không tạo tiền tố "Đặt lại - …", không báo KDL.
+- **Hiển thị phía khách:** Khách chỉ thấy **giá khách trả** và các khoản **giảm giá** (KDL/Sàn). Tuyệt đối không trả về/hiển thị phí chiết khấu Sàn (`chiet_khau_dv`, `chiet_khau_dtq`, `tong_chieckhau`), `tongtienchieckhau` hay phần KDL thực nhận (`tien_kdl_thuc_nhan`) trong mọi API/UI của KH và khách vãng lai.
 - **Hệ quả kéo theo:** Tăng `dvkdl_luotmua` / `dtq_luotmua`; màn thanh toán hiển thị đồng thời các **Thẻ QR thanh toán VietQR riêng cho từng KDL** `(nganhang.nhg_bin, thongtinnhantien_kdl, hdtkdl_tongtienthanhtoan, hdtkdl_madoisoat)` kèm cơ chế **tự động kiểm tra trạng thái realtime (`polling 3–5s` / `SSE`)** — vừa quét chuyển tiền xong là thẻ KDL đó tự nhảy sang tích xanh **`DA_THANH_TOAN`** và phát hành vé điện tử ngay lập tức; gửi `thongbao_kh` & `thongbao_kdl`.
 
 ### [KH-12] Nhân bản (Clone) Lịch trình cũ để đặt lại

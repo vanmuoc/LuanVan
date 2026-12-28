@@ -1,6 +1,5 @@
 const express = require('express');
 const profileCtrl = require('../../controllers/kdl/kdlProfileController');
-const bankCtrl = require('../../controllers/kdl/kdlBankController');
 const configRouter = require('./kdlConfigRoutes');
 const productRouter = require('./kdlProductRoutes');
 const voucherRouter = require('./kdlVoucherRoutes');
@@ -24,10 +23,7 @@ protectedRouter.post('/media', mediaUp.fields([{ name: 'images', maxCount: 12 },
 protectedRouter.put('/media/anh/:hsgtkdlMa/dat-anh-chinh', profileCtrl.setMainImage);
 protectedRouter.delete('/media/anh/:hsgtkdlMa', profileCtrl.removeImage);
 protectedRouter.delete('/media/video/:vgtkdlMa', profileCtrl.removeVideo);
-protectedRouter.get('/tai-khoan-nhan-tien', bankCtrl.listBankAccounts);
-protectedRouter.post('/tai-khoan-nhan-tien', validate(v.validateKdlBankAccount), bankCtrl.createBankAccount);
-protectedRouter.put('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', validate(v.validateKdlBankAccount), bankCtrl.updateBankAccount);
-protectedRouter.delete('/tai-khoan-nhan-tien/:nhgMa/:soTaiKhoan', bankCtrl.deleteBankAccount);
+protectedRouter.use('/tai-khoan-nhan-tien', require('./kdlBankRoutes'));
 protectedRouter.use(configRouter);
 protectedRouter.use(productRouter);
 protectedRouter.use('/ma-giam-gia', voucherRouter);

@@ -1,5 +1,6 @@
 const ltModel = require('../../models/kh/lichTrinhModel');
 const detailModel = require('../../models/kh/chiTietLichTrinhModel');
+const orderModel = require('../../models/kh/hoaDonKhModel');
 const itemService = require('./lichTrinhItemService');
 const queryService = require('./lichTrinhQueryService');
 const { withTransaction } = require('../../shared/utils/tx');
@@ -66,6 +67,13 @@ async function update(khMa, ltToken, payload) {
 async function remove(khMa, ltToken) {
   await withTransaction(async (client) => {
     const lt = await ensureOpen(khMa, ltToken, client, true);
+    if (await orderModel.existsByItinerary(lt.lt_ma, client)) {
+      throw new AppError(
+        ERROR_CODES.CONFLICT,
+        409,
+        'Lịch trình đã có hóa đơn nên không thể xóa. Hãy nhân bản lịch trình nếu muốn đặt lại.'
+      );
+    }
     await ltModel.remove(lt.lt_ma, khMa, client);
   });
   return { da_xoa: true };

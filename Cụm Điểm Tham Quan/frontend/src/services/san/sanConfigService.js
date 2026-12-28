@@ -6,6 +6,7 @@ export const sanConfigService = {
   updateConfig: (payload) => axiosClient.put('/san/cau-hinh', payload).then(unwrap),
   changePassword: (payload) => axiosClient.put('/san/doi-mat-khau', payload).then(unwrap),
   listBankAccounts: () => axiosClient.get('/san/tai-khoan-nhan-tien').then(unwrap),
+  createBankWebhookToken: () => axiosClient.post('/san/tai-khoan-nhan-tien/webhook-token').then(unwrap),
   createBankAccount: (payload) => axiosClient.post('/san/tai-khoan-nhan-tien', payload).then(unwrap),
   updateBankAccount: (nhgMa, soTaiKhoan, payload) =>
     axiosClient

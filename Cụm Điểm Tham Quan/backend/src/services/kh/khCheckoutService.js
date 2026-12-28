@@ -12,15 +12,29 @@ const { nextCode } = require('../../shared/utils/codeGenerator');
 const { encodeEntitySlug } = require('../../shared/utils/slugToken');
 const { notifyKh, notifyKdl } = require('../../shared/services/notificationService');
 const { ERROR_CODES } = require('../../shared/errors/codes');
+const paymentWindow = require('./paymentWindow');
+const holdCancelService = require('./khHoldCancelService');
+
+/** "3 phút" / "45 giây" theo cấu hình giữ chỗ, không hard-code vào nội dung thông báo. */
+function holdText() {
+  const seconds = paymentWindow.holdSeconds();
+  return seconds >= 60 ? `${Math.round(seconds / 60)} phút` : `${seconds} giây`;
+}
 
 async function checkout(khMa, payload) {
   const ltMa = decodeOrFail(payload.lt_token, 'Lịch trình không hợp lệ');
   const { sanMa, kdl } = decodeSelections(payload);
+  // Hủy lazy các đơn giữ chỗ đã quá hạn để khách đặt lại được ngay, không bị chặn oan.
+  await holdCancelService.autoCancelExpiredHeldOrders(khMa);
   return withTransaction(async (client) => {
     const lt = await lockModel.findItinerary(ltMa, khMa, client, true);
     if (!lt) throw fail(404, ERROR_CODES.NOT_FOUND, 'Không tìm thấy lịch trình');
     if (lt.lt_dadat) throw fail(409, ERROR_CODES.CONFLICT, 'Lịch trình đã được đặt nên không thể đặt lại');
-    if (await lockModel.hasPendingOrder(khMa, client)) {
+    // Mỗi lịch trình chỉ có 1 hóa đơn (UNIQUE lt_ma); chặn sớm để trả thông điệp rõ thay vì lỗi 23505.
+    if (await orderModel.existsByItinerary(lt.lt_ma, client)) {
+      throw fail(409, ERROR_CODES.CONFLICT, 'Lịch trình đã có hóa đơn nên không thể đặt lại. Hãy nhân bản lịch trình để đặt đơn mới.');
+    }
+    if (await lockModel.hasPendingOrder(khMa, client, paymentWindow.expireAfterSeconds())) {
       throw fail(409, ERROR_CODES.CONFLICT, 'Bạn đang có đơn hàng chưa hoàn tất, vui lòng hoàn thành hoặc hủy đơn cũ trước khi đặt đơn mới');
     }
     const priced = (await readModel.loadOrderLines(ltMa, client)).map(priceLine);
@@ -102,21 +116,30 @@ async function checkout(khMa, payload) {
     }
     await notifyKh({
       kh_ma: khMa,
-      ten: 'Đặt đơn thành công',
-      noidung: `Bạn đã đặt đơn gồm ${computed.suborders.length} Khu du lịch với tổng thanh toán ${fromCents(computed.totals.thanhToan)} đ.`,
+      ten: allPaid ? 'Đặt đơn thành công' : 'Đơn hàng đã tạo – chờ thanh toán',
+      noidung: allPaid
+        ? `Bạn đã đặt đơn gồm ${computed.suborders.length} Khu du lịch với tổng thanh toán ${fromCents(computed.totals.thanhToan)} đ. Vé điện tử đã được phát hành.`
+        : `Bạn đã tạo đơn gồm ${computed.suborders.length} Khu du lịch với tổng thanh toán ${fromCents(computed.totals.thanhToan)} đ. Vui lòng thanh toán trong ${holdText()}, sau đó đơn sẽ tự hủy và lịch trình vẫn được giữ trong giỏ để đặt lại.`,
     }, client);
+    // KDL chỉ nhận thông báo "đơn hàng mới" khi thật sự có tiền vào (webhook SePay).
+    // Riêng phần 0đ được thanh toán tự động ngay nên vẫn báo để KDL chuẩn bị phục vụ.
     for (const sub of computed.suborders) {
+      if (sub.thanhToan !== 0n) continue;
       await notifyKdl({
         kdl_ma: sub.kdl_ma,
         ten: 'Đơn hàng mới',
-        noidung: `Có đơn hàng mới cho Khu du lịch của bạn với số tiền ${fromCents(sub.thanhToan)} đ.`,
+        noidung: `Có đơn hàng mới (phần 0đ được thanh toán tự động) cho Khu du lịch của bạn.`,
       }, client);
     }
+    const window = paymentWindow.windowOf(new Date());
     return {
       hd_token: encodeEntitySlug(lt.lt_ten, hdMa),
       tong_tien: fromCents(computed.totals.thanhToan),
       trang_thai: allPaid ? 'DA_THANH_TOAN' : 'CHO_THANH_TOAN',
       so_kdl: computed.suborders.length,
+      can_thanh_toan: !allPaid,
+      han_thanh_toan: window?.han_thanh_toan || null,
+      so_giay_con_lai: window?.so_giay_con_lai ?? 0,
       don_con: computed.suborders.map((sub) => ({
         kdl_slug: encodeEntitySlug(sub.kdl_ten, sub.kdl_ma),
         kdl_ten: sub.kdl_ten,

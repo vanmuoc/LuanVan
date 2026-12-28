@@ -42,6 +42,10 @@ const env = {
   PUBLIC_BASE_URL: (process.env.PUBLIC_BASE_URL || 'http://localhost:8080').replace(/\/+$/, ''),
   CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:5173',
   UPLOAD_DIR: path.resolve(__dirname, '../..', process.env.UPLOAD_DIR || './uploads'),
+  // NC-04: giữ chỗ thanh toán VietQR sau khi đặt đơn (giây) + ân hạn chờ webhook trễ.
+  PAYMENT_HOLD_SECONDS: Number(process.env.PAYMENT_HOLD_SECONDS || 180),
+  PAYMENT_GRACE_SECONDS: Number(process.env.PAYMENT_GRACE_SECONDS || 60),
+  PAYMENT_EXPIRY_SCAN_MS: Number(process.env.PAYMENT_EXPIRY_SCAN_MS || 20000),
 };
 
 if (isProd && (!env.DATABASE_URL || !env.JWT_SECRET || !env.SLUG_TOKEN_SECRET)) {

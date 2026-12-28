@@ -3,9 +3,10 @@ import { BankAccountListCard } from '../common/BankAccountListCard';
 import { BankAccountFieldsCard } from '../common/BankAccountFieldsCard';
 import { SePayWebhookCard } from '../common/SePayWebhookCard';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { useSepayWebhookPreview } from '../../hooks/useSepayWebhookPreview';
 import { buildVietQrUrl } from '../../utils/formatters';
 
-export function KdlSePayBankSection({ accounts = [], banks = [], onSave, onDelete, onSuccess, onError }) {
+export function KdlSePayBankSection({ accounts = [], banks = [], onIssueWebhookToken, onSave, onDelete, onSuccess, onError }) {
   const [selectedKey, setSelectedKey] = useState(null);
   const [form, setForm] = useState({
     nhg_ma: '',
@@ -16,6 +17,8 @@ export function KdlSePayBankSection({ accounts = [], banks = [], onSave, onDelet
   });
   const [submitting, setSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const { preview, loading: webhookLoading, error: webhookError, ensure: ensureWebhook, retry: retryWebhook, reset: resetWebhook } =
+    useSepayWebhookPreview(onIssueWebhookToken, accounts.length === 0);
 
   function selectExisting(acc) {
     setSelectedKey({ nhg_ma: acc.nhg_ma, ttnt_kdl_sotaikhoan: acc.ttnt_kdl_sotaikhoan });
@@ -29,6 +32,7 @@ export function KdlSePayBankSection({ accounts = [], banks = [], onSave, onDelet
   }
 
   function startCreateNew() {
+    ensureWebhook();
     setSelectedKey(null);
     setForm({
       nhg_ma: banks[0]?.nhg_ma || '',
@@ -56,7 +60,9 @@ export function KdlSePayBankSection({ accounts = [], banks = [], onSave, onDelet
     e.preventDefault();
     setSubmitting(true);
     try {
-      await onSave(selectedKey, form);
+      const payload = selectedKey ? form : { ...form, ttnt_kdl_webhook_token: preview?.webhook_token };
+      await onSave(selectedKey, payload);
+      if (!selectedKey) resetWebhook();
       setForm((f) => ({ ...f, ttnt_kdl_webhook_secret: '' }));
       if (selectedKey) setSelectedKey({ nhg_ma: form.nhg_ma, ttnt_kdl_sotaikhoan: form.ttnt_kdl_sotaikhoan });
       onSuccess?.('Đã lưu thông tin tài khoản nhận tiền & cấu hình SePay');
@@ -105,7 +111,10 @@ export function KdlSePayBankSection({ accounts = [], banks = [], onSave, onDelet
 
         <SePayWebhookCard
           actorLabel="Khách hàng hoặc Admin Sàn"
-          webhookUrl={activeAccount?.webhook_url || ''}
+          webhookUrl={selectedKey ? (activeAccount?.webhook_url || '') : (preview?.webhook_url || '')}
+          webhookLoading={!selectedKey && webhookLoading}
+          webhookError={!selectedKey ? webhookError : ''}
+          onRetryWebhook={selectedKey ? undefined : retryWebhook}
           secretValue={form.ttnt_kdl_webhook_secret}
           onSecretChange={(val) => setForm((f) => ({ ...f, ttnt_kdl_webhook_secret: val }))}
           daLuuSecret={Boolean(activeAccount?.da_luu_secret)}

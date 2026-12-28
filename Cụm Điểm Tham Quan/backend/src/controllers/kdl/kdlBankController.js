@@ -6,6 +6,11 @@ async function listBankAccounts(req, res) {
   return ok(res, data);
 }
 
+async function createPreviewWebhookToken(_req, res) {
+  const data = await kdlBankService.createPreviewWebhookToken();
+  return ok(res, data);
+}
+
 async function createBankAccount(req, res) {
   const data = await kdlBankService.createBankAccount(req.auth.kdl_ma, req.body);
   return created(res, data, 'Đã lưu thông tin tài khoản nhận tiền & cấu hình SePay');
@@ -25,6 +30,7 @@ async function deleteBankAccount(req, res) {
 
 module.exports = {
   listBankAccounts,
+  createPreviewWebhookToken,
   createBankAccount,
   updateBankAccount,
   deleteBankAccount,

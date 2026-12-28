@@ -26,6 +26,14 @@ export function formatCurrencyVND(amountStr) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num);
 }
 
+/** mm:ss cho đồng hồ đếm ngược giữ chỗ thanh toán. */
+export function formatDuration(totalSeconds) {
+  const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
 export function formatDateTimeVN(isoStr) {
   if (!isoStr) return '—';
   const d = new Date(isoStr);

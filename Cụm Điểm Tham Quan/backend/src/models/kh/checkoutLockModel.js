@@ -5,14 +5,24 @@ const findItinerary = async (ltMa, khMa, client = db, forUpdate = false) => (awa
   [ltMa, khMa]
 )).rows[0] || null;
 
-const hasPendingOrder = async (khMa, client = db) => (await client.query(
+// NC-04: đơn CHO_THANH_TOAN chỉ chặn trong thời gian giữ chỗ (hold + ân hạn);
+// đơn đã thanh toán vẫn chặn như hành vi cũ. expireSeconds = null giữ nguyên luật cũ.
+const hasPendingOrder = async (khMa, client = db, expireSeconds = null) => (await client.query(
   `SELECT 1 FROM hoadonkhudulich h
    JOIN LATERAL (
      SELECT c.ttd_ma FROM chitiettrangthai_hdkdl c
      WHERE c.hd_kdl_ma = h.hd_kdl_ma ORDER BY c.cttt_hdkdl_thoidiem DESC LIMIT 1
    ) t ON TRUE
-   WHERE h.kh_ma = $1 AND t.ttd_ma IN ('CHO_THANH_TOAN', 'DA_THANH_TOAN') LIMIT 1`,
-  [khMa]
+   WHERE h.kh_ma = $1
+     AND (
+       t.ttd_ma = 'DA_THANH_TOAN'
+       OR (
+         t.ttd_ma = 'CHO_THANH_TOAN'
+         AND ($2::int IS NULL OR h.hd_kdl_thoidiemlap >= NOW() - ($2::int * INTERVAL '1 second'))
+       )
+     )
+   LIMIT 1`,
+  [khMa, expireSeconds]
 )).rows.length > 0;
 
 const missingPayeeKdls = async (kdlMas, client = db) => (await client.query(

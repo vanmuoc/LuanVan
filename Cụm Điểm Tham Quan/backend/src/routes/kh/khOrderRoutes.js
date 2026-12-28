@@ -12,6 +12,7 @@ router.post('/', validate(validateCheckout), ctrl.checkout);
 router.get('/', ctrl.list);
 router.get('/:hdToken/xem-truoc-phi-huy', ctrl.previewCancel);
 router.post('/:hdToken/huy', validate(validateCancel), ctrl.cancel);
+router.post('/:hdToken/huy-giu-cho', ctrl.cancelHold);
 router.get('/:hdToken', ctrl.detail);
 // Endpoint giả lập SePay chỉ tồn tại ngoài môi trường production.
 if (env.NODE_ENV !== 'production') router.post('/dev-simulate-sepay', ctrl.devSimulateSePay);

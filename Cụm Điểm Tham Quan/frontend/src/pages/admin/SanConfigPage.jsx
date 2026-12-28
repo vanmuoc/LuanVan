@@ -10,8 +10,19 @@ import { ChangePasswordCard } from '../../components/common/ChangePasswordCard';
 import { SanSePayBankSection } from '../../components/san/SanSePayBankSection';
 
 export default function SanConfigPage() {
-  const { san, bankAccounts, banks, loading, error, reload, updateInfo, changePwd, saveBank, deleteBank } =
-    useSanConfig();
+  const {
+    san,
+    bankAccounts,
+    banks,
+    loading,
+    error,
+    reload,
+    updateInfo,
+    changePwd,
+    issueBankWebhookToken,
+    saveBank,
+    deleteBank,
+  } = useSanConfig();
   const { updateProfileInSession } = useAuth();
   const toast = useToast();
 
@@ -98,6 +109,7 @@ export default function SanConfigPage() {
         <SanSePayBankSection
           accounts={bankAccounts}
           banks={banks}
+          onIssueWebhookToken={issueBankWebhookToken}
           onSave={saveBank}
           onDelete={deleteBank}
           onSuccess={(msg) => toast.success(msg)}

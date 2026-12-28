@@ -3,9 +3,10 @@ import { BankAccountListCard } from '../common/BankAccountListCard';
 import { BankAccountFieldsCard } from '../common/BankAccountFieldsCard';
 import { SePayWebhookCard } from '../common/SePayWebhookCard';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { useSepayWebhookPreview } from '../../hooks/useSepayWebhookPreview';
 import { buildVietQrUrl } from '../../utils/formatters';
 
-export function SanSePayBankSection({ accounts = [], banks = [], onSave, onDelete, onSuccess, onError }) {
+export function SanSePayBankSection({ accounts = [], banks = [], onIssueWebhookToken, onSave, onDelete, onSuccess, onError }) {
   const [selectedKey, setSelectedKey] = useState(null);
   const [form, setForm] = useState({
     nhg_ma: '',
@@ -16,7 +17,7 @@ export function SanSePayBankSection({ accounts = [], banks = [], onSave, onDelet
   });
   const [submitting, setSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
-
+  const { preview, loading: webhookLoading, error: webhookError, ensure: ensureWebhook, retry: retryWebhook, reset: resetWebhook } = useSepayWebhookPreview(onIssueWebhookToken, accounts.length === 0);
   function selectExisting(acc) {
     setSelectedKey({ nhg_ma: acc.nhg_ma, ttnt_stmdtdl_sotaikhoan: acc.ttnt_stmdtdl_sotaikhoan });
     setForm({
@@ -29,6 +30,7 @@ export function SanSePayBankSection({ accounts = [], banks = [], onSave, onDelet
   }
 
   function startCreateNew() {
+    ensureWebhook();
     setSelectedKey(null);
     setForm({
       nhg_ma: banks[0]?.nhg_ma || '',
@@ -47,16 +49,16 @@ export function SanSePayBankSection({ accounts = [], banks = [], onSave, onDelet
     }
   }, [accounts, banks]);
 
-  const activeAccount = selectedKey
-    ? accounts.find((a) => a.nhg_ma === selectedKey.nhg_ma && a.ttnt_stmdtdl_sotaikhoan === selectedKey.ttnt_stmdtdl_sotaikhoan)
-    : null;
+  const activeAccount = selectedKey ? accounts.find((a) => a.nhg_ma === selectedKey.nhg_ma && a.ttnt_stmdtdl_sotaikhoan === selectedKey.ttnt_stmdtdl_sotaikhoan) : null;
   const selectedBank = banks.find((b) => b.nhg_ma === form.nhg_ma);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await onSave(selectedKey, form);
+      const payload = selectedKey ? form : { ...form, ttnt_stmdtdl_webhook_token: preview?.webhook_token };
+      await onSave(selectedKey, payload);
+      if (!selectedKey) resetWebhook();
       setForm((f) => ({ ...f, ttnt_stmdtdl_webhook_secret: '' }));
       if (selectedKey) setSelectedKey({ nhg_ma: form.nhg_ma, ttnt_stmdtdl_sotaikhoan: form.ttnt_stmdtdl_sotaikhoan });
       onSuccess?.('Đã lưu tài khoản nhận tiền của Sàn & cấu hình SePay');
@@ -109,7 +111,10 @@ export function SanSePayBankSection({ accounts = [], banks = [], onSave, onDelet
 
         <SePayWebhookCard
           actorLabel="các Khu du lịch"
-          webhookUrl={activeAccount?.webhook_url || ''}
+          webhookUrl={selectedKey ? (activeAccount?.webhook_url || '') : (preview?.webhook_url || '')}
+          webhookLoading={!selectedKey && webhookLoading}
+          webhookError={!selectedKey ? webhookError : ''}
+          onRetryWebhook={selectedKey ? undefined : retryWebhook}
           secretValue={form.ttnt_stmdtdl_webhook_secret}
           onSecretChange={(val) => setForm((f) => ({ ...f, ttnt_stmdtdl_webhook_secret: val }))}
           daLuuSecret={Boolean(activeAccount?.da_luu_secret)}

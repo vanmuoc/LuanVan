@@ -15,7 +15,7 @@ function groupByKdl(chiTiet) {
 }
 
 /** Gom các mục vé trong một lịch trình theo từng Khu du lịch, tên KDL/DV/DTQ luôn mở tab mới. */
-export function ItineraryGroupByKdlCard({ chiTiet = [], busy = false, onEdit, onRemove }) {
+export function ItineraryGroupByKdlCard({ chiTiet = [], busy = false, readOnly = false, onEdit, onRemove }) {
   const groups = useMemo(() => groupByKdl(chiTiet), [chiTiet]);
 
   return (
@@ -59,24 +59,28 @@ export function ItineraryGroupByKdlCard({ chiTiet = [], busy = false, onEdit, on
                     <span className="text-sm font-bold text-brand-800 tabular-nums">
                       {formatCurrencyVND(item.thanhtien)}
                     </span>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onEdit?.(item)}
-                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700 disabled:opacity-50"
-                      title="Sửa số lượng / thời gian"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onRemove?.(item)}
-                      className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
-                      title="Xóa mục khỏi lịch trình"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {!readOnly && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => onEdit?.(item)}
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700 disabled:opacity-50"
+                          title="Sửa số lượng / thời gian"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => onRemove?.(item)}
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                          title="Xóa mục khỏi lịch trình"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </li>

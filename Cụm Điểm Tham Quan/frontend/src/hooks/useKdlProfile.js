@@ -64,6 +64,11 @@ export function useKdlProfile() {
     setVideos((prev) => prev.filter((x) => x.vgtkdl_ma !== vgtkdlMa));
   }, []);
 
+  const issueBankWebhookToken = useCallback(
+    () => kdlProfileService.createBankWebhookToken(),
+    []
+  );
+
   const saveBank = useCallback(async (editingKey, payload) => {
     if (editingKey) {
       await kdlProfileService.updateBankAccount(editingKey.nhg_ma, editingKey.ttnt_kdl_sotaikhoan, payload);
@@ -94,6 +99,7 @@ export function useKdlProfile() {
     makeMainImage,
     deleteImage,
     deleteVideo,
+    issueBankWebhookToken,
     saveBank,
     deleteBank,
   };

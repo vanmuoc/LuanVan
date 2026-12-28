@@ -1,9 +1,16 @@
 import { Copy, Pencil, ShoppingCart, Trash2 } from 'lucide-react';
 import { ItineraryGroupByKdlCard } from './ItineraryGroupByKdlCard';
+import { HeldItineraryCard } from './HeldItineraryCard';
 import { formatCurrencyVND, formatDateVN } from '../../utils/formatters';
 
 /** Một thẻ lịch trình: tên, khoảng ngày, tạm tính và các mục vé gom theo KDL. */
-export function ItineraryCard({ lt, busy, onRename, onClone, onDelete, onEditItem, onRemoveItem, onCheckout }) {
+export function ItineraryCard({
+  lt, busy, onRename, onClone, onDelete, onEditItem, onRemoveItem, onCheckout, onContinuePayment,
+}) {
+  if (lt.dang_giu_cho && lt.giu_cho) {
+    return <HeldItineraryCard lt={lt} busy={busy} onContinuePayment={onContinuePayment} />;
+  }
+
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">

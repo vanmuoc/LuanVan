@@ -20,7 +20,7 @@ export function ProductDetailSummaryBar({
             {minPrice === null ? 'Liên hệ' : formatCurrencyVND(minPrice)}
           </p>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            Giá khách trả, đã gồm phí sàn
+            Giá khách trả
           </p>
         </div>
 

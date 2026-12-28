@@ -95,7 +95,6 @@ export function CheckoutVoucherSummaryModal({ checkout }) {
                 <section className="space-y-1.5 rounded-xl border border-slate-200 p-3">
                   <SummaryRow label="Tổng dịch vụ" value={totals.tong_dich_vu} />
                   <SummaryRow label="Tổng điểm tham quan" value={totals.tong_diem_tham_quan} />
-                  <SummaryRow label="Chiết khấu Sàn (KDL chi trả)" value={totals.tong_chieckhau} muted />
                   <SummaryRow label="Giảm giá Khu du lịch" value={`-${totals.giam_kdl}`} />
                   <SummaryRow label="Giảm giá Sàn" value={`-${totals.giam_san}`} />
                   <div className="border-t border-dashed border-slate-200 pt-1.5">

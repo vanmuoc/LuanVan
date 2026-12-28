@@ -26,6 +26,11 @@ async function listBankAccounts(req, res) {
   return ok(res, data);
 }
 
+async function createPreviewWebhookToken(_req, res) {
+  const data = await sanService.createPreviewWebhookToken();
+  return ok(res, data);
+}
+
 async function createBankAccount(req, res) {
   const data = await sanService.createBankAccount(req.auth.stmdtdl_ma, req.body);
   return created(res, data, 'Đã lưu thông tin tài khoản nhận tiền Sàn & cấu hình SePay');
@@ -49,6 +54,7 @@ module.exports = {
   updateProfile,
   changePassword,
   listBankAccounts,
+  createPreviewWebhookToken,
   createBankAccount,
   updateBankAccount,
   deleteBankAccount,

@@ -1,12 +1,30 @@
 const db = require('../../config/db');
 
-const listOpen = async (khMa) => (await db.query(
+// NC-04: trả cả lịch trình đang giữ chỗ (lt_dadat = TRUE) nếu còn đơn chờ thanh toán trong hạn.
+const listOpen = async (khMa, expireSeconds = null) => (await db.query(
   `SELECT lt.lt_ma, lt.lt_ten, lt.lt_mota, lt.lt_ngaybatdau, lt.lt_ngayketthuc,
-          lt.lt_thoidiemtao, lt.lt_thoidiemcapnhat, lt.lt_dadat
+          lt.lt_thoidiemtao, lt.lt_thoidiemcapnhat, lt.lt_dadat,
+          h.hd_kdl_ma AS giu_cho_hd_ma, h.hd_kdl_thoidiemlap AS giu_cho_thoidiemlap
    FROM lichtrinh lt
-   WHERE lt.kh_ma = $1 AND lt.lt_dadat = FALSE
+   LEFT JOIN LATERAL (
+     SELECT hd.hd_kdl_ma, hd.hd_kdl_thoidiemlap
+     FROM hoadonkhudulich hd
+     JOIN LATERAL (
+       SELECT c.ttd_ma FROM chitiettrangthai_hdkdl c
+       WHERE c.hd_kdl_ma = hd.hd_kdl_ma ORDER BY c.cttt_hdkdl_thoidiem DESC LIMIT 1
+     ) t ON TRUE
+     WHERE hd.lt_ma = lt.lt_ma AND t.ttd_ma = 'CHO_THANH_TOAN'
+       AND ($2::int IS NULL OR hd.hd_kdl_thoidiemlap >= NOW() - ($2::int * INTERVAL '1 second'))
+       AND NOT EXISTS (
+         SELECT 1 FROM chitiettrangthai_hdkdl_theokdl s
+         WHERE s.hd_kdl_ma = hd.hd_kdl_ma AND s.ttd_ma IN ('DA_THANH_TOAN', 'HOAN_THANH')
+       )
+     ORDER BY hd.hd_kdl_thoidiemlap DESC
+     LIMIT 1
+   ) h ON TRUE
+   WHERE lt.kh_ma = $1 AND (lt.lt_dadat = FALSE OR h.hd_kdl_ma IS NOT NULL)
    ORDER BY COALESCE(lt.lt_thoidiemcapnhat, lt.lt_thoidiemtao) DESC`,
-  [khMa]
+  [khMa, expireSeconds]
 )).rows;
 
 const lockCustomer = (khMa, client = db) => client.query(

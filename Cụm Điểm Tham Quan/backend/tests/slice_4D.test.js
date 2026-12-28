@@ -124,8 +124,11 @@ test('4D.1 Vá 4C: đếm KDL đã thanh toán gồm cả HOAN_THANH & khóa dò
     },
   };
   const invoice = await sepayModel.findInvoiceByMadoisoat('HDKDL000001', 'KDL000001', client);
-  assert.match(calls[0].sql, /FOR UPDATE/);
-  assert.equal(calls.length, 2);
+  // NC-04: khóa đơn cha TRƯỚC rồi mới khóa dòng con (cùng thứ tự với luồng hủy giữ chỗ).
+  assert.doesNotMatch(calls[0].sql, /FOR UPDATE/);
+  assert.match(calls[1].sql, /FROM hoadonkhudulich[\s\S]*FOR UPDATE/);
+  assert.match(calls[2].sql, /FROM hoadonkdltheokdl[\s\S]*FOR UPDATE/);
+  assert.equal(calls.length, 4);
   assert.equal(invoice.kh_ma, 'KH000001');
   assert.equal(invoice.kdl_ten, 'Làng Du lịch Mỹ Khánh');
   assert.equal(invoice.hdtkdl_tongtienthanhtoan, '187000.00');

@@ -433,25 +433,77 @@ Quy ước nội dung:
 
 ---
 
-## 5. Khung cho NC-04 trở đi
+## 5. NC-04 — Thanh toán QR tức thì & giữ chỗ 3 phút
+
+- **Trạng thái:** `DONE` · **Liên quan:** `KH-08`, `KH-09`, `KH-14`, `SePay`, `lichtrinh` · **Ngày chốt:** 28/12/2026 · **Ưu tiên:** Cao
+- **Bối cảnh:** Sau khi bấm **Xác nhận đặt đơn**, khách bị đẩy sang *Đơn hàng của tôi* rồi phải mở modal QR lần nữa. Đơn `CHO_THANH_TOAN` cũ chỉ bị dọn sau 24 giờ, nên lịch trình bị khóa (`lt_dadat = TRUE`) rất lâu và tồn vé bị treo.
+- **Mục tiêu:** bấm đặt đơn là **hiện ngay màn VietQR**; đơn được **giữ chỗ 180 giây + ân hạn 60 giây**; quá hạn thì server tự hủy và **trả lịch trình về giỏ** để đặt lại.
+- **Không mục tiêu:** thêm cột/trạng thái DB mới; đếm ngược phía client làm nguồn sự thật; dùng `beforeunload`/heartbeat; đổi công thức giá.
+
+### 5.1. Quy tắc nghiệp vụ
+| Mã | Quy tắc |
+|---|---|
+| `BR-28` | Đặt đơn có tiền ⇒ điều hướng ngay `/tai-khoan/thanh-toan/:hdToken`; đơn 0đ tự thanh toán nên bỏ qua màn QR. |
+| `BR-29` | Hạn giữ chỗ suy ra từ `hoadonkhudulich.hd_kdl_thoidiemlap` + env, **không thêm cột**: `PAYMENT_HOLD_SECONDS=180`, `PAYMENT_GRACE_SECONDS=60`, `PAYMENT_EXPIRY_SCAN_MS=20000`. |
+| `BR-30` | API trả `han_thanh_toan`, `het_an_han`, `so_giay_con_lai`, `so_giay_an_han_con_lai`, `qua_han`, `da_het_an_han`; FE chỉ đếm lùi giữa 2 lần poll, không tin đồng hồ máy khách. |
+| `BR-31` | Chỉ tự hủy khi đơn cha `CHO_THANH_TOAN` và **chưa KDL nào** `DA_THANH_TOAN`/`HOAN_THANH`. Đã trả một phần ⇒ dừng đếm ngược, phần còn lại trả tiếp ở *Đơn hàng của tôi*. |
+| `BR-32` | "Đóng tab" = quá hạn thì server tự hủy (job 20 giây + hủy lazy trước khi đặt đơn mới). Không dùng `beforeunload`. |
+| `BR-33` | Hủy do hết hạn: hoàn tồn + giảm `*_luotmua`, hoàn lượt voucher; **giữ `lt_dadat = TRUE` của lịch trình gốc** (đã gắn hóa đơn, `hoadonkhudulich.lt_ma` `UNIQUE` + `ON DELETE RESTRICT`) và **tạo bản sao lịch trình mới cùng tên** (`lt_dadat = FALSE`) trả về giỏ; **không** tạo tiền tố "Đặt lại - …", **không** báo KDL, chỉ báo khách. |
+| `BR-34` | Trong thời gian giữ chỗ, giỏ hiển thị thẻ **"Đang giữ đơn – còn mm:ss"** + nút *Tiếp tục thanh toán*; thẻ chỉ đọc, không sửa/xóa/nhân bản. Lịch trình đang giữ chỗ không tính vào giới hạn 10 lịch trình mở. |
+| `BR-35` | Tiền vào sau khi đơn đã hủy: **không phát hành vé**, ghi `giaodich_sepay` ở trạng thái chưa khớp và báo KDL + Sàn phối hợp hoàn tiền thủ công. |
+| `BR-36` | Webhook SePay khóa **đơn cha trước** rồi mới khóa dòng con, cùng thứ tự với luồng hủy giữ chỗ ⇒ không deadlock, không thể vừa hủy vừa phát hành vé. |
+| `BR-37` | Endpoint hủy giữ chỗ idempotent: trả `200` kèm `da_huy:false` + lý do khi không hủy được, không dùng `409`. |
+
+### 5.2. API
+| Endpoint | Thay đổi |
+|---|---|
+| `POST /api/kh/dat-don` | Hủy lazy đơn quá hạn của khách trước transaction; trả thêm `can_thanh_toan`, `han_thanh_toan`, `so_giay_con_lai`; thông báo khách nêu rõ thời gian giữ chỗ; chỉ báo KDL cho phần 0đ. |
+| `GET /api/kh/don-hang/:hdToken` | Trả cửa sổ thanh toán + `dang_giu_cho`, `da_tra_mot_phan`, `co_the_thanh_toan` (cha và từng dòng con). |
+| `GET /api/kh/lich-trinh` | Lịch trình `lt_dadat = TRUE` vẫn xuất hiện nếu còn đơn chờ trong hạn, kèm `dang_giu_cho` + `giu_cho.{hd_token, so_giay_con_lai, ...}`. |
+| `POST /api/kh/don-hang/:hdToken/huy-giu-cho` | *(mới)* Hủy giữ chỗ idempotent, dùng chung `applyCancel` với cờ `traGio`; trả thêm `lich_trinh_moi` (token lịch trình sao) để khách đặt lại. |
+
+### 5.3. UI
+- `KhPaymentPage.jsx` *(mới)* + `useKhPayment.js` *(mới)*: route riêng `/tai-khoan/thanh-toan/:hdToken`; đồng hồ đếm ngược, polling 4 giây, tự gọi hủy khi hết ân hạn, màn thành công có nút **Xem vé điện tử** / **Xem đơn hàng**, không tự nhảy trang.
+- `HeldItineraryCard.jsx` *(mới)*, `ItineraryCard`, `ItineraryGroupByKdlCard` (`readOnly`): thẻ giữ chỗ chỉ đọc + đếm ngược + đi tiếp thanh toán; `KhItineraryPage` tự làm mới mỗi 5 giây khi có thẻ giữ chỗ.
+- `VietQrPaymentCards.jsx` *(mới)*: tách thẻ QR dùng chung cho trang thanh toán và modal `MultiKdlVietQrPaymentModal`; khóa QR khi quá hạn.
+- `KhOrdersPage`: nút thanh toán ẩn/khóa khi `co_the_thanh_toan = false`, hiển thị thời gian giữ chỗ còn lại.
+- `formatters.js`: thêm `formatDuration` (mm:ss).
+
+### 5.4. File đã đụng
+**BE:** `config/env`, `services/kh/paymentWindow` *(mới)*, `services/kh/khCancelApplyService` *(mới)*, `services/kh/khHoldCancelService` *(mới)*, `services/kh/orderPaymentWindowHelper` *(mới)*, `services/common/sepayLatePaymentHelper` *(mới)*, `khCancelOrderService`, `khCancelOrderCloneService` (thêm `cloneForExpiry`), `khCheckoutService`, `khOrderQueryService`, `lichTrinhQueryService`, `lichTrinhService` (chặn xóa lịch trình đã có hóa đơn), `models/kh/khHoldOrderModel` *(mới)*, `models/kh/khHoldOrderWriteModel` *(mới)*, `models/kh/hoaDonKhModel` (`existsByItinerary`), `khCancelOrderModel`, `khCancelOrderWriteModel`, `checkoutLockModel`, `lichTrinhModel`, `sepayWebhookModel`, `sepayWebhookService`, `khOrderController`, `khOrderRoutes`, `server.js`.
+**FE:** `constants/routes`, `KhRoutes`, `pages/kh/KhPaymentPage` *(mới)*, `hooks/useKhPayment` *(mới)*, `hooks/useHoldAutoCancel` *(mới)*, `components/kh/VietQrPaymentCards` *(mới)*, `components/kh/HeldItineraryCard` *(mới)*, `MultiKdlVietQrPaymentModal`, `ItineraryCard`, `ItineraryGroupByKdlCard`, `KhItineraryPage`, `KhOrdersPage`, `services/kh/khOrderService`, `utils/formatters`.
+
+### 5.5. Kiểm thử
+- `slice_13.test.js`: 8 ca — cửa sổ thời gian theo env; chi tiết đơn khóa QR/trả một phần; `hasPendingOrder` bỏ qua đơn quá hạn; hủy giữ chỗ hoàn tồn + trả lịch trình về giỏ **bằng bản sao mới** + không báo KDL; idempotent khi đã có tiền; giỏ trả `giu_cho`; webhook trả muộn báo hoàn tiền; HTTP `/huy-giu-cho` đúng vai trò.
+- `slice_4A.test.js` (4A.3b) + `slice_4B.test.js` (4B.8): chặn xóa/đặt lại lịch trình đã có hóa đơn với `409 CONFLICT` và thông điệp hướng dẫn nhân bản.
+- Kết quả thật: `node --test` **221/221 PASS** (gồm `architectureGuard` 3/3); `npm run build` **PASS** (`vite v6.4.6`, exit 0).
+
+### 5.6. Rủi ro & câu hỏi mở
+- Lịch trình gốc sau khi hết hạn giữ `lt_dadat = TRUE` và bị ẩn vĩnh viễn (đúng vai trò mỏ neo hóa đơn/lịch sử); bản sao mới là thứ khách nhìn thấy trong giỏ nên có thể đổi `lt_token` so với link cũ.
+- Bản sao chép nguyên snapshot dòng chi tiết tại thời điểm hủy; giá/tồn sẽ được chốt lại khi khách bấm đặt đơn lần nữa.
+- Với đơn trả một phần, nút QR ở *Đơn hàng của tôi* vẫn mở không giới hạn thời gian (theo quyết định: chỉ auto-hủy khi chưa KDL nào trả).
+
+---
+
+## 6. Khung cho NC-05 trở đi
 
 Khi có nâng cấp mới, sao chép khung sau và thay số:
 
 ```markdown
-## 6. NC-04 — <Tên tính năng>
+## 7. NC-05 — <Tên tính năng>
 - Trạng thái / Liên quan / Ngày chốt / Ưu tiên
-### 6.1 Bối cảnh & hiện trạng
-### 6.2 Mục tiêu / Không mục tiêu
-### 6.3 Mô hình & định nghĩa
-### 6.4 Quy tắc nghiệp vụ (BR-xx)
-### 6.5 Luồng end-to-end
-### 6.6 Thiết kế dữ liệu
-### 6.7 Thiết kế API
-### 6.8 Thiết kế UI
-### 6.9 Ảnh hưởng & file dự kiến đụng
-### 6.10 Kiểm thử & tiêu chí nghiệm thu
-### 6.11 Rủi ro & câu hỏi mở
-### 6.12 Quyết định thiết kế (ADR)
+### 7.1 Bối cảnh & hiện trạng
+### 7.2 Mục tiêu / Không mục tiêu
+### 7.3 Mô hình & định nghĩa
+### 7.4 Quy tắc nghiệp vụ (BR-xx)
+### 7.5 Luồng end-to-end
+### 7.6 Thiết kế dữ liệu
+### 7.7 Thiết kế API
+### 7.8 Thiết kế UI
+### 7.9 Ảnh hưởng & file dự kiến đụng
+### 7.10 Kiểm thử & tiêu chí nghiệm thu
+### 7.11 Rủi ro & câu hỏi mở
+### 7.12 Quyết định thiết kế (ADR)
 ```
 
 ---
