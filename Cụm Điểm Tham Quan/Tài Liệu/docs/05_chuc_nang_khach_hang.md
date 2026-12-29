@@ -74,7 +74,7 @@
 - **Vị trí giao diện:** `Header > Khám phá (/, /khu-du-lich, /dich-vu, /diem-tham-quan)`
 - **Bảng đọc (`READ`):** `khudulich`, `dia_chi`, `xa`, `tinh`, `dichvu_kdl`, `diem_tham_quan`, `loaidichvukdl`, `loaidiemthamquan`, `nganhdichvu`, `danhmucdv_kdl`, `danhmucdiemthamquan`, `chitiet_tt_duyet_dvkdl`, `chitiet_ttd_dtq`, `gia_dvkdl`, `giathamquan`, `hinhanhgioithieukdl`, `hinhanhdvkdl`, `hinhanhdtq`
 - **Bảng ghi (`WRITE`):** Không ghi
-- **Giao diện / Đầu vào:** Từ khóa tìm kiếm, lọc theo tỉnh/xã, loại DV/DTQ, ngành dịch vụ, khoảng giá, tìm theo ngày đi, ngày về, thấy mã giảm giá, sắp xếp theo **Lượt mua phổ biến (`*_luotmua DESC`) · Điểm đánh giá cao · Giá tăng dần · Giá giảm dần · Lượt thích nhiều (`*_luotthich DESC`)**, xem vị trí KDL trên bản đồ **Leaflet / OpenStreetMap** (`*_gps`), phân trang (`page`, `pageSize`).
+- **Giao diện / Đầu vào:** Từ khóa tìm kiếm, lọc theo tỉnh/xã, loại DV/DTQ, ngành dịch vụ, khoảng giá, tìm theo ngày đi, ngày về, thấy mã giảm giá, sắp xếp theo **Lượt mua phổ biến (`*_luotmua DESC`) · Điểm đánh giá cao · Giá tăng dần · Giá giảm dần · Lượt thích nhiều (`*_luotthich DESC`)**, mở nhanh vị trí KDL trên **Google Maps** (`dc_gps`), phân trang (`page`, `pageSize`).
 - **Điều kiện chặn (Validate):** Chỉ lấy DV/DTQ có trạng thái duyệt mới nhất là **`DA_DUYET`**.
 - **Xử lý chính:** Truy vấn phân trang phía server kèm ảnh đại diện, **album tối đa 5 ảnh/sản phẩm** (`hinhanhdvkdl` / `hinhanhdtq`, gom bằng `ROW_NUMBER()` theo đúng danh sách đang trả) để thẻ tự đổi ảnh mỗi **2 giây** khi rê chuột, giá hiệu lực thấp nhất và điểm đánh giá. Bấm vào thân thẻ (ảnh, mô tả, giá) hoặc tên sản phẩm đều mở trang chi tiết ở **tab mới** (nếu trình duyệt chặn tab mới thì mở ngay trong tab hiện tại).
 - **Hệ quả kéo theo:** Không có.

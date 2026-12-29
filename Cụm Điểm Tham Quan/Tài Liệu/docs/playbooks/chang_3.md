@@ -1,11 +1,11 @@
-# Playbook Chặng 3 — Trang chủ, Khám phá Mobile-first, Bản đồ Leaflet, Tương tác & Kho Voucher (`3A → 3C`)
+# Playbook Chặng 3 — Trang chủ, Khám phá Mobile-first, Liên kết Google Maps, Tương tác & Kho Voucher (`3A → 3C`)
 
 > **Bắt buộc đọc trước:** `AGENTS.md` và `docs/09_handover_state_and_traps.md` (đặc biệt mục **Bẫy SQL #13, #14, #15**).
 > **Khả năng chạy song song Đa Mô hình:** Sau khi hoàn tất `2D`, cả 3 gói **`3A`**, **`3B`**, **`3C`** có thể giao cho **3 mô hình khác nhau chạy song song** (riêng `3C` thậm chí có thể chạy sớm ngay sau Chặng 1).
 
 ---
 
-## Gói `3A` — Trang chủ, Khám phá Toàn sàn, Khám phá theo KDL & Bản đồ GPS Leaflet (`[KH-04]`, `[KH-18]`)
+## Gói `3A` — Trang chủ, Khám phá Toàn sàn, Khám phá theo KDL & Liên kết Google Maps (`[KH-04]`, `[KH-18]`)
 
 ### 1. Bảng SQL tham gia (Chỉ đọc các DV/DTQ có trạng thái duyệt mới nhất = `'DA_DUYET'`)
 - `khudulich` JOIN `dia_chi` JOIN `xa` JOIN `tinh`, kèm ảnh bìa từ `hinhanhgioithieukdl` (`ORDER BY hsgtkdl_thutu ASC LIMIT 1`).
@@ -22,8 +22,8 @@
 - **Frontend:**
   - Mở rộng `frontend/src/services/common/publicCatalogService.js` (≤ 60 dòng)
   - `frontend/src/hooks/usePublicExplore.js` & `useKdlExplore.js` (có biến đếm `seqRef` chống race-condition khi đổi bộ lọc/trang nhanh — ≤ 120 dòng/file)
-  - `frontend/src/components/kh/KdlCard.jsx`, `ProductCard.jsx`, `ExploreFilterBar.jsx`, `KdlClusterMapView.jsx` (hiển thị nhiều Marker KDL từ `dc_gps` trên bản đồ Leaflet kèm Popup bấm mở `<EntityNewTabLink />` — ≤ 150 dòng/file)
-  - Nâng cấp `frontend/src/pages/kh/KhHomePage.jsx` (dữ liệu thật từ API: KDL nổi bật, Dịch vụ phổ biến, Điểm tham quan yêu thích, Bản đồ cụm điểm tham quan)
+  - `frontend/src/components/kh/KdlCard.jsx` (có liên kết mở nhanh Google Maps từ `dc_gps`), `ProductCard.jsx`, `ExploreFilterBar.jsx` (≤ 150 dòng/file)
+  - Nâng cấp `frontend/src/pages/kh/KhHomePage.jsx` (dữ liệu thật từ API: KDL nổi bật, Dịch vụ phổ biến, Điểm tham quan yêu thích)
   - Tạo mới `frontend/src/pages/kh/KdlListPage.jsx` (`/khu-du-lich`), `KdlExploreByAreaPage.jsx` (`/khu-du-lich/:slug/kham-pha` — **`[KH-18]`**), `DichVuListPage.jsx` (`/dich-vu`), `DtqListPage.jsx` (`/diem-tham-quan`) (≤ 300 dòng/file)
   - Cập nhật `frontend/src/routes/KhRoutes.jsx`: thay 4 `<MilestonePlaceholderPage />` tương ứng.
 

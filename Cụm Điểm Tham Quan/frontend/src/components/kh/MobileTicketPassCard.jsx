@@ -1,10 +1,12 @@
 import { QRCodeSVG } from 'qrcode.react';
-import { CheckCircle2, Clock3, MapPin, Ticket } from 'lucide-react';
+import { CheckCircle2, Clock3, ExternalLink, MapPin, Ticket } from 'lucide-react';
 import { EntityNewTabLink } from '../common/EntityNewTabLink';
 import { formatDateVN, formatDateTimeVN } from '../../utils/formatters';
+import { resolveGoogleMapsUrl } from '../../utils/googleMaps';
 
 /** Thẻ vé điện tử tối ưu màn hình điện thoại: QR lớn + mã vé chữ rõ để nhập tay khi mất mạng. */
 export function MobileTicketPassCard({ ticket }) {
+  const mapUrl = resolveGoogleMapsUrl(ticket?.kdl_gps);
   return (
     <article
       className={`w-full overflow-hidden rounded-3xl border-2 bg-white shadow-lg ${
@@ -38,10 +40,23 @@ export function MobileTicketPassCard({ ticket }) {
         <p className="text-sm font-bold leading-snug text-slate-900">
           <EntityNewTabLink type={ticket.loai} slug={ticket.slug} label={ticket.ten} className="text-sm font-bold" />
         </p>
-        <p className="flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 shrink-0 text-brand-700" />
-          <EntityNewTabLink type="kdl" slug={ticket.kdl_slug} label={ticket.kdl_ten} className="text-xs font-semibold" />
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 min-w-0">
+            <MapPin className="w-3.5 h-3.5 shrink-0 text-brand-700" />
+            <EntityNewTabLink type="kdl" slug={ticket.kdl_slug} label={ticket.kdl_ten} className="text-xs font-semibold" />
+          </p>
+          {mapUrl && (
+            <a
+              href={mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-100 transition"
+            >
+              <span>Chỉ đường Google Maps</span>
+              <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+          )}
+        </div>
         {ticket.khu_ten && <p className="text-slate-500">Khu dịch vụ: <span className="font-semibold text-slate-700">{ticket.khu_ten}</span></p>}
         <p className="flex items-center gap-1.5 font-medium text-slate-700">
           <Clock3 className="w-3.5 h-3.5 shrink-0 text-brand-700" />

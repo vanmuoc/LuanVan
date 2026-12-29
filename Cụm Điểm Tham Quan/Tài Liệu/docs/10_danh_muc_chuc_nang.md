@@ -171,8 +171,8 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 #### KDL-01 · Đăng ký tài khoản Khu du lịch
 - **Actor / Dữ liệu:** KDL (công khai) · `khudulich`, `dia_chi`, `xa`, `hinhanhgioithieukdl`, `videogioithieukdl`
 - **API / UI:** `POST /api/public/auth/kdl/dang-ky` (multipart `avatar`, `images`, `videos`) · `/kdl/dang-ky` → `pages/auth/KdlRegisterPage.jsx`
-- **Mô tả:** KDL nhập thông tin đơn vị, địa chỉ (chọn `xa_ma` + tọa độ GPS dạng `"lat,lng"`), ảnh đại diện và **tối thiểu 1 ảnh giới thiệu**. Hệ thống sinh `kdl_ma`, băm mật khẩu, đặt điểm sao `0.00` và lượt theo dõi `0`; tài khoản dùng được ngay.
-- **Quy tắc:** Thiếu ảnh giới thiệu bị chặn `422`; email KDL là định danh đăng nhập và **cấm sửa** về sau; GPS phải đúng định dạng `"lat,lng"` và nằm trong phạm vi vĩ độ/kinh độ hợp lệ; mật khẩu có chữ + số, xác nhận phải khớp.
+- **Mô tả:** KDL nhập thông tin đơn vị, địa chỉ (chọn `xa_ma` + đường dẫn liên kết vị trí `dc_gps` trên Google Maps), ảnh đại diện và **tối thiểu 1 ảnh giới thiệu**. Hệ thống sinh `kdl_ma`, băm mật khẩu, đặt điểm sao `0.00` và lượt theo dõi `0`; tài khoản dùng được ngay.
+- **Quy tắc:** Thiếu ảnh giới thiệu bị chặn `422`; email KDL là định danh đăng nhập và **cấm sửa** về sau; `dc_gps` bắt buộc là URL chia sẻ Google Maps chính chủ hợp lệ (chặn tọa độ trần, link nhúng `/maps/embed`, domain ngoài Google Maps và `javascript:`); mật khẩu có chữ + số, xác nhận phải khớp.
 - **Kiểm thử:** 100% — `passwordConfirm.test.js` (PWD.1), `chang1.test.js` §5 và §7, `slice_2B.test.js` 2B.9 (chặn vai trò khác).
 
 #### KDL-02 · Hồ sơ, media giới thiệu & cấu hình nhận tiền SePay

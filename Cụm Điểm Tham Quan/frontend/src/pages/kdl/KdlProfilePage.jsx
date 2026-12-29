@@ -79,7 +79,7 @@ export default function KdlProfilePage() {
       const updated = await updateInfo(fd);
       updateProfileInSession('KDL', updated);
       setAvatarFile(null);
-      toast.success('Đã cập nhật hồ sơ & địa chỉ GPS Khu du lịch');
+      toast.success('Đã cập nhật hồ sơ & địa chỉ Khu du lịch');
     } catch (err) {
       toast.error(toApiError(err).message);
     } finally {
@@ -117,7 +117,7 @@ export default function KdlProfilePage() {
 
       <div className="inline-flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200">
         {[
-          { id: 'info', label: '1. Hồ sơ & Địa chỉ GPS', icon: Building2 },
+          { id: 'info', label: '1. Hồ sơ & Địa chỉ', icon: Building2 },
           { id: 'media', label: `2. Ảnh & Video (${images.length})`, icon: Images },
           { id: 'bank', label: `3. Tài khoản nhận tiền & SePay (${bankAccounts.length})`, icon: Landmark },
         ].map((item) => {

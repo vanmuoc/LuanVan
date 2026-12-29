@@ -10,7 +10,7 @@ const KDL_FILTER = `
 
 const KDL_SELECT = `
   SELECT k.kdl_ma, k.kdl_ten, k.kdl_email, k.kdl_danhgia, k.kdl_theodoi,
-         dc.dc_mota, x.xa_ten, t.th_ten,
+         dc.dc_mota, dc.dc_gps, x.xa_ten, t.th_ten,
          (SELECT COUNT(DISTINCT s.hd_kdl_ma)::int FROM hoadonkdltheokdl s WHERE s.kdl_ma = k.kdl_ma) AS so_don,
          (SELECT COUNT(*)::int FROM yeucauxulysuco_dtq y WHERE y.kdl_ma = k.kdl_ma) AS so_su_co
   FROM khudulich k

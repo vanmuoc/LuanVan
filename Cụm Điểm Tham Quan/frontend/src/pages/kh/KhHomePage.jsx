@@ -15,7 +15,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usePublicHome } from '../../hooks/usePublicHome';
 import { KdlCard } from '../../components/kh/KdlCard';
 import { ProductCard } from '../../components/kh/ProductCard';
-import { KdlClusterMapView } from '../../components/kh/KdlClusterMapView';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { ROUTES } from '../../constants/routes';
@@ -43,7 +42,7 @@ function SectionHeader({ icon: Icon, title, description, to, cta }) {
 export default function KhHomePage() {
   const { khSession } = useAuth();
   const { data, loading, error, reload } = usePublicHome();
-  const home = data || { top_kdl: [], popular_dich_vu: [], popular_dtq: [], map_pins: [] };
+  const home = data || { top_kdl: [], popular_dich_vu: [], popular_dtq: [] };
 
   return (
     <div className="space-y-8">
@@ -156,15 +155,6 @@ export default function KhHomePage() {
               </div>
             )}
           </section>
-
-          <section className="space-y-4">
-            <SectionHeader
-              icon={MapPin}
-              title="Bản đồ cụm điểm tham quan"
-              description="Chạm vào ghim để mở nhanh trang Khu du lịch ở tab mới."
-            />
-            <KdlClusterMapView pins={home.map_pins} />
-          </section>
         </>
       )}
 
@@ -190,7 +180,7 @@ export default function KhHomePage() {
           >
             <p className="text-xs font-bold text-brand-700 uppercase">Cổng Đối tác KDL</p>
             <p className="text-sm font-bold text-slate-900 mt-1 group-hover:text-brand-700">
-              Hồ sơ, Bản đồ GPS, Media &amp; SePay KDL →
+              Hồ sơ, Địa chỉ Google Maps, Media &amp; SePay KDL →
             </p>
           </Link>
           <Link

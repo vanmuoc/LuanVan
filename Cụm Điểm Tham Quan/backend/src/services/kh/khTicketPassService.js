@@ -19,6 +19,8 @@ function mapTicket(row, today) {
     slug: encodeEntitySlug(row.ten, row.ma),
     kdl_ten: row.kdl_ten,
     kdl_slug: encodeEntitySlug(row.kdl_ten, row.kdl_ma),
+    kdl_diachi: row.dc_mota || null,
+    kdl_gps: row.dc_gps || null,
     khu_ten: row.kdv_ten,
     khung_gio: row.khung_gio,
     kgpvkdl_ten: row.kgpvkdl_ten,

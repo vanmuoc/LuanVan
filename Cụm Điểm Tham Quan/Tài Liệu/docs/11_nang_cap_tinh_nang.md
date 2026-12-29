@@ -46,6 +46,7 @@
 | `NC-04` | Thanh toán QR tức thì & giữ chỗ 3 phút | `KH-08`, `KH-09`, `KH-14`, `SePay`, `lichtrinh` | `DONE` | Màn QR riêng, giữ chỗ 180s + 60s ân hạn, tự trả lịch trình về giỏ |
 | `NC-05` | Đồng bộ Lazy-load & Phân trang chọn số dòng / nhảy trang nhanh toàn hệ thống | `FE-PAG`, `FE-INF`, `FE-LZY`, 19 trang danh sách + `ReviewListSection` | `DONE` | Chọn số dòng `12/24/48`, dãy nút số trang + ô nhảy trang nhanh, `useInfiniteList` & `ExplorePagination` |
 | `NC-06` | Tự động mặc định tồn vé = số tối đa & đồng bộ tồn tương lai khi sửa số lượng tối đa | `KDL-06..07`, `KDL-09..10`, `KH-04..05`, `KH-10..11`, `*_tonngay` | `DONE` | Thêm ca/đối tượng vé tự mở tồn = tối đa; sửa số tối đa cập nhật từ ca chưa kết thúc về sau, giữ nguyên tồn cũ & giữ `DA_DUYET` |
+| `NC-07` | Chuẩn hóa toàn bộ thuộc tính `*_gps` sang Đường dẫn Google Maps & gỡ bỏ Leaflet | `KDL-01..02`, `KH-04..05`, `KH-18..19`, `SAN-11`, `dia_chi`, `tinh`, `xa` | `DONE` | Thuần Google Maps 100% (`1B–2B–3A–4A–5A–6A`), gỡ Leaflet, validate whitelist URL Google Maps, chỉ đường trên Thẻ KDL / Vé điện tử / Tra cứu Admin |
 
 ---
 
@@ -493,7 +494,7 @@ Quy ước nội dung:
 - **Trạng thái:** `DONE` · **Liên quan:** `FE-PAG`, `FE-INF`, `FE-LZY`, 19 trang danh sách thuộc 3 cổng + `ReviewListSection` · **Ngày chốt:** 29/12/2026
 - **Mục tiêu:** Mọi trang danh sách nghiệp vụ trên cả 3 cổng đều có lazy-load ảnh (`loading="lazy"`), phân trang từ server, cho phép **chọn số dòng mỗi trang (`12 / 24 / 48`)** và **di chuyển nhanh tới các trang** (nút Đầu/Trước, dãy nút số trang rút gọn `1 … p-1 [p] p+1 … N`, Sau/Cuối và ô nhập trang + nút **Đi**).
 - **Cơ chế:**
-  - 3 trang Khám phá toàn sàn (`/khu-du-lich`, `/dich-vu`, `/diem-tham-quan`) dùng `ExplorePagination` + `usePublicExplore` đồng bộ `?page=&pageSize=` trên URL để khớp bản đồ GPS & chia sẻ liên kết.
+  - 3 trang Khám phá toàn sàn (`/khu-du-lich`, `/dich-vu`, `/diem-tham-quan`) dùng `ExplorePagination` + `usePublicExplore` đồng bộ `?page=&pageSize=` trên URL để chia sẻ liên kết trang kết quả.
   - 16 trang danh sách nghiệp vụ còn lại cùng `ReviewListSection` dùng `useInfiniteList` + `ListFooter` nâng cấp (`buildPageTokens`), kết hợp cuộn tự tải nối tiếp (`IntersectionObserver`) và nhảy trực tiếp tới trang bất kỳ.
   - Backend bổ sung nhánh phân trang tương thích ngược (không phá vỡ hợp đồng API cũ) cho `/public/ma-giam-gia`, `/public/kham-pha/khu-du-lich/:slug/san-pham`, `/kh/ve-cua-toi`, `/kdl/dich-vu`, `/kdl/diem-tham-quan`, `/kdl/ma-giam-gia`, `/kdl/tat-toan-phi-san?loai=tro-gia`, `/san/ma-giam-gia`, `/san/kiem-duyet/{dich-vu,diem-tham-quan}`.
 
@@ -521,7 +522,29 @@ Quy ước nội dung:
 
 ---
 
-## 8. Khung cho NC-07 trở đi
+## 8. NC-07 — Chuẩn hóa toàn bộ thuộc tính `*_gps` sang Đường dẫn Google Maps & gỡ bỏ Leaflet
+
+- **Trạng thái:** `DONE` · **Liên quan:** `KDL-01`, `KDL-02`, `KH-04`, `KH-05`, `KH-18`, `KH-19`, `SAN-11`, `dia_chi.dc_gps`, `tinh.th_gps`, `xa.xa_gps` · **Ngày chốt:** 29/12/2026 · **Ưu tiên:** Cao
+- **Bối cảnh:** Toàn hệ thống chuyển sang **chỉ sử dụng Google Maps (0% Leaflet / OpenStreetMap)**. Mọi thuộc tính `*_gps` (`dia_chi.dc_gps`, `tinh.th_gps`, `xa.xa_gps` — đều đã có kiểu `TEXT`) lưu đường dẫn liên kết Google Maps thay cho chuỗi tọa độ `"lat,lng"`.
+
+### 8.1. Quy tắc nghiệp vụ đã chốt (`1B – 2B – 3A – 4A – 5A – 6A`)
+| Mã | Quy tắc |
+|---|---|
+| `BR-44` | **Thuần Google Maps 100% (`1B`):** Gỡ bỏ hoàn toàn thư viện `leaflet`, `leaflet.css`, `GpsMapPicker.jsx` và `KdlClusterMapView.jsx` khỏi toàn hệ thống. |
+| `BR-45` | **Ô nhập đường dẫn Google Maps tối giản cho KDL (`2B`):** Trang Đăng ký KDL & Hồ sơ KDL dùng `GoogleMapLinkField.jsx` (không nhúng `iframe`), có nút hỗ trợ mở nhanh Google Maps theo `[dc_mota, xa_ten, th_ten]` hoặc `xa_gps` / `th_gps` và nút kiểm tra mở liên kết ở tab mới; không tự gán đè `th_gps`/`xa_gps` vào `dc_gps` khi đổi Tỉnh/Xã. |
+| `BR-46` | **Validate whitelist URL Google Maps chính chủ (`3A`):** `validateGps` bắt buộc nhập `dc_gps` (`<= 2000` ký tự), chỉ nhận `http(s)://` thuộc `maps.app.goo.gl/...`, `goo.gl/maps/...`, `maps.google.com(.vn)` và `(www.)google.com(.vn)/maps...`; chặn `422` với tọa độ trần `"lat,lng"`, link nhúng `/maps/embed`, domain lạ và `javascript:` (chống XSS). |
+| `BR-47` | **Đồng bộ dữ liệu 3 bảng `dia_chi`, `tinh`, `xa` (`4A`):** Cập nhật `staticData.js`, `seed.js`, toàn bộ 34 tỉnh + 3.321 xã trong `import_tinh_xa.sql` (ghép kèm tên Tỉnh cho `xa_gps` chống trùng tên xã) và cung cấp cặp migration `002_gps_to_google_maps_url.sql` (+ `.down.sql`). |
+| `BR-48` | **Liên kết mở Google Maps xuyên suốt (`5A`):** Dùng `resolveGoogleMapsUrl()` an toàn ở `KdlHeroProfileCard` (Chi tiết & Khám phá KDL), `KdlCard` (Trang chủ, Danh sách KDL, Yêu thích), `MobileTicketPassCard` (nút *"Chỉ đường Google Maps"* trên Vé điện tử) và `SanTaiKhoanLookupPage` (Tra cứu KDL bên Admin Sàn). |
+
+### 8.2. File triển khai & Kiểm thử
+- **CSDL & Seed:** `db/migrations/002_gps_to_google_maps_url.sql` *(mới)*, `002_gps_to_google_maps_url.down.sql` *(mới)*, `001_init_schema.sql` *(comment)*, `db/seeds/staticData.js`, `db/seeds/seed.js`, `db/maintenance/import_tinh_xa.sql`.
+- **Backend:** `validators/common/rules.js`, `validators/kdl/kdlAuthValidator.js`, `models/common/publicKdlExploreModel.js`, `services/common/publicExploreService.js`, `models/kh/khTicketReadModel.js`, `services/kh/khTicketPassService.js`, `models/san/sanAccountLookupModel.js`, `services/san/sanAccountLookupService.js`.
+- **Frontend:** `utils/googleMaps.js` *(mới)*, `components/common/GoogleMapLinkField.jsx` *(mới)*, xóa `GpsMapPicker.jsx` & `KdlClusterMapView.jsx`, gỡ `leaflet` khỏi `package.json` & `index.css`, cập nhật `KdlRegisterPage.jsx`, `KdlProfilePage.jsx`, `KdlInfoGpsForm.jsx`, `KdlHeroProfileCard.jsx`, `KdlCard.jsx`, `MobileTicketPassCard.jsx`, `KhHomePage.jsx`, `KdlListPage.jsx`, `usePublicHome.js`, `SanTaiKhoanLookupPage.jsx`.
+- **Kiểm thử:** `backend/tests/google_maps_url.test.js` (`GMAPS.1` → `GMAPS.4`), `passwordConfirm.test.js`, `slice_3A.test.js` — toàn bộ `252/252` test Backend PASS & `vite build` PASS.
+
+---
+
+## 9. Khung cho NC-08 trở đi
 
 Khi có nâng cấp mới, sao chép khung sau và thay số:
 
@@ -560,6 +583,7 @@ Khi có nâng cấp mới, sao chép khung sau và thay số:
 
 | Ngày | Phiên bản | Nội dung |
 |---|---|---|
+| 29/12/2026 | `v1.4` | Triển khai `NC-07` (chuẩn hóa `*_gps` sang Đường dẫn Google Maps & gỡ bỏ hoàn toàn Leaflet); 252/252 test backend PASS, `vite build` PASS; đồng bộ toàn bộ docs + `XemTaiLieu.html` |
 | 27/12/2026 | `v1.3` | Triển khai `NC-03` (chế độ xem thẻ cho 5 trang danh mục); guard 3/3 + `vite build` PASS; đồng bộ docs 10/11 |
 | 27/12/2026 | `v1.2` | Triển khai `NC-02` (xem biểu phí theo thời điểm); 211/211 test backend PASS, `vite build` PASS; đồng bộ docs 07/09/10 + playbook `chang_2` |
 | 27/12/2026 | `v1.1` | Triển khai xong `NC-01`; 205/205 test backend PASS, `vite build` PASS; đồng bộ docs 02/03/07/09/10 + playbook `chang_2` |

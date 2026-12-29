@@ -83,11 +83,10 @@ async function productFilters(kind, query) {
 }
 
 async function getHome() {
-  const [topKdl, popularDv, popularDtq, pins] = await Promise.all([
+  const [topKdl, popularDv, popularDtq] = await Promise.all([
     kdlModel.listKdl({ sort: 'danh_gia' }, 6, 0),
     dvModel.listDichVu({ sort: 'pho_bien' }, 8, 0),
     dtqModel.listDiemThamQuan({ sort: 'pho_bien' }, 8, 0),
-    kdlModel.mapPins(),
   ]);
   const [dichVu, diemThamQuan] = await Promise.all([
     album.attachDichVu(popularDv.map(decorateDichVu)),
@@ -97,7 +96,7 @@ async function getHome() {
     top_kdl: topKdl.map(decorateKdl),
     popular_dich_vu: dichVu,
     popular_dtq: diemThamQuan,
-    map_pins: pins.map(decorateKdl),
+    map_pins: [],
   };
 }
 

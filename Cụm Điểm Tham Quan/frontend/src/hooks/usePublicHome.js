@@ -3,7 +3,7 @@ import { publicCatalogService } from '../services/common/publicCatalogService';
 import { danhMucChungService } from '../services/common/danhMucChungService';
 import { toApiError } from '../config/http';
 
-/** Dữ liệu Trang chủ công khai: KDL nổi bật, DV/DTQ phổ biến & ghim bản đồ. */
+/** Dữ liệu Trang chủ công khai: KDL nổi bật, Dịch vụ & Điểm tham quan phổ biến. */
 export function usePublicHome() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);

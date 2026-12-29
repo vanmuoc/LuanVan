@@ -1,7 +1,7 @@
 # 02 — Luồng nghiệp vụ & thông báo tự động
 
 ## Luồng 1: Đăng ký Khu du lịch
-1. Nhập thông tin `khudulich` + `dia_chi` (chọn `xa_ma` từ danh sách tĩnh + chấm chọn tọa độ `dc_gps` định dạng `"lat,lng"` trên bản đồ Leaflet/OpenStreetMap).
+1. Nhập thông tin `khudulich` + `dia_chi` (chọn `xa_ma` từ danh sách tĩnh + dán đường dẫn liên kết vị trí `dc_gps` trên Google Maps).
 2. Hệ thống tự sinh `kdl_ma`, băm `kdl_hashpass`, đặt `kdl_danhgia = 0.00`, `kdl_theodoi = 0` — tài khoản KDL đăng nhập và cấu hình được ngay (kiểm soát chất lượng hiển thị ra sàn qua bước duyệt từng DV/DTQ).
 3. Bắt buộc thêm **>= 1** bản ghi `hinhanhgioithieukdl` (ảnh chính `hsgtkdl_thutu = 0`; `videogioithieukdl` không bắt buộc).
 4. Cấu hình `thongtinnhantien_kdl` kèm **Cấu hình tự động nhận tiền SePay** (copy `Đường link Webhook` riêng của tài khoản dán lên SePay và lưu `Webhook Secret`; chỉ tài khoản đã lưu secret mới bật được `ttnt_kdl_macdinh = TRUE` để nhận tiền VietQR), `khudichvu`, `khunggiophucvu` (`ketthuc > batdau`, không qua đêm), `phuphihuydonkdl`.

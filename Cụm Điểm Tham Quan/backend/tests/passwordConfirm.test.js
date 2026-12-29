@@ -42,7 +42,7 @@ test('PWD.1 Đăng ký KH & KDL: chặn 422 khi xác nhận mật khẩu không 
         xac_nhan_mat_khau: '',
         xa_ma: 'XA0001',
         dc_mota: '123 Đường Biển',
-        dc_gps: '10.0452,105.7469',
+        dc_gps: 'https://www.google.com/maps?q=10.0452,105.7469',
       }),
     (err) => err.status === 422 && err.errors.some((x) => x.field === 'xac_nhan_mat_khau')
   );
@@ -54,7 +54,7 @@ test('PWD.1 Đăng ký KH & KDL: chặn 422 khi xác nhận mật khẩu không 
     xac_nhan_mat_khau: 'Abcd1234',
     xa_ma: 'XA0001',
     dc_mota: '123 Đường Biển',
-    dc_gps: '10.0452,105.7469',
+    dc_gps: 'https://www.google.com/maps?q=10.0452,105.7469',
   });
   assert.equal(okKdl.mat_khau, 'Abcd1234');
   assert.ok(!('xac_nhan_mat_khau' in okKdl));

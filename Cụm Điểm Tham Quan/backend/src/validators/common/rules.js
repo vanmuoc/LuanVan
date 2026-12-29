@@ -74,24 +74,83 @@ function validateConfirmPassword(password, confirmVal, field, label, errors) {
   }
 }
 
+const GOOGLE_MAPS_HOSTS = new Set([
+  'google.com',
+  'www.google.com',
+  'google.com.vn',
+  'www.google.com.vn',
+]);
+
+function extractIframeSrc(raw) {
+  if (!/<iframe\b/i.test(raw)) return null;
+  const m = raw.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+  return m ? m[1].replace(/&amp;/gi, '&').trim() : '';
+}
+
+function checkGoogleMapsUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { ok: false, reason: 'invalid' };
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return { ok: false, reason: 'invalid' };
+  }
+  const host = parsed.hostname.toLowerCase();
+  const pathname = parsed.pathname || '/';
+
+  if (/^\/maps\/embed\b/i.test(pathname)) {
+    return { ok: false, reason: 'embed' };
+  }
+  if (host === 'maps.app.goo.gl') {
+    return pathname.length > 1 ? { ok: true } : { ok: false, reason: 'invalid' };
+  }
+  if (host === 'goo.gl') {
+    return /^\/maps\/[^/]+/i.test(pathname) ? { ok: true } : { ok: false, reason: 'invalid' };
+  }
+  if (host === 'maps.google.com' || host === 'maps.google.com.vn') {
+    return { ok: true };
+  }
+  if (GOOGLE_MAPS_HOSTS.has(host)) {
+    return pathname === '/maps' || pathname.startsWith('/maps/')
+      ? { ok: true }
+      : { ok: false, reason: 'invalid' };
+  }
+  return { ok: false, reason: 'invalid' };
+}
+
 function validateGps(val, field, label, required, errors) {
-  const s = String(val ?? '').trim();
-  if (!s) {
+  const raw = String(val ?? '').trim();
+  if (!raw) {
     if (required) errors.push({ field, message: `${label} không được để trống` });
     return null;
   }
-  const parts = s.split(',').map((p) => p.trim());
-  if (parts.length !== 2) {
-    errors.push({ field, message: `${label} phải có định dạng "lat,lng" (ví dụ: 10.0452,105.7469)` });
-    return s;
+  const iframeSrc = extractIframeSrc(raw);
+  if (iframeSrc === '') {
+    errors.push({
+      field,
+      message: `${label} phải là đường dẫn chia sẻ Google Maps, không phải mã nhúng HTML`,
+    });
+    return raw;
   }
-  const lat = Number(parts[0]);
-  const lng = Number(parts[1]);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-    errors.push({ field, message: `${label} có tọa độ vĩ độ/kinh độ nằm ngoài phạm vi hợp lệ` });
-    return s;
+  const candidate = iframeSrc ?? raw;
+  if (candidate.length > 2000) {
+    errors.push({ field, message: `${label} không được vượt quá 2000 ký tự` });
+    return candidate;
   }
-  return `${lat},${lng}`;
+  const verdict = checkGoogleMapsUrl(candidate);
+  if (!verdict.ok) {
+    errors.push({
+      field,
+      message:
+        verdict.reason === 'embed'
+          ? `${label} không dùng đường dẫn nhúng (/maps/embed); vui lòng dùng liên kết ở mục "Chia sẻ → Sao chép liên kết" trên Google Maps`
+          : `${label} phải là đường dẫn liên kết Google Maps hợp lệ (ví dụ: https://maps.app.goo.gl/... hoặc https://www.google.com/maps/...)`,
+    });
+    return candidate;
+  }
+  return candidate;
 }
 
 function validateDateISO(val, field, label, required, errors) {

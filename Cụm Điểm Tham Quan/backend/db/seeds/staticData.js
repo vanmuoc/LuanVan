@@ -36,93 +36,93 @@ const PHUONG_THUC_THANH_TOAN = [
 
 const TINH_XA = [
   {
-    th_ma: 'TINH01', th_ten: 'Thành phố Hà Nội', th_gps: '21.0285,105.8542',
+    th_ma: 'TINH01', th_ten: 'Thành phố Hà Nội', th_gps: 'https://www.google.com/maps?q=21.0285,105.8542',
     xa: [
-      { xa_ma: 'XA0101', xa_ten: 'Phường Hàng Trống, Hoàn Kiếm', xa_gps: '21.0288,105.8506' },
-      { xa_ma: 'XA0102', xa_ten: 'Xã Ba Vì, Ba Vì', xa_gps: '21.0662,105.3653' },
-      { xa_ma: 'XA0103', xa_ten: 'Xã Hương Sơn, Mỹ Đức', xa_gps: '20.6181,105.7483' },
+      { xa_ma: 'XA0101', xa_ten: 'Phường Hàng Trống, Hoàn Kiếm', xa_gps: 'https://www.google.com/maps?q=21.0288,105.8506' },
+      { xa_ma: 'XA0102', xa_ten: 'Xã Ba Vì, Ba Vì', xa_gps: 'https://www.google.com/maps?q=21.0662,105.3653' },
+      { xa_ma: 'XA0103', xa_ten: 'Xã Hương Sơn, Mỹ Đức', xa_gps: 'https://www.google.com/maps?q=20.6181,105.7483' },
     ],
   },
   {
-    th_ma: 'TINH02', th_ten: 'Tỉnh Quảng Ninh', th_gps: '20.9599,107.0425',
+    th_ma: 'TINH02', th_ten: 'Tỉnh Quảng Ninh', th_gps: 'https://www.google.com/maps?q=20.9599,107.0425',
     xa: [
-      { xa_ma: 'XA0201', xa_ten: 'Phường Bãi Cháy, Hạ Long', xa_gps: '20.9567,107.0461' },
-      { xa_ma: 'XA0202', xa_ten: 'Phường Tuần Châu, Hạ Long', xa_gps: '20.9312,106.9854' },
-      { xa_ma: 'XA0203', xa_ten: 'Xã Thượng Yên Công, Uông Bí', xa_gps: '21.1583,106.7176' },
+      { xa_ma: 'XA0201', xa_ten: 'Phường Bãi Cháy, Hạ Long', xa_gps: 'https://www.google.com/maps?q=20.9567,107.0461' },
+      { xa_ma: 'XA0202', xa_ten: 'Phường Tuần Châu, Hạ Long', xa_gps: 'https://www.google.com/maps?q=20.9312,106.9854' },
+      { xa_ma: 'XA0203', xa_ten: 'Xã Thượng Yên Công, Uông Bí', xa_gps: 'https://www.google.com/maps?q=21.1583,106.7176' },
     ],
   },
   {
-    th_ma: 'TINH03', th_ten: 'Tỉnh Ninh Bình', th_gps: '20.2506,105.9745',
+    th_ma: 'TINH03', th_ten: 'Tỉnh Ninh Bình', th_gps: 'https://www.google.com/maps?q=20.2506,105.9745',
     xa: [
-      { xa_ma: 'XA0301', xa_ten: 'Xã Ninh Xuân, Hoa Lư (Tràng An)', xa_gps: '20.2541,105.9168' },
-      { xa_ma: 'XA0302', xa_ten: 'Xã Ninh Hải, Hoa Lư (Tam Cốc)', xa_gps: '20.2163,105.9329' },
-      { xa_ma: 'XA0303', xa_ten: 'Xã Gia Sinh, Gia Viễn (Bái Đính)', xa_gps: '20.2738,105.8664' },
+      { xa_ma: 'XA0301', xa_ten: 'Xã Ninh Xuân, Hoa Lư (Tràng An)', xa_gps: 'https://www.google.com/maps?q=20.2541,105.9168' },
+      { xa_ma: 'XA0302', xa_ten: 'Xã Ninh Hải, Hoa Lư (Tam Cốc)', xa_gps: 'https://www.google.com/maps?q=20.2163,105.9329' },
+      { xa_ma: 'XA0303', xa_ten: 'Xã Gia Sinh, Gia Viễn (Bái Đính)', xa_gps: 'https://www.google.com/maps?q=20.2738,105.8664' },
     ],
   },
   {
-    th_ma: 'TINH04', th_ten: 'Tỉnh Lào Cai', th_gps: '22.3364,103.8438',
+    th_ma: 'TINH04', th_ten: 'Tỉnh Lào Cai', th_gps: 'https://www.google.com/maps?q=22.3364,103.8438',
     xa: [
-      { xa_ma: 'XA0401', xa_ten: 'Phường Phan Si Păng, Sa Pa', xa_gps: '22.3381,103.8315' },
-      { xa_ma: 'XA0402', xa_ten: 'Xã Hoàng Liên, Sa Pa', xa_gps: '22.3154,103.8291' },
+      { xa_ma: 'XA0401', xa_ten: 'Phường Phan Si Păng, Sa Pa', xa_gps: 'https://www.google.com/maps?q=22.3381,103.8315' },
+      { xa_ma: 'XA0402', xa_ten: 'Xã Hoàng Liên, Sa Pa', xa_gps: 'https://www.google.com/maps?q=22.3154,103.8291' },
     ],
   },
   {
-    th_ma: 'TINH05', th_ten: 'Thành phố Đà Nẵng', th_gps: '16.0544,108.2022',
+    th_ma: 'TINH05', th_ten: 'Thành phố Đà Nẵng', th_gps: 'https://www.google.com/maps?q=16.0544,108.2022',
     xa: [
-      { xa_ma: 'XA0501', xa_ten: 'Xã Hòa Ninh, Hòa Vang (Bà Nà)', xa_gps: '15.9977,107.9886' },
-      { xa_ma: 'XA0502', xa_ten: 'Phường Hòa Hải, Ngũ Hành Sơn', xa_gps: '16.0038,108.2634' },
-      { xa_ma: 'XA0503', xa_ten: 'Phường Thọ Quang, Sơn Trà', xa_gps: '16.1102,108.2675' },
+      { xa_ma: 'XA0501', xa_ten: 'Xã Hòa Ninh, Hòa Vang (Bà Nà)', xa_gps: 'https://www.google.com/maps?q=15.9977,107.9886' },
+      { xa_ma: 'XA0502', xa_ten: 'Phường Hòa Hải, Ngũ Hành Sơn', xa_gps: 'https://www.google.com/maps?q=16.0038,108.2634' },
+      { xa_ma: 'XA0503', xa_ten: 'Phường Thọ Quang, Sơn Trà', xa_gps: 'https://www.google.com/maps?q=16.1102,108.2675' },
     ],
   },
   {
-    th_ma: 'TINH06', th_ten: 'Tỉnh Quảng Nam', th_gps: '15.8801,108.3380',
+    th_ma: 'TINH06', th_ten: 'Tỉnh Quảng Nam', th_gps: 'https://www.google.com/maps?q=15.8801,108.3380',
     xa: [
-      { xa_ma: 'XA0601', xa_ten: 'Phường Minh An, Hội An', xa_gps: '15.8774,108.3262' },
-      { xa_ma: 'XA0602', xa_ten: 'Xã Cẩm Thanh, Hội An (Rừng dừa Bảy Mẫu)', xa_gps: '15.8712,108.3688' },
+      { xa_ma: 'XA0601', xa_ten: 'Phường Minh An, Hội An', xa_gps: 'https://www.google.com/maps?q=15.8774,108.3262' },
+      { xa_ma: 'XA0602', xa_ten: 'Xã Cẩm Thanh, Hội An (Rừng dừa Bảy Mẫu)', xa_gps: 'https://www.google.com/maps?q=15.8712,108.3688' },
     ],
   },
   {
-    th_ma: 'TINH07', th_ten: 'Tỉnh Khánh Hòa', th_gps: '12.2388,109.1967',
+    th_ma: 'TINH07', th_ten: 'Tỉnh Khánh Hòa', th_gps: 'https://www.google.com/maps?q=12.2388,109.1967',
     xa: [
-      { xa_ma: 'XA0701', xa_ten: 'Phường Vĩnh Nguyên, Nha Trang (Hòn Tre)', xa_gps: '12.2165,109.2421' },
-      { xa_ma: 'XA0702', xa_ten: 'Phường Lộc Thọ, Nha Trang', xa_gps: '12.2395,109.1969' },
+      { xa_ma: 'XA0701', xa_ten: 'Phường Vĩnh Nguyên, Nha Trang (Hòn Tre)', xa_gps: 'https://www.google.com/maps?q=12.2165,109.2421' },
+      { xa_ma: 'XA0702', xa_ten: 'Phường Lộc Thọ, Nha Trang', xa_gps: 'https://www.google.com/maps?q=12.2395,109.1969' },
     ],
   },
   {
-    th_ma: 'TINH08', th_ten: 'Tỉnh Lâm Đồng', th_gps: '11.9404,108.4583',
+    th_ma: 'TINH08', th_ten: 'Tỉnh Lâm Đồng', th_gps: 'https://www.google.com/maps?q=11.9404,108.4583',
     xa: [
-      { xa_ma: 'XA0801', xa_ten: 'Phường 3, Đà Lạt (Hồ Tuyền Lâm)', xa_gps: '11.9029,108.4352' },
-      { xa_ma: 'XA0802', xa_ten: 'Phường 7, Đà Lạt (Langbiang)', xa_gps: '12.0085,108.4148' },
+      { xa_ma: 'XA0801', xa_ten: 'Phường 3, Đà Lạt (Hồ Tuyền Lâm)', xa_gps: 'https://www.google.com/maps?q=11.9029,108.4352' },
+      { xa_ma: 'XA0802', xa_ten: 'Phường 7, Đà Lạt (Langbiang)', xa_gps: 'https://www.google.com/maps?q=12.0085,108.4148' },
     ],
   },
   {
-    th_ma: 'TINH09', th_ten: 'Thành phố Hồ Chí Minh', th_gps: '10.7769,106.7009',
+    th_ma: 'TINH09', th_ten: 'Thành phố Hồ Chí Minh', th_gps: 'https://www.google.com/maps?q=10.7769,106.7009',
     xa: [
-      { xa_ma: 'XA0901', xa_ten: 'Phường Tân Phú, TP. Thủ Đức (Suối Tiên)', xa_gps: '10.8661,106.8031' },
-      { xa_ma: 'XA0902', xa_ten: 'Phường 3, Quận 11 (Đầm Sen)', xa_gps: '10.7686,106.6368' },
-      { xa_ma: 'XA0903', xa_ten: 'Xã Long Hòa, Cần Giờ', xa_gps: '10.4114,106.9547' },
+      { xa_ma: 'XA0901', xa_ten: 'Phường Tân Phú, TP. Thủ Đức (Suối Tiên)', xa_gps: 'https://www.google.com/maps?q=10.8661,106.8031' },
+      { xa_ma: 'XA0902', xa_ten: 'Phường 3, Quận 11 (Đầm Sen)', xa_gps: 'https://www.google.com/maps?q=10.7686,106.6368' },
+      { xa_ma: 'XA0903', xa_ten: 'Xã Long Hòa, Cần Giờ', xa_gps: 'https://www.google.com/maps?q=10.4114,106.9547' },
     ],
   },
   {
-    th_ma: 'TINH10', th_ten: 'Thành phố Cần Thơ', th_gps: '10.0452,105.7469',
+    th_ma: 'TINH10', th_ten: 'Thành phố Cần Thơ', th_gps: 'https://www.google.com/maps?q=10.0452,105.7469',
     xa: [
-      { xa_ma: 'XA1001', xa_ten: 'Xã Mỹ Khánh, Phong Điền', xa_gps: '10.0082,105.7163' },
-      { xa_ma: 'XA1002', xa_ten: 'Phường Cái Khế, Ninh Kiều (Cồn Khương)', xa_gps: '10.0564,105.7832' },
-      { xa_ma: 'XA1003', xa_ten: 'Phường Lê Bình, Cái Răng (Chợ nổi)', xa_gps: '10.0041,105.7458' },
+      { xa_ma: 'XA1001', xa_ten: 'Xã Mỹ Khánh, Phong Điền', xa_gps: 'https://www.google.com/maps?q=10.0082,105.7163' },
+      { xa_ma: 'XA1002', xa_ten: 'Phường Cái Khế, Ninh Kiều (Cồn Khương)', xa_gps: 'https://www.google.com/maps?q=10.0564,105.7832' },
+      { xa_ma: 'XA1003', xa_ten: 'Phường Lê Bình, Cái Răng (Chợ nổi)', xa_gps: 'https://www.google.com/maps?q=10.0041,105.7458' },
     ],
   },
   {
-    th_ma: 'TINH11', th_ten: 'Tỉnh Kiên Giang', th_gps: '10.2899,103.9840',
+    th_ma: 'TINH11', th_ten: 'Tỉnh Kiên Giang', th_gps: 'https://www.google.com/maps?q=10.2899,103.9840',
     xa: [
-      { xa_ma: 'XA1101', xa_ten: 'Xã Gành Dầu, Phú Quốc', xa_gps: '10.3342,103.8576' },
-      { xa_ma: 'XA1102', xa_ten: 'Phường An Thới, Phú Quốc (Hòn Thơm)', xa_gps: '10.0156,104.0125' },
+      { xa_ma: 'XA1101', xa_ten: 'Xã Gành Dầu, Phú Quốc', xa_gps: 'https://www.google.com/maps?q=10.3342,103.8576' },
+      { xa_ma: 'XA1102', xa_ten: 'Phường An Thới, Phú Quốc (Hòn Thơm)', xa_gps: 'https://www.google.com/maps?q=10.0156,104.0125' },
     ],
   },
   {
-    th_ma: 'TINH12', th_ten: 'Tỉnh An Giang', th_gps: '10.5216,105.1259',
+    th_ma: 'TINH12', th_ten: 'Tỉnh An Giang', th_gps: 'https://www.google.com/maps?q=10.5216,105.1259',
     xa: [
-      { xa_ma: 'XA1201', xa_ten: 'Phường Núi Sam, Châu Đốc', xa_gps: '10.6754,105.0801' },
-      { xa_ma: 'XA1202', xa_ten: 'Xã Văn Giáo, Tịnh Biên (Rừng tràm Trà Sư)', xa_gps: '10.5718,105.0489' },
+      { xa_ma: 'XA1201', xa_ten: 'Phường Núi Sam, Châu Đốc', xa_gps: 'https://www.google.com/maps?q=10.6754,105.0801' },
+      { xa_ma: 'XA1202', xa_ten: 'Xã Văn Giáo, Tịnh Biên (Rừng tràm Trà Sư)', xa_gps: 'https://www.google.com/maps?q=10.5718,105.0489' },
     ],
   },
 ];

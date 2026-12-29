@@ -38,7 +38,7 @@ const CUSTOMER_TICKETS_UNION = `
          to_char(kg.kgpvkdl_batdau, 'HH24:MI') || ' - ' || to_char(kg.kgpvkdl_ketthuc, 'HH24:MI') AS khung_gio,
          to_char(v.ctlt_dvkdl_thoidiemdukien AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI') AS gio,
          (v.ctlt_dvkdl_thoidiemdukien AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS ngay,
-         h.hd_kdl_ma, ht.lt_ten, ls.ttd_ma AS trang_thai
+         h.hd_kdl_ma, ht.lt_ten, ls.ttd_ma AS trang_thai, dc.dc_mota, dc.dc_gps
   FROM ve_dv_kdl v
   JOIN dichvu_kdl dv ON dv.dvkdl_ma = v.dvkdl_ma
   JOIN danhmucdv_kdl dm ON dm.dmdvkdl_ma = dv.dmdvkdl_ma
@@ -46,6 +46,7 @@ const CUSTOMER_TICKETS_UNION = `
   JOIN hoadonkhudulich h ON h.lt_ma = v.lt_ma AND h.kh_ma = $1
   JOIN lichtrinh ht ON ht.lt_ma = h.lt_ma
   JOIN khudulich k ON k.kdl_ma = dm.kdl_ma
+  JOIN dia_chi dc ON dc.dc_ma = k.dc_ma
   JOIN khunggiophucvu kg ON kg.kgpvkdl_ma = v.kgpvkdl_ma
   LEFT JOIN (${LATEST_SUB}) ls ON ls.hd_kdl_ma = h.hd_kdl_ma AND ls.kdl_ma = dm.kdl_ma
   LEFT JOIN LATERAL (
@@ -60,7 +61,7 @@ const CUSTOMER_TICKETS_UNION = `
          to_char(kg.kgpvkdl_batdau, 'HH24:MI') || ' - ' || to_char(kg.kgpvkdl_ketthuc, 'HH24:MI'),
          to_char(v.ctlt_dtq_thoidiemdukien AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI'),
          (v.ctlt_dtq_thoidiemdukien AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text,
-         h.hd_kdl_ma, ht.lt_ten, ls.ttd_ma
+         h.hd_kdl_ma, ht.lt_ten, ls.ttd_ma, dc.dc_mota, dc.dc_gps
   FROM ve_dtq_kdl v
   JOIN diem_tham_quan dtq ON dtq.dtq_ma = v.dtq_ma
   JOIN danhmucdiemthamquan dm ON dm.dmdtq_ma = dtq.dmdtq_ma
@@ -68,6 +69,7 @@ const CUSTOMER_TICKETS_UNION = `
   JOIN hoadonkhudulich h ON h.lt_ma = v.lt_ma AND h.kh_ma = $1
   JOIN lichtrinh ht ON ht.lt_ma = h.lt_ma
   JOIN khudulich k ON k.kdl_ma = dm.kdl_ma
+  JOIN dia_chi dc ON dc.dc_ma = k.dc_ma
   JOIN khunggiophucvu kg ON kg.kgpvkdl_ma = v.kgpvkdl_ma
   LEFT JOIN (${LATEST_SUB}) ls ON ls.hd_kdl_ma = h.hd_kdl_ma AND ls.kdl_ma = dm.kdl_ma
   LEFT JOIN khudichvu kd ON kd.kdv_ma = dtq.kdv_ma

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, MapPin, Star, Ticket, Users } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/formatters';
+import { resolveGoogleMapsUrl } from '../../utils/googleMaps';
 
 /** Hero Profile Card học từ ChiTietKhachSan.jsx: ảnh bìa lớn + tên chữ trắng + rating pill + dải thumbnail đổi bìa + 4 cột thông tin. */
 export function KdlHeroProfileCard({ kdl, inventorySummary, actions, titleTo }) {
@@ -14,6 +15,7 @@ export function KdlHeroProfileCard({ kdl, inventorySummary, actions, titleTo }) 
   const [selectedLink, setSelectedLink] = useState('');
   const activeLink = images.some((i) => i.link === selectedLink) ? selectedLink : (images[0]?.link || '');
   const address = [kdl?.dc_mota, kdl?.xa_ten, kdl?.th_ten].filter(Boolean).join(', ');
+  const mapUrl = resolveGoogleMapsUrl(kdl?.dc_gps);
   const rating = Number(kdl?.kdl_danhgia || 0);
   const followers = Number(kdl?.kdl_theodoi || 0);
 
@@ -92,21 +94,21 @@ export function KdlHeroProfileCard({ kdl, inventorySummary, actions, titleTo }) 
           </div>
           <div>
             <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 flex items-center gap-1">
-              <ExternalLink className="w-3.5 h-3.5" /> Bản đồ
+              <ExternalLink className="w-3.5 h-3.5" /> Google Maps
             </dt>
             <dd className="mt-0.5">
-              {kdl?.dc_gps ? (
+              {mapUrl ? (
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(kdl.dc_gps)}`}
+                  href={mapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline"
                 >
-                  <span>Xem bản đồ</span>
+                  <span>Xem trên Google Maps</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               ) : (
-                <span className="text-slate-400">Chưa ghim tọa độ</span>
+                <span className="text-slate-400">Chưa cập nhật bản đồ</span>
               )}
             </dd>
           </div>

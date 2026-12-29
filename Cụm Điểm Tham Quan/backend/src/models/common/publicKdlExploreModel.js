@@ -78,16 +78,6 @@ async function findKdl(ma) {
   );
 }
 
-async function mapPins() {
-  return rows(
-    `SELECT kdl.kdl_ma, kdl.kdl_ten, kdl.kdl_danhgia, dc.dc_gps, x.xa_ten, t.th_ten
-     ${KDL_FROM}
-     WHERE dc.dc_gps IS NOT NULL AND btrim(dc.dc_gps) <> ''
-     ORDER BY kdl.kdl_danhgia DESC NULLS LAST
-     LIMIT 200`
-  );
-}
-
 const listKhudichvu = (kdlMa) =>
   rows('SELECT kdv_ma, kdv_ten, kdv_mota FROM khudichvu WHERE kdl_ma = $1 ORDER BY kdv_ten ASC', [kdlMa]);
 
@@ -109,7 +99,6 @@ module.exports = {
   listKdl,
   countKdl,
   findKdl,
-  mapPins,
   listKhudichvu,
   listDanhMucDv,
   listDanhMucDtq,

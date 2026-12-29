@@ -112,8 +112,7 @@ test('3A.4 Bộ lọc công khai không hợp lệ: ngày sai, giá âm, giá đ
 test('3A.5 Trang chủ trả đủ 4 khối dữ liệu kèm slug, không lộ slug rỗng', async () => {
   await withPatches(
     [
-      [kdlModel, 'listKdl', async () => [{ ...KDL_ROW }]],
-      [kdlModel, 'mapPins', async () => [{ ...KDL_ROW, dc_gps: '10.0,105.0' }]],
+      [kdlModel, 'listKdl', async () => [{ ...KDL_ROW, dc_gps: 'https://maps.app.goo.gl/MyKhanhDemo123' }]],
       [dvModel, 'listDichVu', async () => [{ ...DV_ROW }]],
       [dtqModel, 'listDiemThamQuan', async () => [{ ...DTQ_ROW }]],
       [albumModel, 'listAnhDichVuTheoMa', async () => [{ ma: 'DV000001', link: '/uploads/home-dv.jpg', thutu: 0 }]],
@@ -123,11 +122,12 @@ test('3A.5 Trang chủ trả đủ 4 khối dữ liệu kèm slug, không lộ s
       const home = await service.getHome();
       assert.deepEqual(Object.keys(home).sort(), ['map_pins', 'popular_dich_vu', 'popular_dtq', 'top_kdl']);
       assert.ok(home.top_kdl[0].kdl_slug);
+      assert.equal(home.top_kdl[0].dc_gps, 'https://maps.app.goo.gl/MyKhanhDemo123');
       assert.ok(home.popular_dich_vu[0].dvkdl_slug);
       assert.ok(home.popular_dtq[0].dtq_slug);
       assert.equal(home.popular_dich_vu[0].hinh_anh.length, 1);
       assert.equal(home.popular_dtq[0].hinh_anh[0].link, '/uploads/home-dtq.jpg');
-      assert.equal(home.map_pins[0].dc_gps, '10.0,105.0');
+      assert.deepEqual(home.map_pins, []);
     }
   );
 });

@@ -69,9 +69,9 @@ AND tong_thanh_tien_goc_toan_don >= COALESCE(mgg_san_giatridontoithieu, 0) -- (v
 3. **Khung giờ phục vụ (`khunggiophucvu`) & Mở bán tồn vé (`*_tonngay`):**
    - **Cấm ca qua đêm:** Bắt buộc `kgpvkdl_ketthuc > kgpvkdl_batdau` trong cùng một ngày.
    - **Điều kiện mở bán ngày:** Chỉ những ngày KDL đã tạo dòng `dvkdl_tonngay` / `dtq_tonngay` và `soluongton > 0` mới mở cho khách chọn; kiểm tra tồn sơ bộ ngay lúc thêm vào lịch trình nháp và khóa dòng `FOR UPDATE` trừ thật lúc Đặt đơn.
-4. **Giới tính, Bản đồ GPS, Validate Tài khoản & Sắp xếp:**
+4. **Giới tính, Đường dẫn Google Maps (`*_gps`), Validate Tài khoản & Sắp xếp:**
    - `khachhang.kh_gioitinh`: `TRUE` = Nam, `FALSE` = Nữ, `NULL` = Chưa chọn.
-   - `*_gps`: Chuỗi `"lat,lng"` (vd: `"10.0452,105.7469"`), tích hợp bản đồ tương tác **Leaflet / OpenStreetMap** để chấm chọn tọa độ & xem vị trí.
+   - `*_gps` (`dia_chi.dc_gps`, `tinh.th_gps`, `xa.xa_gps`): Đường dẫn liên kết vị trí chính thức trên **Google Maps** (vd: `"https://maps.app.goo.gl/..."` hoặc `"https://www.google.com/maps/..."`), dùng để mở trực tiếp vị trí & chỉ đường trên Google Maps (không dùng tọa độ trần, không dùng mã nhúng `/maps/embed`).
    - SĐT Việt Nam `10 chữ số` bắt đầu bằng `0` (`/^0\d{9}$/`); mật khẩu `>= 8 ký tự` gồm cả chữ và số; đăng nhập sai `5 lần` liên tiếp bị khóa tạm `15 phút` trên bộ nhớ server (`429 RATE_LIMITED`).
    - Tài khoản KDL đăng ký xong dùng được ngay (kiểm soát hiển thị qua duyệt từng DV/DTQ).
    - Sắp xếp trang Khám phá: Phổ biến (`*_luotmua DESC`), Điểm đánh giá cao, Giá tăng dần, Giá giảm dần, Yêu thích nhiều (`*_luotthich DESC`).

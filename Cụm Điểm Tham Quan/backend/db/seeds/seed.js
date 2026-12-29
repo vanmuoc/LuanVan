@@ -110,7 +110,7 @@ async function seedDemoAccounts(client) {
     `INSERT INTO dia_chi (dc_ma, dc_mota, dc_gps, xa_ma)
      VALUES ($1, $2, $3, $4)
      ON CONFLICT (dc_ma) DO NOTHING`,
-    ['DC000001', '335 Lộ Vòng Cung, Ấp Nhơn Mỹ', '10.0082,105.7163', 'XA1001']
+    ['DC000001', '335 Lộ Vòng Cung, Ấp Nhơn Mỹ', 'https://www.google.com/maps?q=10.0082,105.7163', 'XA1001']
   );
 
   await client.query(

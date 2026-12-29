@@ -5,7 +5,6 @@ import { useExploreOptions, useXaOptions } from '../../hooks/usePublicHome';
 import { ExploreFilterBar } from '../../components/kh/ExploreFilterBar';
 import { ExplorePagination } from '../../components/kh/ExplorePagination';
 import { KdlCard } from '../../components/kh/KdlCard';
-import { KdlClusterMapView } from '../../components/kh/KdlClusterMapView';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { ROUTES } from '../../constants/routes';
@@ -60,13 +59,6 @@ export default function KdlListPage() {
             ))}
           </div>
           <ExplorePagination meta={meta} page={page} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize} />
-          <section className="space-y-2 pt-2">
-            <h2 className="text-base font-bold text-slate-900 inline-flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-brand-700" />
-              Vị trí kết quả trên bản đồ
-            </h2>
-            <KdlClusterMapView pins={items} />
-          </section>
         </>
       )}
     </div>

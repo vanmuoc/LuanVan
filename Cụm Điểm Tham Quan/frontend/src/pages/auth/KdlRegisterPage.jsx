@@ -4,8 +4,9 @@ import { Building2, ImagePlus, Star } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useDanhMucDiaChinh } from '../../hooks/useDanhMucDiaChinh';
-import { GpsMapPicker } from '../../components/common/GpsMapPicker';
+import { GoogleMapLinkField } from '../../components/common/GoogleMapLinkField';
 import { PasswordField } from '../../components/common/PasswordField';
+import { inspectGoogleMapsUrl } from '../../utils/googleMaps';
 import { toApiError } from '../../config/http';
 import { ROUTES } from '../../constants/routes';
 
@@ -35,15 +36,11 @@ export default function KdlRegisterPage() {
 
   const handleTinhChange = (thMa) => {
     setSelectedThMa(thMa);
-    const tinh = tinhList.find((t) => t.th_ma === thMa);
-    // Dữ liệu địa chính hiện không có toạ độ: để trống để KDL tự chọn trên bản đồ,
-    // tránh giữ lại toạ độ của tỉnh đã chọn trước đó.
-    setForm((f) => ({ ...f, xa_ma: '', dc_gps: tinh?.th_gps || '' }));
+    setForm((f) => ({ ...f, xa_ma: '' }));
   };
 
   const handleXaChange = (xaMa) => {
-    const xa = xaList.find((x) => x.xa_ma === xaMa);
-    setForm((f) => ({ ...f, xa_ma: xaMa, dc_gps: xa?.xa_gps || f.dc_gps }));
+    setForm((f) => ({ ...f, xa_ma: xaMa }));
   };
 
   const handleImagePick = (e) => {
@@ -63,6 +60,11 @@ export default function KdlRegisterPage() {
     }
     if (imageFiles.length < 1) {
       toast.error('Vui lòng chọn ít nhất 1 hình ảnh giới thiệu Khu du lịch');
+      return;
+    }
+    const gpsCheck = inspectGoogleMapsUrl(form.dc_gps);
+    if (gpsCheck.status !== 'valid') {
+      toast.error(gpsCheck.message || 'Vui lòng dán đường dẫn Google Maps hợp lệ');
       return;
     }
     const fd = new FormData();
@@ -167,10 +169,13 @@ export default function KdlRegisterPage() {
             </div>
           </div>
 
-          <GpsMapPicker
+          <GoogleMapLinkField
             value={form.dc_gps}
             onChange={(gps) => setForm((f) => ({ ...f, dc_gps: gps }))}
-            fallbackGps={fallbackGps}
+            dcMota={form.dc_mota}
+            xaTen={selectedXa?.xa_ten}
+            thTen={selectedTinh?.th_ten}
+            fallbackUrl={fallbackGps}
           />
 
           {/* Bắt buộc >= 1 ảnh giới thiệu */}

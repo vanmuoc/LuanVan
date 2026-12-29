@@ -1,10 +1,11 @@
-import { Building2, Search, Star, Users, UserSearch } from 'lucide-react';
+import { Building2, ExternalLink, Search, Star, Users, UserSearch } from 'lucide-react';
 import { useSanAccounts } from '../../hooks/useSanAccounts';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { ListFooter } from '../../components/common/ListFooter';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { formatDateVN } from '../../utils/formatters';
+import { resolveGoogleMapsUrl } from '../../utils/googleMaps';
 
 export default function SanTaiKhoanLookupPage() {
   const vm = useSanAccounts();
@@ -73,18 +74,35 @@ export default function SanTaiKhoanLookupPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {vm.items.map((row) => (
+              {vm.items.map((row) => {
+                const mapUrl = resolveGoogleMapsUrl(row.dc_gps);
+                const fullAddress = [row.dia_chi, row.xa_ten, row.tinh_ten].filter(Boolean).join(', ');
+                return (
                 <tr key={row.kdl_slug} className="hover:bg-slate-50/60">
                   <td className="px-4 py-3"><EntityNewTabLink type="kdl" slug={row.kdl_slug} label={row.kdl_ten} className="text-sm font-bold" /></td>
                   <td className="px-4 py-3 text-xs text-slate-600">{row.email}</td>
-                  <td className="px-4 py-3 text-xs text-slate-600">{[row.xa_ten, row.tinh_ten].filter(Boolean).join(', ') || '—'}</td>
+                  <td className="px-4 py-3 text-xs text-slate-600">
+                    <div>{fullAddress || '—'}</div>
+                    {mapUrl && (
+                      <a
+                        href={mapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-0.5 inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline"
+                      >
+                        <span>Google Maps</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-center text-xs font-bold text-amber-600">
                     <span className="inline-flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /> {Number(row.danh_gia || 0).toFixed(1)}</span>
                   </td>
                   <td className="px-4 py-3 text-center font-semibold text-slate-800 tabular-nums">{row.so_don}</td>
                   <td className="px-4 py-3 text-center font-bold tabular-nums text-rose-600">{row.so_su_co}</td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

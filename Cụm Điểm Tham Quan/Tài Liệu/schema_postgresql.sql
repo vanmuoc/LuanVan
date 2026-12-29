@@ -143,7 +143,7 @@ CREATE TABLE santhuongmaidientudulich (
 CREATE TABLE tinh (
     th_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     th_ten VARCHAR(100) NOT NULL,
-    th_gps TEXT, -- Tọa độ GPS tỉnh/thành phố
+    th_gps TEXT, -- [URL] Đường dẫn liên kết vị trí tỉnh/thành phố trên Google Maps
     CONSTRAINT pk_tinh PRIMARY KEY (th_ma)
 );
 
@@ -254,7 +254,7 @@ CREATE TABLE thongtinnhantien_kh (
 CREATE TABLE xa (
     xa_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     xa_ten VARCHAR(100) NOT NULL,
-    xa_gps TEXT, -- Tọa độ GPS xã/phường
+    xa_gps TEXT, -- [URL] Đường dẫn liên kết vị trí xã/phường trên Google Maps
     th_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_xa PRIMARY KEY (xa_ma),
     CONSTRAINT fk_xa_th_ma FOREIGN KEY (th_ma) REFERENCES tinh (th_ma) ON UPDATE CASCADE ON DELETE RESTRICT
@@ -276,13 +276,13 @@ CREATE TABLE kho_mggs_kh (
 );
 
 -- @table: dia_chi (DIA_CHI)
--- @desc: Địa chỉ chi tiết (mô tả đường/số nhà + tọa độ GPS + mã xã) gắn 1-1 với KDL
+-- @desc: Địa chỉ chi tiết (mô tả đường/số nhà + đường dẫn Google Maps + mã xã) gắn 1-1 với KDL
 -- @owner: KDL
 -- @access: PUBLIC=READ | KDL=CRUD(self) | SAN=READ
 CREATE TABLE dia_chi (
     dc_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
     dc_mota VARCHAR(255) NOT NULL,
-    dc_gps TEXT, -- Tọa độ GPS định dạng 'lat,lng' (vd: '10.0452,105.7469', hiển thị & chấm chọn trên bản đồ Leaflet/OpenStreetMap)
+    dc_gps TEXT, -- [URL] Đường dẫn liên kết vị trí trên Google Maps (vd: 'https://maps.app.goo.gl/...' hoặc 'https://www.google.com/maps/...')
     xa_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_dia_chi PRIMARY KEY (dc_ma),
     CONSTRAINT fk_dia_chi_xa_ma FOREIGN KEY (xa_ma) REFERENCES xa (xa_ma) ON UPDATE CASCADE ON DELETE RESTRICT

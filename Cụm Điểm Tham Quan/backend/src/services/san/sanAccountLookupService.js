@@ -21,6 +21,7 @@ function mapKdl(row) {
     danh_gia: row.kdl_danhgia,
     theo_doi: Number(row.kdl_theodoi || 0),
     dia_chi: row.dc_mota,
+    dc_gps: row.dc_gps || null,
     xa_ten: row.xa_ten,
     tinh_ten: row.th_ten,
     so_don: Number(row.so_don || 0),

@@ -1,21 +1,14 @@
 import { Save } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/formatters';
-import { GpsMapPicker } from '../common/GpsMapPicker';
+import { GoogleMapLinkField } from '../common/GoogleMapLinkField';
 
 export function KdlInfoGpsForm({
-  kdl,
-  infoForm,
-  setInfoForm,
-  tinhList = [],
-  xaList = [],
-  selectedThMa,
-  onSelectTinh,
-  loadingXa,
-  fallbackGps,
-  onSelectAvatar,
-  savingInfo,
-  onSubmit,
+  kdl, infoForm, setInfoForm, tinhList = [], xaList = [],
+  selectedThMa, onSelectTinh, loadingXa, fallbackGps, onSelectAvatar, savingInfo, onSubmit,
 }) {
+  const selectedXa = xaList.find((x) => x.xa_ma === infoForm.xa_ma);
+  const selectedTinh = tinhList.find((t) => t.th_ma === selectedThMa);
+
   return (
     <form
       onSubmit={onSubmit}
@@ -123,10 +116,13 @@ export function KdlInfoGpsForm({
         </div>
       </div>
 
-      <GpsMapPicker
+      <GoogleMapLinkField
         value={infoForm.dc_gps}
         onChange={(gps) => setInfoForm((f) => ({ ...f, dc_gps: gps }))}
-        fallbackGps={fallbackGps}
+        dcMota={infoForm.dc_mota}
+        xaTen={selectedXa?.xa_ten}
+        thTen={selectedTinh?.th_ten}
+        fallbackUrl={fallbackGps}
       />
 
       <div className="flex justify-end pt-2">
@@ -136,7 +132,7 @@ export function KdlInfoGpsForm({
           className="touch-target inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm disabled:opacity-60"
         >
           <Save className="w-4 h-4" />
-          <span>{savingInfo ? 'Đang lưu...' : 'Lưu hồ sơ & Tọa độ GPS'}</span>
+          <span>{savingInfo ? 'Đang lưu...' : 'Lưu hồ sơ & Địa chỉ'}</span>
         </button>
       </div>
     </form>
