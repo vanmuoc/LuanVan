@@ -1,14 +1,8 @@
 const db = require('../../config/db');
+const dtqAutoStock = require('../common/dtqAutoStockModel');
 
-async function rows(sql, params, client) {
-  const res = await client.query(sql, params);
-  return res.rows;
-}
-
-async function one(sql, params, client) {
-  const list = await rows(sql, params, client);
-  return list[0] || null;
-}
+const rows = async (sql, params, client = db) => (await client.query(sql, params)).rows;
+const one = async (sql, params, client = db) => (await rows(sql, params, client))[0] || null;
 
 // ===== Hình ảnh / video của điểm tham quan =====
 const listAnh = (dtqMa, client = db) =>
@@ -67,14 +61,17 @@ const listGiaMoiNhat = (dtqMa, client = db) =>
     client
   );
 
-const insertGia = (dtqMa, dtvMa, kgMa, gia, client = db) =>
-  one(
+const insertGia = async (dtqMa, dtvMa, kgMa, gia, client = db) => {
+  const row = await one(
     `INSERT INTO giathamquan (gtq_thoidiem, gtq_gia, dtq_ma, dtv_ma, kgpvkdl_ma)
      VALUES (NOW(), $4, $1, $2, $3)
      RETURNING dtq_ma, dtv_ma, kgpvkdl_ma, gtq_gia, gtq_thoidiem`,
     [dtqMa, dtvMa, kgMa, gia],
     client
   );
+  await dtqAutoStock.seedPairWindow(dtqMa, dtvMa, kgMa, 90, client);
+  return row;
+};
 
 const existsKhungGioOfProduct = async (dtqMa, kgMa, client = db) => {
   const row = await one(
@@ -86,8 +83,9 @@ const existsKhungGioOfProduct = async (dtqMa, kgMa, client = db) => {
 };
 
 // ===== Tồn vé theo ngày =====
-const listTon = (dtqMa, tuNgay, denNgay, client = db) =>
-  rows(
+const listTon = async (dtqMa, tuNgay, denNgay, client = db) => {
+  await dtqAutoStock.ensureRange(dtqMa, tuNgay, denNgay, client);
+  return rows(
     `SELECT t.dtv_ma, d.dtv_ten, t.kgpvkdl_ma, k.kgpvkdl_ten,
             t.dtqton_ngay, t.dtqton_soluongton, t.dtqton_sovetoida
      FROM dtq_tonngay t
@@ -99,6 +97,7 @@ const listTon = (dtqMa, tuNgay, denNgay, client = db) =>
     [dtqMa, tuNgay, denNgay],
     client
   );
+};
 
 const upsertTonRange = async (dtqMa, dtvMa, kgMa, dates, soluongton, sovetoida, client = db) => {
   const minRow = await one(

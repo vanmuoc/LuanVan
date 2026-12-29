@@ -132,21 +132,21 @@
 - **Actor:** KDL
 - **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Dịch vụ` và `Điểm tham quan` → Nút/Hộp thoại **Bảng giá theo ca & đối tượng vé**
 - **Bảng đọc (`READ`):** `dichvu_kdl` / `diem_tham_quan`, `doi_tuong_ve`, `khunggiophucvu`, `khunggio_dvkdl` / `khunggio_dtq`, `gia_dvkdl` / `giathamquan`
-- **Bảng ghi (`WRITE`):** `gia_dvkdl` hoặc `giathamquan` (`INSERT`)
+- **Bảng ghi (`WRITE`):** `gia_dvkdl` hoặc `giathamquan` (`INSERT`), `dvkdl_tonngay` hoặc `dtq_tonngay` (`INSERT ... ON CONFLICT DO NOTHING`)
 - **Giao diện / Đầu vào:** Chọn DV/DTQ, chọn đối tượng vé (`dtv_ma`), chọn khung giờ (`kgpvkdl_ma`), nhập **Giá KDL thực nhận (`net`)** và thời điểm bắt đầu áp dụng; hệ thống tự cộng `%` phí chiết khấu Sàn (làm tròn half-up đến `1đ`) để hiển thị **giá khách hàng thấy**.
 - **Điều kiện chặn (Validate):** DV/DTQ và khung giờ thuộc `req.auth.kdl_ma`; cặp `(DV/DTQ, khung giờ)` đã được bật ở bảng nối `khunggio_*`; `gia >= 0`.
-- **Xử lý chính:** Chỉ `INSERT` thêm mốc giá mới theo thời điểm (không `UPDATE` đè lịch sử giá cũ để bảo toàn đối chiếu).
-- **Hệ quả kéo theo:** Các lượt thêm vào lịch trình từ mốc áp dụng trở đi lấy mức giá mới; các hóa đơn đã chốt trước đó không bị đổi giá; **việc thêm mức giá mới ở `[KDL-09]` và chỉnh tồn vé ngày ở `[KDL-10]` vẫn giữ nguyên trạng thái `DA_DUYET`** (chỉ sửa nội dung/ảnh ở `[KDL-06]`/`[KDL-07]` mới quay về `CHUA_GUI_DUYET`).
+- **Xử lý chính:** Chỉ `INSERT` thêm mốc giá mới theo thời điểm (không `UPDATE` đè lịch sử giá cũ để bảo toàn đối chiếu), đồng thời nếu cặp `(đối tượng vé, khung giờ)` chưa có tồn vé từ thời điểm hiện tại về sau thì **tự động khởi tạo mặc định `soluongton = sovetoida = *_sovetoidatrongngay`** (`ON CONFLICT DO NOTHING`, không reset tồn của cặp đã đang mở bán khi chỉ đổi giá).
+- **Hệ quả kéo theo:** Các lượt thêm vào lịch trình từ mốc áp dụng trở đi lấy mức giá mới; các hóa đơn đã chốt trước đó không bị đổi giá; **việc thêm mức giá mới ở `[KDL-09]`, đổi khung giờ phục vụ, đổi số vé tối đa/ngày (`PUT .../:ma/so-ve-toi-da`) và chỉnh tồn vé ngày ở `[KDL-10]` đều là cấu hình vận hành nên giữ nguyên trạng thái `DA_DUYET`** (chỉ sửa nội dung/phân loại/ảnh/video ở `[KDL-06]`/`[KDL-07]` mới quay về `CHUA_GUI_DUYET`).
 
-### [KDL-10] Quản lý Tồn vé theo Ngày & Khung giờ (`dvkdl_tonngay`, `dtq_tonngay`)
+### [KDL-10] Quản lý Tồn vé Tự động & Điều chỉnh Ngoại lệ theo Ngày (`dvkdl_tonngay`, `dtq_tonngay`)
 - **Actor:** KDL
-- **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Dịch vụ` và `Điểm tham quan` → Nút/Hộp thoại **Tồn vé theo ngày & khung giờ**
+- **Vị trí giao diện:** `Sidebar > 3. Sản phẩm & Tồn vé > Dịch vụ` và `Điểm tham quan` → Hộp thoại **Lịch giá & Tồn vé theo khung giờ** (ô **Tối đa/ca** & nút **Chỉnh tồn ngày lẻ**)
 - **Bảng đọc (`READ`):** `dichvu_kdl` / `diem_tham_quan`, `doi_tuong_ve`, `khunggiophucvu`, `khunggio_dvkdl` / `khunggio_dtq`, `dvkdl_tonngay` / `dtq_tonngay`
-- **Bảng ghi (`WRITE`):** `dvkdl_tonngay` hoặc `dtq_tonngay` (`INSERT`/`UPDATE`)
-- **Giao diện / Đầu vào:** Khởi tạo nhanh tồn vé cho khoảng ngày sắp tới (theo đối tượng vé × khung giờ) hoặc điều chỉnh số vé tồn thực tế của từng ngày.
-- **Điều kiện chặn (Validate):** Thuộc `req.auth.kdl_ma`; `soluongton >= 0`; không sửa cột snapshot `sovetoidatrongngay` của những ngày đã tạo trước đó.
-- **Xử lý chính:** Khi tạo dòng ngày mới, copy `sovetoidatrongngay` từ `dichvu_kdl` / `diem_tham_quan` xuống và đặt `soluongton`.
-- **Hệ quả kéo theo:** Quyết định số lượng vé tối đa khách hàng có thể đặt mua ở từng ca trong ngày.
+- **Bảng ghi (`WRITE`):** `dichvu_kdl` / `diem_tham_quan` (`UPDATE *_sovetoidatrongngay`), `dvkdl_tonngay` hoặc `dtq_tonngay` (`INSERT`/`UPDATE`)
+- **Giao diện / Đầu vào:** Mặc định hệ thống tự động mở tồn bằng Số vé tối đa cho mọi khung giờ mới & đối tượng vé mới đã có giá (kèm `Lazy Auto-Init` cho các ngày tương lai xa > 90 ngày). KDL có thể cập nhật nhanh **Số vé tối đa** hoặc điều chỉnh tồn ngoại lệ (giảm/khóa `0 vé`) cho từng ngày lẻ.
+- **Điều kiện chặn (Validate):** Thuộc `req.auth.kdl_ma`; `sovetoida >= 1`; `0 <= soluongton <= sovetoida`.
+- **Xử lý chính:** Khi thêm khung giờ mới hoặc thêm giá đối tượng vé mới, tự đặt `soluongton = sovetoida` từ các ca chưa kết thúc của hôm nay trở đi. Khi KDL **sửa Số vé tối đa** sang giá trị mới `M`, hệ thống cập nhật cả cột snapshot tối đa lẫn `soluongton = M` cho mọi bản ghi từ thời điểm sửa về sau (`ngay > hôm nay` hoặc `ngay = hôm nay` và `kgpvkdl_ketthuc > giờ hiện tại VN`), còn toàn bộ tồn cũ trước thời điểm sửa giữ nguyên 100%.
+- **Hệ quả kéo theo:** Quyết định số lượng vé tối đa khách hàng có thể đặt mua ở từng ca trong ngày mà không cần KDL mở bán thủ công từng đợt.
 
 ### [KDL-11] Gửi yêu cầu đề xuất thêm Loại DV / Loại DTQ / Ngành dịch vụ / Đối tượng vé mới
 - **Actor:** KDL

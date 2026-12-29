@@ -1,19 +1,9 @@
 const db = require('../../config/db');
+const dvAutoStock = require('../common/dvAutoStockModel');
 
-async function rows(sql, params, client) {
-  const res = await client.query(sql, params);
-  return res.rows;
-}
-
-async function one(sql, params, client) {
-  const list = await rows(sql, params, client);
-  return list[0] || null;
-}
-
-async function run(sql, params, client) {
-  const res = await client.query(sql, params);
-  return res.rowCount;
-}
+const rows = async (sql, params, client = db) => (await client.query(sql, params)).rows;
+const one = async (sql, params, client = db) => (await rows(sql, params, client))[0] || null;
+const run = async (sql, params, client = db) => (await client.query(sql, params)).rowCount;
 
 // ===== Hình ảnh / video của dịch vụ =====
 const listAnh = (dvkdlMa, client = db) =>
@@ -72,14 +62,17 @@ const listGiaMoiNhat = (dvkdlMa, client = db) =>
     client
   );
 
-const insertGia = (dvkdlMa, dtvMa, kgMa, gia, client = db) =>
-  one(
+const insertGia = async (dvkdlMa, dtvMa, kgMa, gia, client = db) => {
+  const row = await one(
     `INSERT INTO gia_dvkdl (gdvkdl_thoidiem, gdvkdl_gia, dtv_ma, dvkdl_ma, kgpvkdl_ma)
      VALUES (NOW(), $4, $1, $2, $3)
      RETURNING dtv_ma, dvkdl_ma, kgpvkdl_ma, gdvkdl_gia, gdvkdl_thoidiem`,
     [dtvMa, dvkdlMa, kgMa, gia],
     client
   );
+  await dvAutoStock.seedPairWindow(dvkdlMa, dtvMa, kgMa, 90, client);
+  return row;
+};
 
 const existsKhungGioOfProduct = async (dvkdlMa, kgMa, client = db) => {
   const row = await one(
@@ -91,8 +84,9 @@ const existsKhungGioOfProduct = async (dvkdlMa, kgMa, client = db) => {
 };
 
 // ===== Tồn vé theo ngày =====
-const listTon = (dvkdlMa, tuNgay, denNgay, client = db) =>
-  rows(
+const listTon = async (dvkdlMa, tuNgay, denNgay, client = db) => {
+  await dvAutoStock.ensureRange(dvkdlMa, tuNgay, denNgay, client);
+  return rows(
     `SELECT t.dtv_ma, d.dtv_ten, t.kgpvkdl_ma, k.kgpvkdl_ten,
             t.dvkdlton_ngay, t.dvkdlton_soluongton, t.dvkdlton_sovetoidatrongngay
      FROM dvkdl_tonngay t
@@ -104,6 +98,7 @@ const listTon = (dvkdlMa, tuNgay, denNgay, client = db) =>
     [dvkdlMa, tuNgay, denNgay],
     client
   );
+};
 
 const upsertTonRange = async (dvkdlMa, dtvMa, kgMa, dates, soluongton, sovetoida, client = db) => {
   const minRow = await one(

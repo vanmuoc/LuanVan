@@ -97,6 +97,24 @@ function validateDiemThamQuan(body = {}) {
   return { dtq_ten, dtq_mota, dtq_sovetoidatrongngay, dmdtq_ma, kdv_ma, ldtq_ma, ndv_ma, kgpvkdl_ma };
 }
 
+function validateKhungGioAssignment(body = {}) {
+  const errors = [];
+  const kgpvkdl_ma = parseIdList(body.kgpvkdl_ma, 'kgpvkdl_ma', 'Khung giờ phục vụ', errors);
+  if (kgpvkdl_ma.length > 20) {
+    errors.push({ field: 'kgpvkdl_ma', message: 'Chỉ được chọn tối đa 20 khung giờ phục vụ' });
+  }
+  throwIfErrors(errors);
+  return { kgpvkdl_ma };
+}
+
+function validateSoVeToiDa(body = {}) {
+  const errors = [];
+  const raw = body.sovetoida ?? body.dvkdl_sovetoidatrongngay ?? body.dtq_sovetoidatrongngay;
+  const sovetoida = posInt(raw, 'sovetoida', 'Số vé tối đa trong ngày', errors);
+  throwIfErrors(errors);
+  return { sovetoida };
+}
+
 function validateGia(body = {}) {
   const errors = [];
   const dtv_ma = reqId(body.dtv_ma, 'dtv_ma', 'Đối tượng vé', errors);
@@ -155,6 +173,8 @@ function validateMedia(body = {}) {
 module.exports = {
   validateDichVu,
   validateDiemThamQuan,
+  validateKhungGioAssignment,
+  validateSoVeToiDa,
   validateGia,
   validateTonNgay,
   validateMedia,

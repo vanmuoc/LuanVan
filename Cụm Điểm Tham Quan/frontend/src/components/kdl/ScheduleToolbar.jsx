@@ -1,9 +1,12 @@
-import { CalendarPlus, Tags } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarPlus, Check, Tags } from 'lucide-react';
 
-/** Thanh chú giải, badge Phí sàn, tab chọn Đối tượng vé & điều hướng dải ngày cho Lịch giá KDL. */
+/** Thanh chú giải, chỉnh nhanh Số vé tối đa, tab chọn Đối tượng vé & điều hướng dải ngày cho Lịch giá KDL. */
 export function ScheduleToolbar({
   ndvTen,
   feePct,
+  maxTickets,
+  onUpdateMax,
   dtvList,
   selectedDtv,
   onSelectDtv,
@@ -13,6 +16,27 @@ export function ScheduleToolbar({
   onOpenPriceMatrix,
   onOpenStockBatch,
 }) {
+  const [maxInput, setMaxInput] = useState('');
+  const [savingMax, setSavingMax] = useState(false);
+
+  useEffect(() => {
+    setMaxInput(maxTickets != null ? String(maxTickets) : '');
+  }, [maxTickets]);
+
+  const cleanMax = String(maxInput ?? '').trim();
+  const maxChanged = /^\d+$/.test(cleanMax) && Number(cleanMax) >= 1 && Number(cleanMax) !== Number(maxTickets);
+
+  const handleSaveMax = async (e) => {
+    e.preventDefault();
+    if (!maxChanged || !onUpdateMax) return;
+    setSavingMax(true);
+    try {
+      await onUpdateMax(Number(cleanMax));
+    } finally {
+      setSavingMax(false);
+    }
+  };
+
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -24,16 +48,41 @@ export function ScheduleToolbar({
             <span className="w-7 h-3.5 rounded-full border-[1.5px] border-fuchsia-500 bg-pink-50 inline-block" /> Sắp hết / Hết vé
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-7 h-3.5 rounded-full border border-dashed border-slate-300 bg-slate-50 inline-block" /> Chưa đặt giá / Chưa mở vé
+            <span className="w-7 h-3.5 rounded-full border border-dashed border-slate-300 bg-slate-50 inline-block" /> Chưa đặt giá
           </span>
         </div>
-        <span className="px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-extrabold">
-          Phí sàn ({ndvTen || 'Ngành lá'}): {Number(feePct).toFixed(2).replace(/\.00$/, '')}%
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {onUpdateMax && (
+            <form onSubmit={handleSaveMax} className="inline-flex items-center gap-1.5 rounded-full bg-ocean-50 border border-ocean-200 px-3 py-1 text-xs">
+              <span className="font-bold text-ocean-800">Tối đa/ca:</span>
+              <input
+                type="number"
+                min="1"
+                value={maxInput}
+                onChange={(e) => setMaxInput(e.target.value)}
+                aria-label="Số vé tối đa mỗi ca"
+                className="w-16 px-2 py-0.5 rounded-lg border border-ocean-300 bg-white text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-ocean-500"
+              />
+              {maxChanged && (
+                <button
+                  type="submit"
+                  disabled={savingMax}
+                  title="Cập nhật tồn từ thời điểm hiện tại về sau bằng mức tối đa mới (giữ nguyên tồn cũ)"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-ocean-700 hover:bg-ocean-800 text-white font-bold disabled:opacity-60"
+                >
+                  <Check className="w-3 h-3" /> {savingMax ? 'Lưu...' : 'Áp dụng'}
+                </button>
+              )}
+            </form>
+          )}
+          <span className="px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-extrabold">
+            Phí sàn ({ndvTen || 'Ngành lá'}): {Number(feePct).toFixed(2).replace(/\.00$/, '')}%
+          </span>
+        </div>
       </div>
 
       <p className="text-center text-xs sm:text-sm italic text-ocean-700 font-medium">
-        * Số tiền hiển thị là Giá Khách Hàng Trả (đã gồm phí sàn · Rê chuột để xem Giá KDL nhận &amp; + Phí sàn · Bấm vào ô để đặt giá hoặc mở bán nhanh)
+        * Tồn mặc định luôn bằng Số vé tối đa · Sửa Tối đa/ca sẽ cập nhật tồn từ hiện tại về sau, giữ nguyên tồn cũ · Bấm ô để chỉnh tồn ngày lẻ
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
@@ -73,7 +122,7 @@ export function ScheduleToolbar({
             <Tags className="w-3.5 h-3.5" /> Đặt ma trận giá
           </button>
           <button type="button" onClick={() => onOpenStockBatch({ dtv_ma: selectedDtv })} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs sm:text-sm font-bold">
-            <CalendarPlus className="w-3.5 h-3.5" /> Mở bán dải ngày
+            <CalendarPlus className="w-3.5 h-3.5" /> Chỉnh tồn ngày lẻ
           </button>
         </div>
       </div>

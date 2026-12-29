@@ -81,6 +81,32 @@ const countKhungGioUsage = (kgMa, client = db) =>
     client
   );
 
+const findProductsLosingLastShift = (kgMa, client = db) =>
+  rows(
+    `SELECT 'dịch vụ' AS loai, dv.dvkdl_ma AS ma, dv.dvkdl_ten AS ten
+     FROM khunggio_dvkdl g
+     JOIN dichvu_kdl dv ON dv.dvkdl_ma = g.dvkdl_ma
+     WHERE g.kgpvkdl_ma = $1
+       AND NOT EXISTS (
+         SELECT 1 FROM khunggio_dvkdl g2
+         JOIN khunggiophucvu k2 ON k2.kgpvkdl_ma = g2.kgpvkdl_ma
+         WHERE g2.dvkdl_ma = g.dvkdl_ma AND g2.kgpvkdl_ma <> $1
+           AND k2.kgpvkdl_trangthai = TRUE
+       )
+     UNION ALL
+     SELECT 'điểm tham quan', dtq.dtq_ma, dtq.dtq_ten
+     FROM khunggio_dtq g
+     JOIN diem_tham_quan dtq ON dtq.dtq_ma = g.dtq_ma
+     WHERE g.kgpvkdl_ma = $1
+       AND NOT EXISTS (
+         SELECT 1 FROM khunggio_dtq g2
+         JOIN khunggiophucvu k2 ON k2.kgpvkdl_ma = g2.kgpvkdl_ma
+         WHERE g2.dtq_ma = g.dtq_ma AND g2.kgpvkdl_ma <> $1
+           AND k2.kgpvkdl_trangthai = TRUE
+       )`,
+    [kgMa], client
+  );
+
 // ===== phuphihuydonkdl =====
 const listPhiHuy = (kdlMa, client = db) =>
   rows(
@@ -107,7 +133,6 @@ module.exports = {
   updateKhungGio,
   deactivateKhungGio,
   deleteKhungGio,
-  countKhungGioUsage,
-  listPhiHuy,
+  countKhungGioUsage, findProductsLosingLastShift, listPhiHuy,
   insertPhiHuy,
 };

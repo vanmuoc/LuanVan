@@ -6,7 +6,7 @@ import { addDaysISO, formatShiftRange, todayVnStr } from '../../utils/priceSched
 const INPUT =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none';
 
-/** Mở bán / cập nhật tồn vé theo dải ngày (tối đa 90 ngày/lần), hỗ trợ điền sẵn ô khi bấm từ Lịch giá. */
+/** Điều chỉnh tồn vé ngoại lệ theo dải ngày (tối đa 90 ngày/lần); mặc định tồn đã tự động bằng Số vé tối đa. */
 export function DailyStockBatchModal({ open, detail, options, prefill = null, onClose, onSubmit }) {
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
@@ -59,10 +59,10 @@ export function DailyStockBatchModal({ open, detail, options, prefill = null, on
   };
 
   return (
-    <CenterModal open={open} title="Mở bán & Cập nhật tồn vé theo ngày" onClose={onClose} maxWidth="max-w-xl">
+    <CenterModal open={open} title="Điều chỉnh tồn vé ngoại lệ theo ngày" onClose={onClose} maxWidth="max-w-xl">
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-xs sm:text-sm text-slate-500">
-          Áp dụng cho mỗi ngày trong khoảng đã chọn (tối đa 90 ngày/lần). Các ngày đã khởi tạo trước đó sẽ chỉ cập nhật số lượng tồn và giữ nguyên giới hạn tối đa ban đầu.
+          Mặc định mọi khung giờ &amp; đối tượng vé đã có giá luôn tự động mở bán với số lượng tồn bằng <strong>Số vé tối đa ({maxDefault || 'theo sản phẩm'})</strong>. Dùng hộp thoại này khi bạn cần giảm tồn hoặc tạm khóa bán (0 vé) cho các ngày cụ thể.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>

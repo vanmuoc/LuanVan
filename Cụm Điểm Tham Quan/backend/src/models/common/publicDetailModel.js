@@ -1,19 +1,8 @@
 const db = require('../../config/db');
 
-async function rows(sql, params, client) {
-  const res = await client.query(sql, params);
-  return res.rows;
-}
-
-async function one(sql, params, client) {
-  const list = await rows(sql, params, client);
-  return list[0] || null;
-}
-
-async function run(sql, params, client) {
-  const res = await client.query(sql, params);
-  return res.rowCount;
-}
+const rows = async (sql, params, client = db) => (await client.query(sql, params)).rows;
+const one = async (sql, params, client = db) => (await rows(sql, params, client))[0] || null;
+const run = async (sql, params, client = db) => (await client.query(sql, params)).rowCount;
 
 const CURRENT_POLICY = `LEFT JOIN LATERAL (
   SELECT json_build_object(
@@ -58,9 +47,19 @@ const DV_DETAIL = `SELECT dv.dvkdl_ma, dv.dvkdl_ten, dv.dvkdl_mota, dv.dvkdl_sov
           FROM (SELECT DISTINCT ON (g.dtv_ma, g.kgpvkdl_ma) g.dtv_ma, d.dtv_ten, g.kgpvkdl_ma, k.kgpvkdl_ten, g.gdvkdl_gia AS gia, g.gdvkdl_thoidiem AS thoidiem
                 FROM gia_dvkdl g JOIN doi_tuong_ve d ON d.dtv_ma = g.dtv_ma JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
                 WHERE g.dvkdl_ma = dv.dvkdl_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gdvkdl_thoidiem DESC) x) AS bang_gia,
-       (SELECT COALESCE(json_agg(json_build_object('dtv_ma', tn.dtv_ma, 'kgpvkdl_ma', tn.kgpvkdl_ma, 'ngay', tn.dvkdlton_ngay, 'soluongton', tn.dvkdlton_soluongton, 'sovetoida', tn.dvkdlton_sovetoidatrongngay) ORDER BY tn.dvkdlton_ngay), '[]'::json)
-          FROM dvkdl_tonngay tn WHERE tn.dvkdl_ma = dv.dvkdl_ma
-            AND tn.dvkdlton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13) AS ton_ngay,
+       (SELECT COALESCE(json_agg(json_build_object('dtv_ma', tn.dtv_ma, 'kgpvkdl_ma', tn.kgpvkdl_ma, 'ngay', tn.ngay, 'soluongton', tn.soluongton, 'sovetoida', tn.sovetoida) ORDER BY tn.ngay), '[]'::json)
+          FROM (
+            SELECT t1.dtv_ma, t1.kgpvkdl_ma, t1.dvkdlton_ngay AS ngay, t1.dvkdlton_soluongton AS soluongton, t1.dvkdlton_sovetoidatrongngay AS sovetoida
+            FROM dvkdl_tonngay t1 WHERE t1.dvkdl_ma = dv.dvkdl_ma AND t1.dvkdlton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13
+            UNION ALL
+            SELECT pr.dtv_ma, kg.kgpvkdl_ma, gs::date AS ngay, dv.dvkdl_sovetoidatrongngay AS soluongton, dv.dvkdl_sovetoidatrongngay AS sovetoida
+            FROM khunggio_dvkdl kg JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
+            JOIN (SELECT DISTINCT g.dtv_ma, g.kgpvkdl_ma FROM gia_dvkdl g WHERE g.dvkdl_ma = dv.dvkdl_ma) pr ON pr.kgpvkdl_ma = kg.kgpvkdl_ma
+            CROSS JOIN generate_series((NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13, INTERVAL '1 day') AS gs
+            WHERE kg.dvkdl_ma = dv.dvkdl_ma AND k.kgpvkdl_trangthai = TRUE
+              AND (gs::date > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date OR k.kgpvkdl_ketthuc > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::time)
+              AND NOT EXISTS (SELECT 1 FROM dvkdl_tonngay t2 WHERE t2.dvkdl_ma = dv.dvkdl_ma AND t2.dtv_ma = pr.dtv_ma AND t2.kgpvkdl_ma = kg.kgpvkdl_ma AND t2.dvkdlton_ngay = gs::date)
+          ) tn) AS ton_ngay,
        pphd.chinh_sach_huy
 FROM dichvu_kdl dv
 JOIN danhmucdv_kdl dm ON dm.dmdvkdl_ma = dv.dmdvkdl_ma
@@ -94,9 +93,19 @@ const DTQ_DETAIL = `SELECT dtq.dtq_ma, dtq.dtq_ten, dtq.dtq_mota, dtq.dtq_soveto
           FROM (SELECT DISTINCT ON (g.dtv_ma, g.kgpvkdl_ma) g.dtv_ma, d.dtv_ten, g.kgpvkdl_ma, k.kgpvkdl_ten, g.gtq_gia AS gia, g.gtq_thoidiem AS thoidiem
                 FROM giathamquan g JOIN doi_tuong_ve d ON d.dtv_ma = g.dtv_ma JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
                 WHERE g.dtq_ma = dtq.dtq_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gtq_thoidiem DESC) x) AS bang_gia,
-       (SELECT COALESCE(json_agg(json_build_object('dtv_ma', tn.dtv_ma, 'kgpvkdl_ma', tn.kgpvkdl_ma, 'ngay', tn.dtqton_ngay, 'soluongton', tn.dtqton_soluongton, 'sovetoida', tn.dtqton_sovetoida) ORDER BY tn.dtqton_ngay), '[]'::json)
-          FROM dtq_tonngay tn WHERE tn.dtq_ma = dtq.dtq_ma
-            AND tn.dtqton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13) AS ton_ngay,
+       (SELECT COALESCE(json_agg(json_build_object('dtv_ma', tn.dtv_ma, 'kgpvkdl_ma', tn.kgpvkdl_ma, 'ngay', tn.ngay, 'soluongton', tn.soluongton, 'sovetoida', tn.sovetoida) ORDER BY tn.ngay), '[]'::json)
+          FROM (
+            SELECT t1.dtv_ma, t1.kgpvkdl_ma, t1.dtqton_ngay AS ngay, t1.dtqton_soluongton AS soluongton, t1.dtqton_sovetoida AS sovetoida
+            FROM dtq_tonngay t1 WHERE t1.dtq_ma = dtq.dtq_ma AND t1.dtqton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13
+            UNION ALL
+            SELECT pr.dtv_ma, kg.kgpvkdl_ma, gs::date AS ngay, dtq.dtq_sovetoidatrongngay AS soluongton, dtq.dtq_sovetoidatrongngay AS sovetoida
+            FROM khunggio_dtq kg JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
+            JOIN (SELECT DISTINCT g.dtv_ma, g.kgpvkdl_ma FROM giathamquan g WHERE g.dtq_ma = dtq.dtq_ma) pr ON pr.kgpvkdl_ma = kg.kgpvkdl_ma
+            CROSS JOIN generate_series((NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13, INTERVAL '1 day') AS gs
+            WHERE kg.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE
+              AND (gs::date > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date OR k.kgpvkdl_ketthuc > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::time)
+              AND NOT EXISTS (SELECT 1 FROM dtq_tonngay t2 WHERE t2.dtq_ma = dtq.dtq_ma AND t2.dtv_ma = pr.dtv_ma AND t2.kgpvkdl_ma = kg.kgpvkdl_ma AND t2.dtqton_ngay = gs::date)
+          ) tn) AS ton_ngay,
        pphd.chinh_sach_huy
 FROM diem_tham_quan dtq
 JOIN danhmucdiemthamquan dm ON dm.dmdtq_ma = dtq.dmdtq_ma
@@ -124,10 +133,4 @@ const incrementDichVuView = (ma, client = db) =>
 const incrementDiemThamQuanView = (ma, client = db) =>
   run(`UPDATE diem_tham_quan SET dtq_luotxem = COALESCE(dtq_luotxem, 0) + 1 WHERE dtq_ma = $1`, [ma], client);
 
-module.exports = {
-  findKhuDuLich,
-  findDichVu,
-  findDiemThamQuan,
-  incrementDichVuView,
-  incrementDiemThamQuanView,
-};
+module.exports = { findKhuDuLich, findDichVu, findDiemThamQuan, incrementDichVuView, incrementDiemThamQuanView };

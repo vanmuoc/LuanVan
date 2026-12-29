@@ -75,7 +75,17 @@ function dtqWhere(f, params) {
   }
   if (f.ngay) {
     params.push(f.ngay);
-    parts.push(`EXISTS (SELECT 1 FROM dtq_tonngay ton WHERE ton.dtq_ma = dtq.dtq_ma AND ton.dtqton_ngay = $${params.length}::date AND ton.dtqton_soluongton > 0)`);
+    const p = `$${params.length}::date`;
+    parts.push(`(
+      EXISTS (SELECT 1 FROM dtq_tonngay ton WHERE ton.dtq_ma = dtq.dtq_ma AND ton.dtqton_ngay = ${p} AND ton.dtqton_soluongton > 0)
+      OR (${p} >= (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND dtq.dtq_sovetoidatrongngay > 0 AND EXISTS (
+        SELECT 1 FROM khunggio_dtq kg JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
+        JOIN giathamquan g ON g.dtq_ma = kg.dtq_ma AND g.kgpvkdl_ma = kg.kgpvkdl_ma
+        WHERE kg.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE
+          AND (${p} > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date OR k.kgpvkdl_ketthuc > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::time)
+          AND NOT EXISTS (SELECT 1 FROM dtq_tonngay t0 WHERE t0.dtq_ma = dtq.dtq_ma AND t0.dtv_ma = g.dtv_ma AND t0.kgpvkdl_ma = kg.kgpvkdl_ma AND t0.dtqton_ngay = ${p})
+      ))
+    )`);
   }
   return `WHERE ${parts.join(' AND ')}`;
 }

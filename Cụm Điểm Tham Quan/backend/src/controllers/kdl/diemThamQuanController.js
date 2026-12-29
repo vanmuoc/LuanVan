@@ -44,9 +44,17 @@ async function addTon(req, res) {
   const data = await service.addTon(kdlMa(req), req.params.ma, req.body);
   return created(res, data, data.message);
 }
+async function updateKhungGio(req, res) {
+  await service.updateKhungGio(kdlMa(req), req.params.ma, req.body.kgpvkdl_ma);
+  return ok(res, await service.getDiemThamQuan(kdlMa(req), req.params.ma), 'Đã cập nhật khung giờ');
+}
+async function updateSoVeToiDa(req, res) {
+  await service.updateSoVeToiDa(kdlMa(req), req.params.ma, req.body.sovetoida);
+  return ok(res, await service.getDiemThamQuan(kdlMa(req), req.params.ma), 'Đã cập nhật số vé tối đa và đồng bộ tồn vé');
+}
 async function submitForReview(req, res) {
   const data = await service.submitForReview(kdlMa(req), req.params.ma);
   return ok(res, data, data.message);
 }
 
-module.exports = { list, detail, create, update, remove, addMedia, removeImage, removeVideo, listGia, addGia, listTon, addTon, submitForReview };
+module.exports = { list, detail, create, update, remove, addMedia, removeImage, removeVideo, listGia, addGia, listTon, addTon, submitForReview, updateKhungGio, updateSoVeToiDa };

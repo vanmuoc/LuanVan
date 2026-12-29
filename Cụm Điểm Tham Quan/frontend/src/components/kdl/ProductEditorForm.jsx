@@ -54,7 +54,7 @@ export function ProductEditorForm({
         <Field label="Mô tả giới thiệu">
           <textarea rows={4} value={form.mota} onChange={set('mota')} placeholder="Mô tả điểm nổi bật, trải nghiệm, lưu ý cho du khách..." className={INPUT} />
         </Field>
-        <Field label="Số vé tối đa / ngày *">
+        <Field label="Số vé tối đa / ngày (mặc định làm số lượng tồn cho ca/đối tượng mới; sửa sẽ cập nhật tồn từ hiện tại về sau) *">
           <input type="number" min="1" required value={form.sove} onChange={set('sove')} placeholder="Ví dụ: 200" className={INPUT} />
         </Field>
       </Card>
@@ -115,7 +115,7 @@ export function ProductEditorForm({
           </Field>
         )}
         <Field label="Khung giờ phục vụ (chọn ít nhất 1) *">
-          <CheckboxMultiSelect options={shiftOpts} value={form.kg} onChange={(kg) => onFormChange({ ...form, kg })} optionValue="kgpvkdl_ma" optionLabel="label_with_time" />
+          <CheckboxMultiSelect options={shiftOpts} value={form.kg} onChange={(kg) => onFormChange({ ...form, kg })} optionValue="kgpvkdl_ma" optionLabel="label_with_time" minSelected={1} />
         </Field>
       </Card>
 

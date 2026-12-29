@@ -10,6 +10,7 @@ const KINDS = {
     context: 'findDichVuContext',
     rate: 'findDichVuRate',
     stock: 'findDichVuStock',
+    ensureStock: 'ensureDichVuStock',
     findItem: 'findDichVuItem',
     insert: 'insertDichVu',
     remove: 'removeDichVu',
@@ -20,6 +21,7 @@ const KINDS = {
     context: 'findDtqContext',
     rate: 'findDtqRate',
     stock: 'findDtqStock',
+    ensureStock: 'ensureDtqStock',
     findItem: 'findDtqItem',
     insert: 'insertDtq',
     remove: 'removeDtq',
@@ -76,7 +78,7 @@ function decodeItemToken(kind, token) {
   return data;
 }
 
-async function buildItem(kind, productMa, payload) {
+async function buildItem(kind, productMa, payload, client) {
   const { conf } = normalizeKind(kind);
   const product = await productModel[conf.context](productMa);
   if (!product) {
@@ -111,12 +113,17 @@ async function buildItem(kind, productMa, payload) {
   if (!rate.trong_tuong_lai) {
     throw new AppError(ERROR_CODES.VALIDATION_ERROR, 422, 'Thời điểm dự kiến phải sau thời điểm hiện tại');
   }
-  const stock = await productModel[conf.stock](
+  let stock = await productModel[conf.stock](
     productMa,
     payload.dtv_ma,
     payload.kgpvkdl_ma,
-    rate.ngay
+    rate.ngay,
+    client
   );
+  if (!stock && rate.gia !== null && rate.gia !== undefined) {
+    await productModel[conf.ensureStock](productMa, payload.dtv_ma, payload.kgpvkdl_ma, rate.ngay, client);
+    stock = await productModel[conf.stock](productMa, payload.dtv_ma, payload.kgpvkdl_ma, rate.ngay, client);
+  }
   if (!stock) {
     throw new AppError(
       ERROR_CODES.VALIDATION_ERROR,

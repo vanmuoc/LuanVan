@@ -13,7 +13,8 @@ import { ErrorState } from '../../components/common/EmptyState';
 import { ProductEditorForm } from '../../components/kdl/ProductEditorForm';
 import { ProductEditorActionBar } from '../../components/kdl/ProductEditorActionBar';
 import { ProductLivePreview } from '../../components/kdl/ProductLivePreview';
-import { buildBaselinePrices, buildProductForm, buildProductPayload } from '../../utils/kdlProductForm';
+import { useKdlProductEditorSave } from '../../hooks/useKdlProductEditorSave';
+import { buildBaselinePrices, buildProductForm } from '../../utils/kdlProductForm';
 
 function useFileUrls(files) {
   const [urls, setUrls] = useState([]);
@@ -113,106 +114,19 @@ function KdlProductEditorShell({ kind, api }) {
     toast.success(msg || 'Đã xóa media');
   };
 
-  const changedPrices = useMemo(
-    () => Object.entries(priceValues).filter(([k, v]) => {
-      const clean = String(v ?? '').trim();
-      const [dtvMa, kgMa] = k.split('|');
-      return dtvMa && form.kg.includes(kgMa) && clean !== '' && clean !== (priceBaseline[k] ?? '');
-    }),
-    [priceValues, priceBaseline, form.kg]
+  const activeShiftIds = useMemo(
+    () => (api.options?.khung_gio ? api.options.khung_gio.map((kg) => kg.kgpvkdl_ma) : null),
+    [api.options?.khung_gio]
   );
-  const infoDirty = JSON.stringify(form) !== formSnapshotRef.current;
+  const { contentDirty, shiftDirty, maxDirty, infoDirty, changedPrices, handleSavePrices, handleSave, requestSaveInfo } =
+    useKdlProductEditorSave({
+      kind, api, id, item, form, setForm, setItem, formSnapshotRef,
+      priceValues, setPriceValues, priceBaseline, setPriceBaseline,
+      pendingImages, pendingVideos, setPendingImages, setPendingVideos,
+      activeShiftIds, toast, navigate, listRoute, editBase, label, isDv,
+      setSavingMode, setConfirmInfoOpen,
+    });
   const canSubmit = !id || ['CHUA_GUI_DUYET', 'DA_TU_CHOI'].includes(item?.ttduyet_ma);
-
-  const applyPriceChanges = async (ma) => {
-    for (const [k, v] of changedPrices) {
-      const [dtv_ma, kgpvkdl_ma] = k.split('|');
-      await api.addGia(ma, { dtv_ma, kgpvkdl_ma, gia: String(v).trim() });
-    }
-    if (changedPrices.length > 0) {
-      const refreshed = await api.loadDetail(ma);
-      const nextBase = buildBaselinePrices(refreshed);
-      setItem(refreshed);
-      setPriceBaseline(nextBase);
-      setPriceValues({ ...nextBase });
-    }
-  };
-
-  const handleSavePrices = async () => {
-    if (!id) {
-      toast.error(`Vui lòng lưu ${label} trước khi lưu giá`);
-      return;
-    }
-    if (!changedPrices.length) {
-      toast.error('Chưa có mức giá nào thay đổi');
-      return;
-    }
-    setSavingMode('price');
-    try {
-      await applyPriceChanges(id);
-      toast.success('Đã cập nhật giá — khách thấy ngay, không cần duyệt lại');
-    } catch (err) {
-      toast.error(toApiError(err).message);
-    } finally {
-      setSavingMode('');
-    }
-  };
-
-  const handleSave = async (submitAfter = false) => {
-    const formEl = document.getElementById('kdl-product-editor-form');
-    if (formEl && !formEl.reportValidity()) return;
-
-    const infoDirtyNow = !id || infoDirty;
-    setSavingMode(submitAfter ? 'submit' : 'draft');
-    let savedMa = id || null;
-    try {
-      const base = buildProductPayload(kind, form);
-      if (!savedMa) {
-        const created = await api.create({ ...base, images: pendingImages, videos: pendingVideos });
-        savedMa = created?.[isDv ? 'dvkdl_ma' : 'dtq_ma'];
-        setItem(created);
-        setPendingImages([]);
-        setPendingVideos([]);
-        formSnapshotRef.current = JSON.stringify(form);
-      } else if (infoDirtyNow) {
-        const updated = await api.update(savedMa, base);
-        setItem(updated);
-        formSnapshotRef.current = JSON.stringify(form);
-      }
-
-      await applyPriceChanges(savedMa);
-
-      if (!submitAfter) {
-        const onlyPrice = Boolean(id) && !infoDirtyNow;
-        toast.success(onlyPrice
-          ? 'Đã cập nhật giá — khách thấy ngay, không cần duyệt lại'
-          : `Đã lưu thay đổi ${label}`);
-        navigate(listRoute);
-        return;
-      }
-
-      try {
-        const res = await api.submitForReview(savedMa);
-        toast.success(res?.message || `Đã gửi duyệt ${label}`);
-        navigate(listRoute);
-      } catch (submitErr) {
-        toast.error(toApiError(submitErr).message);
-        if (!id && savedMa) navigate(`${editBase}/${encodeURIComponent(savedMa)}/chinh-sua`, { replace: true });
-      }
-    } catch (err) {
-      toast.error(toApiError(err).message);
-    } finally {
-      setSavingMode('');
-    }
-  };
-
-  const requestSaveInfo = () => {
-    if (item?.ttduyet_ma === 'DA_DUYET') {
-      setConfirmInfoOpen(true);
-      return;
-    }
-    handleSave(false);
-  };
 
   if (pageLoading || (!api.options && api.optionsLoading)) return <PageSkeleton rows={6} />;
   if (pageError) return <ErrorState message={pageError} onRetry={() => navigate(listRoute)} />;
@@ -244,7 +158,7 @@ function KdlProductEditorShell({ kind, api }) {
       {isApproved && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs sm:text-sm text-amber-800 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>Sản phẩm đang <strong>Đã duyệt</strong>. Bấm <strong>Lưu giá ngay</strong> để áp dụng bảng giá mới cho khách ngay mà không cần Sàn duyệt lại. Nếu sửa thông tin/ảnh/video/khung giờ, sản phẩm sẽ cần duyệt lại và tạm ẩn.</span>
+          <span>Sản phẩm đang <strong>Đã duyệt</strong>. Đổi <strong>Bảng giá</strong>, <strong>Khung giờ</strong> hoặc <strong>Số vé tối đa/ngày</strong> đều áp dụng ngay mà không cần Sàn duyệt lại (tồn vé từ thời điểm sửa về sau tự cập nhật theo mức tối đa mới, tồn cũ giữ nguyên). Nếu sửa tên/mô tả/phân loại/ảnh/video, sản phẩm sẽ cần duyệt lại.</span>
         </div>
       )}
 
@@ -275,7 +189,8 @@ function KdlProductEditorShell({ kind, api }) {
 
       <ProductEditorActionBar
         listRoute={listRoute} label={label} hasId={Boolean(id)} changedPricesCount={changedPrices.length}
-        isApproved={isApproved} infoDirty={infoDirty} canSubmit={canSubmit} busy={busy} savingMode={savingMode}
+        isApproved={isApproved} infoDirty={infoDirty} contentDirty={contentDirty} shiftDirty={shiftDirty} maxDirty={maxDirty}
+        canSubmit={canSubmit} busy={busy} savingMode={savingMode}
         confirmOpen={confirmInfoOpen} onSavePrices={handleSavePrices} onRequestSaveInfo={requestSaveInfo}
         onSubmitReview={() => handleSave(true)} onCancelConfirm={() => setConfirmInfoOpen(false)}
         onConfirmSaveInfo={() => { setConfirmInfoOpen(false); handleSave(false); }}

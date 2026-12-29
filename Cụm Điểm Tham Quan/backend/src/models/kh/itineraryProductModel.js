@@ -1,4 +1,6 @@
 const db = require('../../config/db');
+const dvAutoStock = require('../common/dvAutoStockModel');
+const dtqAutoStock = require('../common/dtqAutoStockModel');
 
 const one = async (sql, params) => (await db.query(sql, params)).rows[0] || null;
 
@@ -82,19 +84,29 @@ const findDtqRate = (ma, dtvMa, kgpMa, thoidiem) => one(
   [ma, dtvMa, kgpMa, thoidiem]
 );
 
-const findDichVuStock = (ma, dtvMa, kgpMa, ngay) => one(
-  `SELECT dvkdlton_soluongton AS soluongton FROM dvkdl_tonngay
-   WHERE dvkdl_ma = $1 AND dtv_ma = $2 AND kgpvkdl_ma = $3 AND dvkdlton_ngay = $4::date
-   LIMIT 1`,
-  [ma, dtvMa, kgpMa, ngay]
-);
+const findDichVuStock = (ma, dtvMa, kgpMa, ngay, client = db) => client
+  .query(
+    `SELECT dvkdlton_soluongton AS soluongton FROM dvkdl_tonngay
+     WHERE dvkdl_ma = $1 AND dtv_ma = $2 AND kgpvkdl_ma = $3 AND dvkdlton_ngay = $4::date
+     LIMIT 1`,
+    [ma, dtvMa, kgpMa, ngay]
+  )
+  .then((r) => r.rows[0] || null);
 
-const findDtqStock = (ma, dtvMa, kgpMa, ngay) => one(
-  `SELECT dtqton_soluongton AS soluongton FROM dtq_tonngay
-   WHERE dtq_ma = $1 AND dtv_ma = $2 AND kgpvkdl_ma = $3 AND dtqton_ngay = $4::date
-   LIMIT 1`,
-  [ma, dtvMa, kgpMa, ngay]
-);
+const findDtqStock = (ma, dtvMa, kgpMa, ngay, client = db) => client
+  .query(
+    `SELECT dtqton_soluongton AS soluongton FROM dtq_tonngay
+     WHERE dtq_ma = $1 AND dtv_ma = $2 AND kgpvkdl_ma = $3 AND dtqton_ngay = $4::date
+     LIMIT 1`,
+    [ma, dtvMa, kgpMa, ngay]
+  )
+  .then((r) => r.rows[0] || null);
+
+const ensureDichVuStock = (ma, dtvMa, kgpMa, ngay, client = db) =>
+  dvAutoStock.ensureSingle(ma, dtvMa, kgpMa, ngay, client);
+
+const ensureDtqStock = (ma, dtvMa, kgpMa, ngay, client = db) =>
+  dtqAutoStock.ensureSingle(ma, dtvMa, kgpMa, ngay, client);
 
 module.exports = {
   findDichVuContext,
@@ -103,4 +115,6 @@ module.exports = {
   findDtqRate,
   findDichVuStock,
   findDtqStock,
+  ensureDichVuStock,
+  ensureDtqStock,
 };

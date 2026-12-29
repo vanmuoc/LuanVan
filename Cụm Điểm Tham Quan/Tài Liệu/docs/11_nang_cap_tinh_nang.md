@@ -45,6 +45,7 @@
 | `NC-03` | Chế độ xem dạng thẻ cho các trang danh mục | `SAN-02`, `SAN-03`, `KDL-04`, `KDL-12`, `CrudSection` | `DONE` | Công tắc Bảng/Thẻ, ghi nhớ lựa chọn; mặc định dạng bảng |
 | `NC-04` | Thanh toán QR tức thì & giữ chỗ 3 phút | `KH-08`, `KH-09`, `KH-14`, `SePay`, `lichtrinh` | `DONE` | Màn QR riêng, giữ chỗ 180s + 60s ân hạn, tự trả lịch trình về giỏ |
 | `NC-05` | Đồng bộ Lazy-load & Phân trang chọn số dòng / nhảy trang nhanh toàn hệ thống | `FE-PAG`, `FE-INF`, `FE-LZY`, 19 trang danh sách + `ReviewListSection` | `DONE` | Chọn số dòng `12/24/48`, dãy nút số trang + ô nhảy trang nhanh, `useInfiniteList` & `ExplorePagination` |
+| `NC-06` | Tự động mặc định tồn vé = số tối đa & đồng bộ tồn tương lai khi sửa số lượng tối đa | `KDL-06..07`, `KDL-09..10`, `KH-04..05`, `KH-10..11`, `*_tonngay` | `DONE` | Thêm ca/đối tượng vé tự mở tồn = tối đa; sửa số tối đa cập nhật từ ca chưa kết thúc về sau, giữ nguyên tồn cũ & giữ `DA_DUYET` |
 
 ---
 
@@ -498,7 +499,29 @@ Quy ước nội dung:
 
 ---
 
-## 7. Khung cho NC-06 trở đi
+## 7. NC-06 — Tự động mặc định tồn vé = số tối đa & đồng bộ tồn tương lai khi sửa số lượng tối đa
+
+- **Trạng thái:** `DONE` · **Liên quan:** `KDL-06`, `KDL-07`, `KDL-09`, `KDL-10`, `KH-04..05`, `KH-10..11`, `dvkdl_tonngay`, `dtq_tonngay` · **Ngày chốt:** 29/12/2026 · **Ưu tiên:** Cao
+- **Bối cảnh:** Trước `NC-06`, khi KDL tạo sản phẩm, thêm khung giờ hoặc nhập giá cho đối tượng vé mới, bảng `*_tonngay` chưa có bản ghi nên trang khách vẫn báo *"Chưa mở bán"* dù đã `DA_DUYET`. Khi KDL sửa `*_sovetoidatrongngay`, các dòng tồn tương lai không được cập nhật theo số mới và sản phẩm đang `DA_DUYET` còn bị đẩy về `CHUA_GUI_DUYET`.
+
+### 7.1. Quy tắc nghiệp vụ đã chốt (`1A – 2A – 3A – 4A – 5A`)
+| Mã | Quy tắc |
+|---|---|
+| `BR-38` | **Thêm đối tượng vé mới (`1A`):** Ngay khi KDL lưu mức giá cho cặp `(sản phẩm, dtv_ma, kgpvkdl_ma)`, tự động khởi tạo `*_tonngay` từ thời điểm hiện tại về sau với `soluongton = sovetoida = *_sovetoidatrongngay` (`ON CONFLICT DO NOTHING` để khi chỉ đổi giá của cặp đang bán thì không reset tồn). |
+| `BR-39` | **Thêm khung giờ mới (`1A`):** Khi gán thêm `kgpvkdl_ma` vào DV/DTQ (`POST/PUT .../:ma` hoặc `PUT .../:ma/khung-gio`), tự động khởi tạo `*_tonngay` mặc định `= *_sovetoidatrongngay` cho mọi đối tượng vé của sản phẩm đó (`ON CONFLICT DO NOTHING`). |
+| `BR-40` | **Ranh giới thời gian *"từ thời điểm đó về sau"* (`2A`, múi giờ `Asia/Ho_Chi_Minh`):** Là các dòng có `ngay > today_vn` **hoặc** `(ngay = today_vn AND kgpvkdl_ketthuc > now_time_vn)`. Mọi dòng trước ranh giới này (ngày cũ & ca đã kết thúc trong hôm nay) là **tồn cũ bất biến 100%** (giữ nguyên cả `soluongton` và snapshot `sovetoida`). |
+| `BR-41` | **Cập nhật khi sửa Số lượng tối đa (`3A`):** Khi KDL đổi `*_sovetoidatrongngay` sang giá trị mới `M` (`prev !== M`), trong cùng transaction cập nhật cột gốc `= M`, đồng thời `UPDATE` mọi dòng `*_tonngay` thuộc vùng *"từ thời điểm đó về sau"* thành `sovetoida = M, soluongton = M` và sinh bù cửa sổ 90 ngày tới. Nếu KDL chỉ sửa mô tả/tên mà giữ nguyên số tối đa (`prev === M`) thì tuyệt đối không reset tồn đang bán. |
+| `BR-42` | **Thao tác vận hành không mất `DA_DUYET` (`4A`):** Mở endpoint riêng `PUT /api/kdl/{dich-vu\|diem-tham-quan}/:ma/so-ve-toi-da` (tương tự `PUT .../khung-gio` và `POST .../gia`) — cập nhật ngay mà không ghi `CHUA_GUI_DUYET`. |
+| `BR-43` | **Phủ vô hạn ngày tương lai & Chỉnh ngoại lệ ngày lẻ (`5A`):** Kết hợp sinh sẵn 90 ngày + `Lazy Auto-Init` (`ensureRange` / `ensureSingle` với `ON CONFLICT DO NOTHING`) khi KDL xem lịch xa, Khách xem chi tiết 14 ngày, lọc ngày Khám phá, thêm Lịch trình hoặc khóa `FOR UPDATE` lúc Đặt đơn. Giữ `DailyStockBatchModal` cho nhu cầu giảm tồn / khóa `0 vé` ngày ngoại lệ. |
+
+### 7.2. File triển khai & Kiểm thử
+- **Backend:** `models/common/dvAutoStockModel.js` *(mới)*, `models/common/dtqAutoStockModel.js` *(mới)*, `services/kdl/productAutoStockService.js` *(mới)*, `kdlProductValidator.js`, `dichVuKdlModel.js`, `diemThamQuanModel.js`, `dichVuPriceStockModel.js`, `dtqPriceStockModel.js`, `dichVuKdlService.js`, `diemThamQuanService.js`, `dichVuKdlController.js`, `diemThamQuanController.js`, `kdlProductRoutes.js`, `publicDetailModel.js`, `publicExploreModel.js`, `publicDtqExploreModel.js`, `itineraryProductModel.js`, `lichTrinhItemService.js`, `lichTrinhService.js`, `lichTrinhCloneService.js`, `checkoutGuardHelper.js`.
+- **Frontend:** `hooks/useKdlProductCrud.js` *(mới)*, `useKdlDichVu.js`, `useKdlDtq.js`, `kdlDichVuService.js`, `kdlDtqService.js`, `useKdlProductEditorSave.js`, `KdlProductEditorPage.jsx`, `ProductEditorActionBar.jsx`, `ProductEditorForm.jsx`, `useProductSchedule.js`, `PriceStockScheduleModal.jsx`, `ScheduleToolbar.jsx`, `DailyStockBatchModal.jsx`, `KdlDichVuPage.jsx`, `KdlDiemThamQuanPage.jsx`.
+- **Kiểm thử:** `backend/tests/auto_stock_sync.test.js` (`AutoStock.1` → `AutoStock.9`).
+
+---
+
+## 8. Khung cho NC-07 trở đi
 
 Khi có nâng cấp mới, sao chép khung sau và thay số:
 

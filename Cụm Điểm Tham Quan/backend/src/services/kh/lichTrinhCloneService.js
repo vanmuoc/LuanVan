@@ -67,7 +67,7 @@ async function clone(khMa, ltToken, payload) {
           thoidiemdukien: newTime,
           soluong: Number(row.soluong),
           ghichu: row.ghichu,
-        });
+        }, client);
         const { conf } = itemService.normalizeKind(row.loai);
         const dup = await detailModel[conf.findItem](
           { lt_ma: ltMa, ...item, thoidiem: item.thoidiemdukien },

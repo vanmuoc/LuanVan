@@ -24,6 +24,8 @@ function mount(base, c, validateBody) {
   router.delete(`/${base}/:ma/media/video/:itemMa`, c.removeVideo);
   router.get(`/${base}/:ma/gia`, c.listGia);
   router.post(`/${base}/:ma/gia`, validate(v.validateGia), c.addGia);
+  router.put(`/${base}/:ma/khung-gio`, validate(v.validateKhungGioAssignment), c.updateKhungGio);
+  router.put(`/${base}/:ma/so-ve-toi-da`, validate(v.validateSoVeToiDa), c.updateSoVeToiDa);
   router.get(`/${base}/:ma/ton-ngay`, c.listTon);
   router.post(`/${base}/:ma/ton-ngay`, validate(v.validateTonNgay), c.addTon);
   router.post(`/${base}/:ma/gui-duyet`, c.submitForReview);

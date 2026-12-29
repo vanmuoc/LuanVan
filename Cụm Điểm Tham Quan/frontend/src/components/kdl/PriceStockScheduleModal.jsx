@@ -22,6 +22,7 @@ export function PriceStockScheduleModal({
   onChangeWindow,
   onOpenPriceMatrix,
   onOpenStockBatch,
+  onUpdateMax,
 }) {
   const dtvList = options?.dtv || [];
   const [selectedDtv, setSelectedDtv] = useState('');
@@ -49,6 +50,7 @@ export function PriceStockScheduleModal({
   );
 
   const productName = detail?.dvkdl_ten || detail?.dtq_ten || 'Sản phẩm';
+  const maxTickets = detail?.dvkdl_sovetoidatrongngay ?? detail?.dtq_sovetoidatrongngay ?? null;
   const dtvName = dtvList.find((d) => d.dtv_ma === selectedDtv)?.dtv_ten || '';
 
   const handleCellClick = (cell) => {
@@ -62,6 +64,8 @@ export function PriceStockScheduleModal({
         <ScheduleToolbar
           ndvTen={detail?.ndv_ten}
           feePct={feePct}
+          maxTickets={maxTickets}
+          onUpdateMax={onUpdateMax}
           dtvList={dtvList}
           selectedDtv={selectedDtv}
           onSelectDtv={setSelectedDtv}

@@ -89,7 +89,7 @@ async function addItem(khMa, ltToken, loai, productSlug, payload) {
   }
   return withTransaction(async (client) => {
     const lt = await ensureOpen(khMa, ltToken, client, true);
-    const item = await itemService.buildItem(key, productMa, payload);
+    const item = await itemService.buildItem(key, productMa, payload, client);
     const existing = await detailModel[conf.findItem](
       { lt_ma: lt.lt_ma, ...item, thoidiem: item.thoidiemdukien },
       client
@@ -123,7 +123,7 @@ async function updateItem(khMa, ltToken, loai, itemToken, payload) {
       dtv_ma: payload.dtv_ma || old.dtv_ma,
       kgpvkdl_ma: payload.kgpvkdl_ma || old.kgpvkdl_ma,
     };
-    const item = await itemService.buildItem(key, old.ma, merged);
+    const item = await itemService.buildItem(key, old.ma, merged, client);
     const sameSlot = Date.parse(item.thoidiemdukien) === Date.parse(old.thoidiem);
     const sameIdentity =
       sameSlot && item.dtv_ma === old.dtv_ma && item.kgpvkdl_ma === old.kgpvkdl_ma;

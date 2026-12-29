@@ -2,6 +2,8 @@ const model = require('../../models/kdl/dichVuKdlModel');
 const priceStock = require('../../models/kdl/dichVuPriceStockModel');
 const guard = require('../../shared/services/ownershipGuard');
 const reviewSubmit = require('../../shared/services/reviewSubmitService');
+const shiftSaver = require('../../shared/services/productShiftService');
+const autoStock = require('./productAutoStockService');
 const { unlinkLocalUpload } = require('../../shared/utils/uploadFiles');
 const mediaHelper = require('./kdlProductMediaHelper');
 const { nextCode } = require('../../shared/utils/codeGenerator');
@@ -67,13 +69,14 @@ async function createDichVu(kdlMa, payload, files = null) {
 }
 
 async function updateDichVu(kdlMa, ma, payload, files = null) {
-  requireFound(await model.findDichVu(ma, kdlMa));
+  const prev = requireFound(await model.findDichVu(ma, kdlMa));
   await assertRefs(kdlMa, payload);
   const uploaded = mediaHelper.normalizeUploadedFiles(files);
   await withTransaction(async (client) => {
     await model.updateDichVu(ma, payload, client);
     await model.replaceKdv(ma, payload.kdv_ma, client);
     await model.replaceKhungGio(ma, payload.kgpvkdl_ma, client);
+    await autoStock.syncIfMaxChanged('dv', ma, prev.dvkdl_sovetoidatrongngay, payload.dvkdl_sovetoidatrongngay, client);
     await mediaHelper.appendProductMedia(priceStock, MEDIA, ma, uploaded, client);
     await model.insertStatus(ma, TT_CHUA_GUI, 'Cập nhật thông tin dịch vụ', client);
   });
@@ -119,10 +122,7 @@ async function removeMedia(kdlMa, ma, kind, itemMa) {
   return { deleted: true, message: `Đã xóa ${cfg.label} dịch vụ` };
 }
 
-async function listGia(kdlMa, ma) {
-  requireFound(await model.findDichVu(ma, kdlMa));
-  return priceStock.listGiaMoiNhat(ma);
-}
+const listGia = async (kdlMa, ma) => (requireFound(await model.findDichVu(ma, kdlMa)), priceStock.listGiaMoiNhat(ma));
 
 async function addGia(kdlMa, ma, payload) {
   requireFound(await model.findDichVu(ma, kdlMa));
@@ -133,9 +133,7 @@ async function addGia(kdlMa, ma, payload) {
     const row = await priceStock.insertGia(ma, payload.dtv_ma, payload.kgpvkdl_ma, payload.gia);
     return { ...row, message: 'Đã thêm mức giá mới' };
   } catch (err) {
-    if (err && err.code === '23503') {
-      throw new AppError(ERROR_CODES.VALIDATION_ERROR, 422, 'Đối tượng vé đã chọn không tồn tại');
-    }
+    if (err && err.code === '23503') throw new AppError(ERROR_CODES.VALIDATION_ERROR, 422, 'Đối tượng vé đã chọn không tồn tại');
     throw err;
   }
 }
@@ -165,12 +163,11 @@ async function addTon(kdlMa, ma, payload) {
   }
   return { so_ngay: inserted.length, message: `Đã mở bán tồn vé cho ${inserted.length} ngày` };
 }
-async function submitForReview(kdlMa, ma) {
-  const product = requireFound(await model.findDichVu(ma, kdlMa));
-  return reviewSubmit.submit('dv', kdlMa, product);
-}
+const updateKhungGio = (kdlMa, ma, kgIds) => shiftSaver.saveShifts('dv', kdlMa, ma, kgIds, model);
+const updateSoVeToiDa = (kdlMa, ma, sovetoida) => autoStock.updateMaxStock('dv', kdlMa, ma, sovetoida, model);
+const submitForReview = async (kdlMa, ma) => reviewSubmit.submit('dv', kdlMa, requireFound(await model.findDichVu(ma, kdlMa)));
 
 module.exports = {
   listDichVu, getDichVu, createDichVu, updateDichVu, deleteDichVu,
-  addMedia, removeMedia, listGia, addGia, listTon, addTon, submitForReview,
+  addMedia, removeMedia, listGia, addGia, listTon, addTon, submitForReview, updateKhungGio, updateSoVeToiDa,
 };

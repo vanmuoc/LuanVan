@@ -42,10 +42,10 @@ const BTN_ICON = 'touch-target p-2 rounded-lg text-slate-600 hover:bg-slate-100'
 
 export default function KdlDichVuPage() {
   const dv = useKdlDichVu();
-  const { items, loading, error, reload, options, loadOptions, loadDetail, remove, addGia, addTon, listTon, submitForReview } = dv;
+  const { items, loading, error, reload, options, loadOptions, loadDetail, remove, addGia, addTon, listTon, updateSoVeToiDa, submitForReview } = dv;
   const navigate = useNavigate();
   const toast = useToast();
-  const sched = useProductSchedule({ idKey: 'dvkdl_ma', loadDetail, listTon, addGia, addTon });
+  const sched = useProductSchedule({ idKey: 'dvkdl_ma', loadDetail, listTon, addGia, addTon, updateSoVeToiDa });
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [submitTarget, setSubmitTarget] = useState(null);
@@ -155,6 +155,7 @@ export default function KdlDichVuPage() {
         onChangeWindow={(s, c) => sched.changeWindow(s, c).catch((e) => toast.error(toApiError(e).message))}
         onOpenPriceMatrix={() => sched.setPriceOpen(true)}
         onOpenStockBatch={(pf) => { sched.setStockPrefill(pf || null); sched.setStockOpen(true); }}
+        onUpdateMax={(nextMax) => sched.submitMax(nextMax).then(() => toast.success('Đã cập nhật số vé tối đa và đồng bộ tồn từ hiện tại về sau')).catch((e) => toast.error(toApiError(e).message))}
       />
 
       <PriceMatrixModal

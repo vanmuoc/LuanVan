@@ -1,4 +1,5 @@
 const db = require('../../config/db');
+const dtqAutoStock = require('../common/dtqAutoStockModel');
 
 const rows = async (sql, params, client = db) => (await client.query(sql, params)).rows;
 const one = async (sql, params, client = db) => (await rows(sql, params, client))[0] || null;
@@ -80,6 +81,7 @@ const deleteDiemThamQuan = (ma, kdlMa, client = db) => run(
 const replaceKhungGio = async (dtqMa, ids = [], client = db) => {
   await run(`DELETE FROM khunggio_dtq WHERE dtq_ma = $1`, [dtqMa], client);
   await run(`INSERT INTO khunggio_dtq (dtq_ma, kgpvkdl_ma) SELECT $1, k FROM unnest($2::varchar[]) AS k`, [dtqMa, ids], client);
+  await dtqAutoStock.seedShiftsWindow(dtqMa, 90, client);
 };
 
 const insertStatus = (dtqMa, ttduyetMa, noidung, client = db) => run(

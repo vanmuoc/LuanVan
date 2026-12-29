@@ -1,5 +1,7 @@
 const lockModel = require('../../models/kh/checkoutLockModel');
 const voucherModel = require('../../models/kh/checkoutVoucherModel');
+const dvAutoStock = require('../../models/common/dvAutoStockModel');
+const dtqAutoStock = require('../../models/common/dtqAutoStockModel');
 const { fail } = require('./checkoutShared');
 const { toCents } = require('../../shared/utils/money');
 const { ERROR_CODES } = require('../../shared/errors/codes');
@@ -19,14 +21,22 @@ async function lockStock(priced, client) {
   }
   for (const key of [...dv.keys()].sort()) {
     const need = dv.get(key);
-    const row = await lockModel.lockDvStock(need, client);
+    let row = await lockModel.lockDvStock(need, client);
+    if (!row) {
+      await dvAutoStock.ensureSingle(need.dvkdl_ma, need.dtv_ma, need.kgpvkdl_ma, need.ngay, client);
+      row = await lockModel.lockDvStock(need, client);
+    }
     if (!row || Number(row.dvkdlton_soluongton) < need.need) {
       throw fail(409, ERROR_CODES.CONFLICT, `Không đủ vé cho ${need.ten} ngày ${need.ngay}`);
     }
   }
   for (const key of [...dtq.keys()].sort()) {
     const need = dtq.get(key);
-    const row = await lockModel.lockDtqStock(need, client);
+    let row = await lockModel.lockDtqStock(need, client);
+    if (!row) {
+      await dtqAutoStock.ensureSingle(need.dtq_ma, need.dtv_ma, need.kgpvkdl_ma, need.ngay, client);
+      row = await lockModel.lockDtqStock(need, client);
+    }
     if (!row || Number(row.dtqton_soluongton) < need.need) {
       throw fail(409, ERROR_CODES.CONFLICT, `Không đủ vé cho ${need.ten} ngày ${need.ngay}`);
     }

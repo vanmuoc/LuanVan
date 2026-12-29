@@ -26,11 +26,22 @@ async function updateKhungGio(kdlMa, kgMa, payload) {
 }
 
 async function deleteKhungGio(kdlMa, kgMa) {
-  if (!(await model.findKhungGio(kgMa, kdlMa))) {
+  const shift = await model.findKhungGio(kgMa, kdlMa);
+  if (!shift) {
     throw new AppError(ERROR_CODES.NOT_FOUND, 404, KHUNG_GIO_NOT_FOUND);
   }
   const usage = await model.countKhungGioUsage(kgMa);
   if (usage.so_dv > 0 || usage.so_dtq > 0 || (usage.so_phat_sinh_khac || 0) > 0) {
+    const blockers = shift.kgpvkdl_trangthai === true ? await model.findProductsLosingLastShift(kgMa) : [];
+    if (blockers.length > 0) {
+      const names = blockers.slice(0, 3).map((x) => x.ten).join(', ');
+      const more = blockers.length > 3 ? ` và ${blockers.length - 3} sản phẩm khác` : '';
+      throw new AppError(
+        ERROR_CODES.CONFLICT,
+        409,
+        `Không thể ngừng phục vụ: ${names}${more} sẽ không còn khung giờ hoạt động. Hãy gán khung giờ khác trước.`
+      );
+    }
     await model.deactivateKhungGio(kgMa, kdlMa);
     return { deactivated: true, message: DA_PHAT_SINH_MSG };
   }

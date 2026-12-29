@@ -77,8 +77,9 @@ test('2B.3 Xóa khung giờ đã phát sinh → ngừng phục vụ thay vì xó
   let hardDeleted = false;
   await withPatches(
     [
-      [timeFeeModel, 'findKhungGio', async () => ({ kgpvkdl_ma: 'KGPV000001' })],
+      [timeFeeModel, 'findKhungGio', async () => ({ kgpvkdl_ma: 'KGPV000001', kgpvkdl_trangthai: true })],
       [timeFeeModel, 'countKhungGioUsage', async () => ({ so_dv: 1, so_dtq: 0 })],
+      [timeFeeModel, 'findProductsLosingLastShift', async () => []],
       [timeFeeModel, 'deactivateKhungGio', async (ma, kdlMa) => {
         deactivated = [ma, kdlMa];
         return { kgpvkdl_ma: ma, kgpvkdl_trangthai: false };
