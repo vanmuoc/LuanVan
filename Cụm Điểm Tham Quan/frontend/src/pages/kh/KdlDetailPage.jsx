@@ -4,6 +4,7 @@ import { useEntityDetail } from '../../hooks/useEntityDetail';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { MediaGalleryViewer } from '../../components/common/MediaGalleryViewer';
+import { CancelPolicyCard } from '../../components/common/CancelPolicyCard';
 import { ReviewListSection } from '../../components/common/ReviewListSection';
 import { KdlHeroProfileCard } from '../../components/kh/KdlHeroProfileCard';
 import { FollowKdlButton } from '../../components/kh/FollowKdlButton';
@@ -68,6 +69,8 @@ export default function KhKdlDetailPage() {
                   <p className="text-sm italic text-slate-400">Chưa có mô tả chi tiết cho khu du lịch này.</p>
                 )}
               </section>
+
+              <CancelPolicyCard policy={data.chinh_sach_huy} />
             </aside>
           </div>
         </article>

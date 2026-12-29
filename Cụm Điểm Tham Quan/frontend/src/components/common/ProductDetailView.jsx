@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Clock, Eye, FileText, ShoppingBag, ThumbsUp, Ticket } from 'lucide-react';
 import { PreviewModeBanner } from './PreviewModeBanner';
+import { CancelPolicyCard } from './CancelPolicyCard';
 import { MediaGalleryViewer } from './MediaGalleryViewer';
 import { PublicPriceScheduleBox } from './PublicPriceScheduleBox';
 import { ProductDetailSummaryBar } from './ProductDetailSummaryBar';
@@ -90,6 +91,12 @@ export function ProductDetailView({ kind, data, onPickTicket }) {
               <p className="text-sm text-slate-400 italic">Chưa có mô tả chi tiết cho {cfg.label.toLowerCase()} này.</p>
             )}
           </section>
+
+          <CancelPolicyCard
+            policy={data.chinh_sach_huy}
+            kdlTen={data.kdl_ten}
+            kdlSlug={data.kdl_slug}
+          />
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-sm">
             <div className="flex items-center justify-between gap-2">

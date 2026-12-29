@@ -66,7 +66,7 @@ const listFeePolicies = async (kdlMas, client = db) => (await q(
           p.pphd_kdl_thoigiandoi, p.pphd_kdl_thoigian
    FROM phuphihuydonkdl p
    WHERE p.kdl_ma = ANY($1::text[]) AND p.pphd_kdl_thoigian <= NOW()
-   ORDER BY p.kdl_ma, p.pphd_kdl_thoigian DESC`,
+   ORDER BY p.kdl_ma, p.pphd_kdl_thoigian DESC, p.pphd_kdl_ma DESC`,
   [kdlMas], client
 )).rows;
 

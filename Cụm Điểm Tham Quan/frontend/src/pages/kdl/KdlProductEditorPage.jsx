@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, ChevronLeft, Eye, PenSquare } from 'lucide-react';
 import { useKdlDichVu } from '../../hooks/useKdlDichVu';
 import { useKdlDtq } from '../../hooks/useKdlDtq';
+import { useKdlPhiHuy } from '../../hooks/useKdlConfig';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
@@ -29,6 +30,7 @@ function KdlProductEditorShell({ kind, api }) {
   const navigate = useNavigate();
   const toast = useToast();
   const { kdlSession } = useAuth();
+  const phiHuy = useKdlPhiHuy();
   const isDv = kind === 'dv';
   const label = isDv ? 'dịch vụ' : 'điểm tham quan';
   const listRoute = isDv ? ROUTES.KDL_DICH_VU : ROUTES.KDL_DIEM_THAM_QUAN;
@@ -264,7 +266,7 @@ function KdlProductEditorShell({ kind, api }) {
         <div className={`${mobileTab === 'preview' ? 'block' : 'hidden xl:block'} xl:sticky xl:top-4`}>
           <ProductLivePreview
             kind={kind} form={form} item={item} options={api.options}
-            kdlProfile={kdlSession?.profile} feePct={feePct}
+            kdlProfile={kdlSession?.profile} feePct={feePct} cancelPolicy={phiHuy.current}
             pendingImageUrls={pendingImageUrls} pendingVideoFiles={pendingVideos} pendingVideoUrls={pendingVideoUrls}
             priceValues={priceValues}
           />

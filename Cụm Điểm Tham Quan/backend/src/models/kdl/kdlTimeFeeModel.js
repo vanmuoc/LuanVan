@@ -86,7 +86,7 @@ const listPhiHuy = (kdlMa, client = db) =>
   rows(
     `SELECT pphd_kdl_ma, pphd_kdl_ten, pphd_kdl_mota, pphd_kdl_thoigian, pphd_kdl_phantram, pphd_kdl_thoigiandoi
      FROM phuphihuydonkdl WHERE kdl_ma = $1
-     ORDER BY pphd_kdl_thoigian DESC LIMIT 100`,
+     ORDER BY pphd_kdl_thoigian DESC, pphd_kdl_ma DESC LIMIT 100`,
     [kdlMa],
     client
   );

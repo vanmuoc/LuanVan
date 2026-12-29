@@ -15,16 +15,32 @@ async function run(sql, params, client) {
   return res.rowCount;
 }
 
+const CURRENT_POLICY = `LEFT JOIN LATERAL (
+  SELECT json_build_object(
+    'ten', p.pphd_kdl_ten,
+    'mo_ta', p.pphd_kdl_mota,
+    'phan_tram', p.pphd_kdl_phantram,
+    'thoi_gian_doi', p.pphd_kdl_thoigiandoi,
+    'ap_dung_tu', p.pphd_kdl_thoigian
+  ) AS chinh_sach_huy
+  FROM phuphihuydonkdl p
+  WHERE p.kdl_ma = kdl.kdl_ma AND p.pphd_kdl_thoigian <= NOW()
+  ORDER BY p.pphd_kdl_thoigian DESC, p.pphd_kdl_ma DESC
+  LIMIT 1
+) pphd ON TRUE`;
+
 const KDL_DETAIL = `SELECT kdl.kdl_ma, kdl.kdl_ten, kdl.kdl_mota, kdl.kdl_hinhanh, kdl.kdl_danhgia, kdl.kdl_theodoi,
        dc.dc_mota, dc.dc_gps, x.xa_ten, t.th_ten,
        (SELECT COALESCE(json_agg(json_build_object('ma', h.hsgtkdl_ma, 'ten', h.hsgtkdl_ten, 'link', h.hsgtkdl_link, 'thutu', h.hsgtkdl_thutu) ORDER BY h.hsgtkdl_thutu), '[]'::json)
           FROM hinhanhgioithieukdl h WHERE h.kdl_ma = kdl.kdl_ma) AS hinh_anh,
        (SELECT COALESCE(json_agg(json_build_object('ma', v.vgtkdl_ma, 'ten', v.vgtkdl_ten, 'link', v.vgtkdl_link, 'thutu', v.vgtkdl_thutu) ORDER BY v.vgtkdl_thutu), '[]'::json)
-          FROM videogioithieukdl v WHERE v.kdl_ma = kdl.kdl_ma) AS video
+          FROM videogioithieukdl v WHERE v.kdl_ma = kdl.kdl_ma) AS video,
+       pphd.chinh_sach_huy
 FROM khudulich kdl
 JOIN dia_chi dc ON dc.dc_ma = kdl.dc_ma
 JOIN xa x ON x.xa_ma = dc.xa_ma
-JOIN tinh t ON t.th_ma = x.th_ma`;
+JOIN tinh t ON t.th_ma = x.th_ma
+${CURRENT_POLICY}`;
 
 const DV_DETAIL = `SELECT dv.dvkdl_ma, dv.dvkdl_ten, dv.dvkdl_mota, dv.dvkdl_sovetoidatrongngay,
        dv.dvkdl_luotxem, dv.dvkdl_luotthich, dv.dvkdl_luotmua,
@@ -44,7 +60,8 @@ const DV_DETAIL = `SELECT dv.dvkdl_ma, dv.dvkdl_ten, dv.dvkdl_mota, dv.dvkdl_sov
                 WHERE g.dvkdl_ma = dv.dvkdl_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gdvkdl_thoidiem DESC) x) AS bang_gia,
        (SELECT COALESCE(json_agg(json_build_object('dtv_ma', tn.dtv_ma, 'kgpvkdl_ma', tn.kgpvkdl_ma, 'ngay', tn.dvkdlton_ngay, 'soluongton', tn.dvkdlton_soluongton, 'sovetoida', tn.dvkdlton_sovetoidatrongngay) ORDER BY tn.dvkdlton_ngay), '[]'::json)
           FROM dvkdl_tonngay tn WHERE tn.dvkdl_ma = dv.dvkdl_ma
-            AND tn.dvkdlton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13) AS ton_ngay
+            AND tn.dvkdlton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13) AS ton_ngay,
+       pphd.chinh_sach_huy
 FROM dichvu_kdl dv
 JOIN danhmucdv_kdl dm ON dm.dmdvkdl_ma = dv.dmdvkdl_ma
 JOIN khudulich kdl ON kdl.kdl_ma = dm.kdl_ma
@@ -58,7 +75,8 @@ LEFT JOIN LATERAL (
   FROM chitiet_tt_duyet_dvkdl c WHERE c.dvkdl_ma = dv.dvkdl_ma
   ORDER BY c.ct_tt_duyet_dvkdl_thoidiem DESC LIMIT 1
 ) t ON TRUE
-LEFT JOIN trangthaiduyet s ON s.ttduyet_ma = t.ttduyet_ma`;
+LEFT JOIN trangthaiduyet s ON s.ttduyet_ma = t.ttduyet_ma
+${CURRENT_POLICY}`;
 
 const DTQ_DETAIL = `SELECT dtq.dtq_ma, dtq.dtq_ten, dtq.dtq_mota, dtq.dtq_sovetoidatrongngay,
        dtq.dtq_luotxem, dtq.dtq_luotthich, dtq.dtq_luotmua,
@@ -78,7 +96,8 @@ const DTQ_DETAIL = `SELECT dtq.dtq_ma, dtq.dtq_ten, dtq.dtq_mota, dtq.dtq_soveto
                 WHERE g.dtq_ma = dtq.dtq_ma ORDER BY g.dtv_ma, g.kgpvkdl_ma, g.gtq_thoidiem DESC) x) AS bang_gia,
        (SELECT COALESCE(json_agg(json_build_object('dtv_ma', tn.dtv_ma, 'kgpvkdl_ma', tn.kgpvkdl_ma, 'ngay', tn.dtqton_ngay, 'soluongton', tn.dtqton_soluongton, 'sovetoida', tn.dtqton_sovetoida) ORDER BY tn.dtqton_ngay), '[]'::json)
           FROM dtq_tonngay tn WHERE tn.dtq_ma = dtq.dtq_ma
-            AND tn.dtqton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13) AS ton_ngay
+            AND tn.dtqton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13) AS ton_ngay,
+       pphd.chinh_sach_huy
 FROM diem_tham_quan dtq
 JOIN danhmucdiemthamquan dm ON dm.dmdtq_ma = dtq.dmdtq_ma
 JOIN khudulich kdl ON kdl.kdl_ma = dm.kdl_ma
@@ -93,7 +112,8 @@ LEFT JOIN LATERAL (
   FROM chitiet_ttd_dtq c WHERE c.dtq_ma = dtq.dtq_ma
   ORDER BY c.ctd_dtq_thoidiem DESC LIMIT 1
 ) t ON TRUE
-LEFT JOIN trangthaiduyet s ON s.ttduyet_ma = t.ttduyet_ma`;
+LEFT JOIN trangthaiduyet s ON s.ttduyet_ma = t.ttduyet_ma
+${CURRENT_POLICY}`;
 
 const findKhuDuLich = (ma, client = db) => one(`${KDL_DETAIL} WHERE kdl.kdl_ma = $1 LIMIT 1`, [ma], client);
 const findDichVu = (ma, client = db) => one(`${DV_DETAIL} WHERE dv.dvkdl_ma = $1 LIMIT 1`, [ma], client);

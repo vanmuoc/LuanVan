@@ -4,9 +4,21 @@ import { ProductDetailView } from '../common/ProductDetailView';
 import { ProductCard } from '../common/ProductCard';
 import { calcCommissionBreakdown } from '../../utils/priceScheduleUtils';
 
+function normalizePolicy(policy) {
+  if (!policy) return null;
+  if (policy.phan_tram !== undefined) return policy;
+  return {
+    ten: policy.pphd_kdl_ten,
+    mo_ta: policy.pphd_kdl_mota,
+    phan_tram: Number(policy.pphd_kdl_phantram),
+    thoi_gian_doi: policy.pphd_kdl_thoigiandoi == null ? null : Number(policy.pphd_kdl_thoigiandoi),
+    ap_dung_tu: policy.pphd_kdl_thoigian,
+  };
+}
+
 /** Cột phải: Xem trước trực quan giống hệt giao diện Khách hàng thấy (Trang chi tiết / Thẻ danh sách). */
 export function ProductLivePreview({
-  kind, form, item, options, kdlProfile, feePct,
+  kind, form, item, options, kdlProfile, feePct, cancelPolicy,
   pendingImageUrls = [], pendingVideoFiles = [], pendingVideoUrls = [],
   priceValues = {},
 }) {
@@ -59,6 +71,7 @@ export function ProductLivePreview({
 
     return {
       is_preview: false,
+      chinh_sach_huy: normalizePolicy(cancelPolicy),
       kdl_ten: kdlProfile?.kdl_ten || 'Khu du lịch của bạn',
       kdl_slug: kdlProfile?.kdl_slug || '',
       kdl_danhgia: kdlProfile?.kdl_danhgia || 0,
@@ -93,7 +106,7 @@ export function ProductLivePreview({
             ldtq_ten: loai?.ldtq_ten || '',
           }),
     };
-  }, [isDv, form, item, options, kdlProfile, feePct, pendingImageUrls, pendingVideoFiles, pendingVideoUrls, priceValues]);
+  }, [isDv, form, item, options, kdlProfile, feePct, cancelPolicy, pendingImageUrls, pendingVideoFiles, pendingVideoUrls, priceValues]);
 
   return (
     <div className="rounded-2xl border border-ocean-200 bg-slate-50/90 overflow-hidden shadow-sm">

@@ -16,6 +16,21 @@ function addKdlSlug(row) {
   return { ...row, kdl_slug: encodeEntitySlug(row.kdl_ten, row.kdl_ma) };
 }
 
+function shapePolicy(policy) {
+  if (!policy) return null;
+  return {
+    ten: policy.ten,
+    mo_ta: policy.mo_ta || null,
+    phan_tram: Number(policy.phan_tram),
+    thoi_gian_doi: policy.thoi_gian_doi == null ? null : Number(policy.thoi_gian_doi),
+    ap_dung_tu: policy.ap_dung_tu || null,
+  };
+}
+
+function withPolicy(row) {
+  return { ...row, chinh_sach_huy: shapePolicy(row.chinh_sach_huy) };
+}
+
 /**
  * Chuyển giá lưu trong DB (giá KDL nhận) sang giá hiển thị cho khách (net + phí sàn).
  * Khách vãng lai / KH tuyệt đối không nhận được giá gốc KDL nhận hay % phí sàn.
@@ -45,7 +60,7 @@ async function getKhuDuLich(slug) {
   const ma = decodeEntitySlug(slug);
   const row = await model.findKhuDuLich(ma);
   if (!row) throw notFound(NOT_FOUND_KDL);
-  return { ...addKdlSlug(row), is_preview: false, ly_do: null };
+  return { ...addKdlSlug(withPolicy(row)), is_preview: false, ly_do: null };
 }
 
 function canPreview(row, auth) {
@@ -66,7 +81,7 @@ async function getDichVu(slug, auth) {
   } else if (!privileged) {
     throw notFound(NOT_FOUND_DV);
   }
-  const shaped = formatPricesForViewer(row, privileged);
+  const shaped = withPolicy(formatPricesForViewer(row, privileged));
   return {
     ...addKdlSlug(shaped),
     dvkdl_slug: encodeEntitySlug(row.dvkdl_ten, row.dvkdl_ma),
@@ -87,7 +102,7 @@ async function getDiemThamQuan(slug, auth) {
   } else if (!privileged) {
     throw notFound(NOT_FOUND_DTQ);
   }
-  const shaped = formatPricesForViewer(row, privileged);
+  const shaped = withPolicy(formatPricesForViewer(row, privileged));
   return {
     ...addKdlSlug(shaped),
     dtq_slug: encodeEntitySlug(row.dtq_ten, row.dtq_ma),

@@ -158,7 +158,7 @@ export default function KdlPhiHuyPage() {
               maxLength={100}
               value={form.pphd_kdl_ten}
               onChange={(e) => setForm((f) => ({ ...f, pphd_kdl_ten: e.target.value }))}
-              placeholder="Ví dụ: Hủy trước 24 giờ"
+              placeholder="Ví dụ: Hủy trong vòng 24 giờ sau thanh toán"
               className={INPUT_CLS}
             />
           </div>
