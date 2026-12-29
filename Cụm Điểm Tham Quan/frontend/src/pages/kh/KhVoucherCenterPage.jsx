@@ -6,6 +6,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
+import { ListFooter } from '../../components/common/ListFooter';
 import { VoucherTicketCard } from '../../components/common/VoucherTicketCard';
 import { ROUTES } from '../../constants/routes';
 
@@ -15,20 +16,20 @@ const SECTIONS = [
 ];
 
 export default function KhVoucherCenterPage() {
-  const { data, loading, error, reload, toggleSave, busyKey } = useKhVouchers();
+  const vouchers = useKhVouchers();
   const { khSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
 
-  if (loading) return <PageSkeleton rows={4} />;
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
-
-  const total = data.san.length + data.kdl.length;
+  const lists = { san: vouchers.san, kdl: vouchers.kdl };
+  const total = vouchers.san.meta.total + vouchers.kdl.meta.total;
+  const booting = total === 0 && SECTIONS.some(({ key }) => lists[key].loading);
+  const firstError = SECTIONS.map(({ key }) => lists[key]).find((list) => list.error);
 
   const handleSave = async (item) => {
     try {
-      const res = await toggleSave(item);
+      const res = await vouchers.toggleSave(item);
       if (res?.needsLogin) {
         toast.info('Vui lòng đăng nhập tài khoản Khách hàng để lưu voucher');
         navigate(ROUTES.KH_LOGIN, { state: { from: location } });
@@ -44,7 +45,7 @@ export default function KhVoucherCenterPage() {
     <button
       type="button"
       onClick={() => handleSave(item)}
-      disabled={busyKey === item.voucher_token}
+      disabled={vouchers.busyKey === item.voucher_token}
       className={`touch-target inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border transition disabled:opacity-60 ${
         item.da_luu
           ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -52,7 +53,7 @@ export default function KhVoucherCenterPage() {
       }`}
     >
       {item.da_luu ? <BookmarkCheck className="w-4 h-4" /> : <BookmarkPlus className="w-4 h-4" />}
-      <span>{busyKey === item.voucher_token ? 'Đang lưu...' : item.da_luu ? 'Đã lưu' : 'Lưu mã'}</span>
+      <span>{vouchers.busyKey === item.voucher_token ? 'Đang lưu...' : item.da_luu ? 'Đã lưu' : 'Lưu mã'}</span>
     </button>
   );
 
@@ -82,7 +83,11 @@ export default function KhVoucherCenterPage() {
         </div>
       )}
 
-      {total === 0 ? (
+      {booting ? (
+        <PageSkeleton rows={4} />
+      ) : total === 0 && firstError ? (
+        <ErrorState message={firstError.error.message} onRetry={firstError.reload} />
+      ) : total === 0 ? (
         <EmptyState
           icon={TicketX}
           title="Chưa có voucher nào đang phát hành"
@@ -98,26 +103,48 @@ export default function KhVoucherCenterPage() {
         />
       ) : (
         SECTIONS.map((section) => {
-          const list = data[section.key] || [];
+          const list = lists[section.key];
+          const items = list.items;
           return (
             <section key={section.key} className="space-y-3">
               <div>
                 <h2 className="text-base font-bold text-slate-900">
                   {section.title}{' '}
-                  <span className="text-sm font-semibold text-slate-400">({list.length})</span>
+                  <span className="text-sm font-semibold text-slate-400">({list.meta.total})</span>
                 </h2>
                 <p className="text-xs text-slate-500">{section.hint}</p>
               </div>
-              {list.length === 0 ? (
+              {list.loading && items.length === 0 ? (
+                <PageSkeleton rows={2} />
+              ) : list.error && items.length === 0 ? (
+                <ErrorState message={list.error.message} onRetry={list.reload} />
+              ) : items.length === 0 ? (
                 <p className="text-sm text-slate-500 py-3">Chưa có voucher nào trong mục này.</p>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {list.map((item) => (
+                  {items.map((item) => (
                     <VoucherTicketCard key={`${section.key}_${item.voucher_token}`} voucher={item}>
                       {renderAction(item)}
                     </VoucherTicketCard>
                   ))}
                 </div>
+              )}
+
+              {list.meta.total > 0 && (
+                <ListFooter
+                  sentinelRef={list.sentinelRef}
+                  page={list.page}
+                  pageSize={list.pageSize}
+                  meta={list.meta}
+                  shown={items.length}
+                  loadingMore={list.loadingMore}
+                  hasMore={list.hasMore}
+                  error={items.length > 0 ? list.error : null}
+                  onPageSize={list.setPageSize}
+                  onGoto={list.goToPage}
+                  onRetry={list.loadMore}
+                  unit="voucher"
+                />
               )}
             </section>
           );

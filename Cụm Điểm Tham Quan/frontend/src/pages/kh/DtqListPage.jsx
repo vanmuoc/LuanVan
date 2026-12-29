@@ -14,7 +14,7 @@ const GRID_CLS = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4
 
 /** Khám phá toàn sàn Điểm tham quan đã được Sàn duyệt. */
 export default function DtqListPage() {
-  const { items, meta, page, setPage, filters, updateFilters, resetFilters, loading, error, reload } =
+  const { items, meta, page, pageSize, setPage, setPageSize, filters, updateFilters, resetFilters, loading, error, reload } =
     usePublicExplore('diem-tham-quan');
   const { options } = useExploreOptions();
   const { xa } = useXaOptions(filters.th_ma);
@@ -75,7 +75,7 @@ export default function DtqListPage() {
               <ProductCard key={dtq.dtq_ma} kind="diem-tham-quan" item={dtq} />
             ))}
           </div>
-          <ExplorePagination meta={meta} page={page} onPage={setPage} />
+          <ExplorePagination meta={meta} page={page} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize} />
         </section>
       )}
     </div>

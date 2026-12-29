@@ -13,6 +13,15 @@ export function buildProductForm(kind, item) {
   };
 }
 
+export function buildBaselinePrices(item) {
+  const map = {};
+  (item?.bang_gia || []).forEach((row) => {
+    const raw = row.gdvkdl_gia ?? row.gtq_gia ?? '';
+    map[`${row.dtv_ma}|${row.kgpvkdl_ma}`] = raw === '' ? '' : String(Math.round(Number(raw)));
+  });
+  return map;
+}
+
 export function buildProductPayload(kind, form) {
   if (kind === 'dv') {
     return {

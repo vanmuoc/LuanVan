@@ -19,6 +19,19 @@ function decodeHdList(tokens) {
 async function getKdlSettlement(kdlMa, query = {}) {
   const { page, pageSize, limit, offset } = parsePageParams(query);
   const params = { trangthai: normalizeStatus(query.trangthai) };
+  if (query.loai === 'tro-gia') {
+    const [subsidyEligible, subsidyRows, total] = await Promise.all([
+      model.listEligibleSubsidyRows(kdlMa),
+      ticketModel.listSubsidyForKdlPage(kdlMa, params, limit, offset),
+      ticketModel.countSubsidyForKdl(kdlMa, params),
+    ]);
+    return {
+      cho_tra_tro_gia: subsidyEligible.map(dto.mapSubsidyRow),
+      items: subsidyRows.map(dto.mapSubsidyTicket),
+      tro_gia: subsidyRows.map(dto.mapSubsidyTicket),
+      meta: buildMeta(page, pageSize, total),
+    };
+  }
   const [eligible, subsidyEligible, feeRows, total, subsidyRows] = await Promise.all([
     model.listEligibleFeeRows(kdlMa),
     model.listEligibleSubsidyRows(kdlMa),
@@ -29,6 +42,7 @@ async function getKdlSettlement(kdlMa, query = {}) {
   return {
     cho_thanh_toan: eligible.map(dto.mapFeeRow),
     cho_tra_tro_gia: subsidyEligible.map(dto.mapSubsidyRow),
+    items: feeRows.map(dto.mapFeeTicket),
     phieu: feeRows.map(dto.mapFeeTicket),
     tro_gia: subsidyRows.map(dto.mapSubsidyTicket),
     meta: buildMeta(page, pageSize, total),
@@ -105,6 +119,7 @@ async function getSanSubsidy(query = {}) {
     )),
     kdl_chon: token || null,
     cho_tra_tro_gia: eligible.map(dto.mapSubsidyRow),
+    items: rows.map(dto.mapSubsidyTicket),
     phieu: rows.map(dto.mapSubsidyTicket),
     meta: buildMeta(page, pageSize, total),
   };

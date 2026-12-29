@@ -16,34 +16,44 @@ const SAN_OK = `v.mgg_san_trangthai = TRUE AND NOW() BETWEEN v.mgg_san_thoidiemb
 const KDL_OK = `v.mgg_kdl_trangthai = TRUE AND NOW() BETWEEN v.mgg_kdl_thoigianbatdau AND v.mgg_kdl_thoigianketthuc
   AND v.mgg_kdl_soluongconlai > 0`;
 
-const listActiveSan = async () => (await db.query(
-  `SELECT ${SAN_COLS} FROM magiamgiasan v WHERE ${SAN_OK} ORDER BY v.mgg_san_thoidiembatdau DESC`
+const listActiveSan = async (limit = null, offset = 0) => (await db.query(
+  `SELECT ${SAN_COLS} FROM magiamgiasan v WHERE ${SAN_OK}
+   ORDER BY v.mgg_san_thoidiembatdau DESC${limit ? ' LIMIT $1 OFFSET $2' : ''}`,
+  limit ? [limit, offset] : []
 )).rows;
 
-const listActiveKdl = async () => (await db.query(
+const countActiveSan = async () => Number((await db.query(
+  `SELECT COUNT(*)::int AS total FROM magiamgiasan v WHERE ${SAN_OK}`
+)).rows[0]?.total || 0);
+
+const listActiveKdl = async (kdlMa = null, limit = null, offset = 0) => (await db.query(
   `SELECT ${KDL_COLS} FROM magiamgiakhudulich v JOIN khudulich k ON k.kdl_ma = v.kdl_ma
-   WHERE ${KDL_OK} ORDER BY v.mgg_kdl_thoigianbatdau DESC`
+   WHERE ${KDL_OK} AND ($1::text IS NULL OR v.kdl_ma = $1)
+   ORDER BY v.mgg_kdl_thoigianbatdau DESC${limit ? ' LIMIT $2 OFFSET $3' : ''}`,
+  limit ? [kdlMa, limit, offset] : [kdlMa]
 )).rows;
+
+const countActiveKdl = async (kdlMa = null) => Number((await db.query(
+  `SELECT COUNT(*)::int AS total FROM magiamgiakhudulich v JOIN khudulich k ON k.kdl_ma = v.kdl_ma
+   WHERE ${KDL_OK} AND ($1::text IS NULL OR v.kdl_ma = $1)`,
+  [kdlMa]
+)).rows[0]?.total || 0);
 
 const findActiveSan = async (ma) => (await db.query(
-  `SELECT ${SAN_COLS} FROM magiamgiasan v WHERE v.mgg_san_ma = $1 AND ${SAN_OK} LIMIT 1`,
-  [ma]
+  `SELECT ${SAN_COLS} FROM magiamgiasan v WHERE v.mgg_san_ma = $1 AND ${SAN_OK} LIMIT 1`, [ma]
 )).rows[0] || null;
 
 const findActiveKdl = async (ma) => (await db.query(
   `SELECT ${KDL_COLS} FROM magiamgiakhudulich v JOIN khudulich k ON k.kdl_ma = v.kdl_ma
-   WHERE v.mgg_kdl_ma = $1 AND ${KDL_OK} LIMIT 1`,
-  [ma]
+   WHERE v.mgg_kdl_ma = $1 AND ${KDL_OK} LIMIT 1`, [ma]
 )).rows[0] || null;
 
 const savedSanIds = async (khMa) => (await db.query(
-  `SELECT mgg_san_ma FROM kho_mggs_kh WHERE kh_ma = $1`,
-  [khMa]
+  `SELECT mgg_san_ma FROM kho_mggs_kh WHERE kh_ma = $1`, [khMa]
 )).rows.map((r) => r.mgg_san_ma);
 
 const savedKdlIds = async (khMa) => (await db.query(
-  `SELECT mgg_kdl_ma FROM kho_mggkdl_kh WHERE kh_ma = $1`,
-  [khMa]
+  `SELECT mgg_kdl_ma FROM kho_mggkdl_kh WHERE kh_ma = $1`, [khMa]
 )).rows.map((r) => r.mgg_kdl_ma);
 
 const listSavedSan = async (khMa, limit = null, offset = 0) => (await db.query(
@@ -61,70 +71,52 @@ const listSavedKdl = async (khMa, limit = null, offset = 0) => (await db.query(
   limit ? [khMa, limit, offset] : [khMa]
 )).rows;
 
-// Đếm cùng điều kiện JOIN với 2 hàm list ở trên để `meta.total` khớp số dòng thực trả về.
 const countSavedSan = async (khMa) => Number((await db.query(
   `SELECT COUNT(*)::int AS total FROM kho_mggs_kh w
-   JOIN magiamgiasan v ON v.mgg_san_ma = w.mgg_san_ma WHERE w.kh_ma = $1`,
-  [khMa]
+   JOIN magiamgiasan v ON v.mgg_san_ma = w.mgg_san_ma WHERE w.kh_ma = $1`, [khMa]
 )).rows[0]?.total || 0);
 
 const countSavedKdl = async (khMa) => Number((await db.query(
   `SELECT COUNT(*)::int AS total FROM kho_mggkdl_kh w
-   JOIN magiamgiakhudulich v ON v.mgg_kdl_ma = w.mgg_kdl_ma WHERE w.kh_ma = $1`,
-  [khMa]
+   JOIN magiamgiakhudulich v ON v.mgg_kdl_ma = w.mgg_kdl_ma WHERE w.kh_ma = $1`, [khMa]
 )).rows[0]?.total || 0);
 
 const saveSan = (ma, khMa, client = db) => client.query(
-  `INSERT INTO kho_mggs_kh (kh_ma, mgg_san_ma) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-  [khMa, ma]
+  `INSERT INTO kho_mggs_kh (kh_ma, mgg_san_ma) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [khMa, ma]
 );
 
 const saveKdl = (ma, khMa, client = db) => client.query(
-  `INSERT INTO kho_mggkdl_kh (kh_ma, mgg_kdl_ma) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-  [khMa, ma]
+  `INSERT INTO kho_mggkdl_kh (kh_ma, mgg_kdl_ma) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [khMa, ma]
 );
 
-const unsaveSan = (ma, khMa) => db.query(
-  `DELETE FROM kho_mggs_kh WHERE kh_ma = $1 AND mgg_san_ma = $2`,
-  [khMa, ma]
-);
-
-const unsaveKdl = (ma, khMa) => db.query(
-  `DELETE FROM kho_mggkdl_kh WHERE kh_ma = $1 AND mgg_kdl_ma = $2`,
-  [khMa, ma]
-);
+const unsaveSan = (ma, khMa) => db.query(`DELETE FROM kho_mggs_kh WHERE kh_ma = $1 AND mgg_san_ma = $2`, [khMa, ma]);
+const unsaveKdl = (ma, khMa) => db.query(`DELETE FROM kho_mggkdl_kh WHERE kh_ma = $1 AND mgg_kdl_ma = $2`, [khMa, ma]);
 
 const INVALID_SAN = `NOT (${SAN_OK}) OR v.mgg_san_ma IS NULL`;
 const INVALID_KDL = `NOT (${KDL_OK}) OR v.mgg_kdl_ma IS NULL`;
 
 const listInvalidSan = async (khMa) => (await db.query(
   `SELECT v.mgg_san_ma, v.mgg_san_ten FROM kho_mggs_kh w
-   LEFT JOIN magiamgiasan v ON v.mgg_san_ma = w.mgg_san_ma
-   WHERE w.kh_ma = $1 AND (${INVALID_SAN})`,
-  [khMa]
+   LEFT JOIN magiamgiasan v ON v.mgg_san_ma = w.mgg_san_ma WHERE w.kh_ma = $1 AND (${INVALID_SAN})`, [khMa]
 )).rows;
 
 const listInvalidKdl = async (khMa) => (await db.query(
   `SELECT v.mgg_kdl_ma, v.mgg_kdl_ten FROM kho_mggkdl_kh w
-   LEFT JOIN magiamgiakhudulich v ON v.mgg_kdl_ma = w.mgg_kdl_ma
-   WHERE w.kh_ma = $1 AND (${INVALID_KDL})`,
-  [khMa]
+   LEFT JOIN magiamgiakhudulich v ON v.mgg_kdl_ma = w.mgg_kdl_ma WHERE w.kh_ma = $1 AND (${INVALID_KDL})`, [khMa]
 )).rows;
 
 const deleteInvalidSan = (khMa, client = db) => client.query(
   `DELETE FROM kho_mggs_kh w USING magiamgiasan v
-   WHERE w.mgg_san_ma = v.mgg_san_ma AND w.kh_ma = $1 AND (${INVALID_SAN})`,
-  [khMa]
+   WHERE w.mgg_san_ma = v.mgg_san_ma AND w.kh_ma = $1 AND (${INVALID_SAN})`, [khMa]
 );
 
 const deleteInvalidKdl = (khMa, client = db) => client.query(
   `DELETE FROM kho_mggkdl_kh w USING magiamgiakhudulich v
-   WHERE w.mgg_kdl_ma = v.mgg_kdl_ma AND w.kh_ma = $1 AND (${INVALID_KDL})`,
-  [khMa]
+   WHERE w.mgg_kdl_ma = v.mgg_kdl_ma AND w.kh_ma = $1 AND (${INVALID_KDL})`, [khMa]
 );
 
 module.exports = {
-  listActiveSan, listActiveKdl, findActiveSan, findActiveKdl, savedSanIds, savedKdlIds,
-  listSavedSan, listSavedKdl, countSavedSan, countSavedKdl, saveSan, saveKdl, unsaveSan, unsaveKdl,
-  listInvalidSan, listInvalidKdl, deleteInvalidSan, deleteInvalidKdl,
+  listActiveSan, countActiveSan, listActiveKdl, countActiveKdl, findActiveSan, findActiveKdl,
+  savedSanIds, savedKdlIds, listSavedSan, listSavedKdl, countSavedSan, countSavedKdl,
+  saveSan, saveKdl, unsaveSan, unsaveKdl, listInvalidSan, listInvalidKdl, deleteInvalidSan, deleteInvalidKdl,
 };

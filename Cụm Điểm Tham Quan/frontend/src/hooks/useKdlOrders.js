@@ -1,44 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { kdlOrderService } from '../services/kdl/kdlOrderService';
+import { useInfiniteList } from './useInfiniteList';
 import { toApiError } from '../config/http';
 
-const EMPTY_META = { page: 1, pageSize: 20, total: 0, totalPages: 0 };
-
-/** Danh sách phần đơn thuộc KDL + chi tiết vé/check-in của một đơn. */
+/** Danh sách phần đơn thuộc KDL (cuộn-tải + nhảy trang) + chi tiết vé/check-in của một đơn. */
 export function useKdlOrders() {
   const [filters, setFilters] = useState({ trangthai: '', tu_ngay: '', den_ngay: '', q: '' });
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState([]);
-  const [meta, setMeta] = useState(EMPTY_META);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState(null);
   const detailTokenRef = useRef(null);
 
-  const reload = useCallback(async (opts = {}) => {
-    if (!opts.silent) setLoading(true);
-    try {
-      const data = await kdlOrderService.list({ page, pageSize: 10, ...filters });
-      setItems(Array.isArray(data?.items) ? data.items : []);
-      setMeta(data?.meta || EMPTY_META);
-      setError(null);
-    } catch (err) {
-      setItems([]);
-      setError(toApiError(err));
-    } finally {
-      if (!opts.silent) setLoading(false);
-    }
-  }, [page, filters]);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
+  const loader = useCallback(
+    ({ page, pageSize }) => kdlOrderService.list({ page, pageSize, ...filters }),
+    [filters]
+  );
+  const list = useInfiniteList(loader);
 
   const updateFilter = useCallback((patch) => {
     setFilters((cur) => ({ ...cur, ...patch }));
-    setPage(1);
   }, []);
 
   const loadDetail = useCallback(async (hdToken) => {
@@ -69,7 +49,6 @@ export function useKdlOrders() {
     detailTokenRef.current = null;
   }, []);
 
-  // Quét/nhập mã vé → mở đúng đơn chứa vé và trả mã vé để trang tự chọn sẵn.
   const scan = useCallback(async (code) => {
     const found = await kdlOrderService.scan(code);
     await loadDetail(found.hd_token);
@@ -79,9 +58,9 @@ export function useKdlOrders() {
   const runAction = useCallback(async (action, payload) => {
     const result = await action(payload);
     await refreshDetail();
-    await reload({ silent: true });
+    await list.refreshLoaded();
     return result;
-  }, [refreshDetail, reload]);
+  }, [refreshDetail, list]);
 
   const checkin = useCallback(
     (veMaList, ghichu) => runAction(kdlOrderService.checkin, {
@@ -103,7 +82,8 @@ export function useKdlOrders() {
   );
 
   return {
-    filters, updateFilter, page, setPage, items, meta, loading, error, reload,
+    ...list,
+    filters, updateFilter,
     detail, detailLoading, detailError, loadDetail, refreshDetail, closeDetail,
     scan, checkin, undo, complete,
   };

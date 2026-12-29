@@ -14,7 +14,7 @@ const GRID_CLS = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4
 
 /** Khám phá toàn sàn Dịch vụ du lịch đã được Sàn duyệt. */
 export default function DichVuListPage() {
-  const { items, meta, page, setPage, filters, updateFilters, resetFilters, loading, error, reload } =
+  const { items, meta, page, pageSize, setPage, setPageSize, filters, updateFilters, resetFilters, loading, error, reload } =
     usePublicExplore('dich-vu');
   const { options } = useExploreOptions();
   const { xa } = useXaOptions(filters.th_ma);
@@ -75,7 +75,7 @@ export default function DichVuListPage() {
               <ProductCard key={dv.dvkdl_ma} kind="dich-vu" item={dv} />
             ))}
           </div>
-          <ExplorePagination meta={meta} page={page} onPage={setPage} />
+          <ExplorePagination meta={meta} page={page} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize} />
         </section>
       )}
     </div>

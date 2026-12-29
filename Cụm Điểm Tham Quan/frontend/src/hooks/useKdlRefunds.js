@@ -1,50 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { kdlRefundService } from '../services/kdl/kdlRefundService';
 import { khIncidentRefundService } from '../services/kh/khIncidentRefundService';
-import { toApiError } from '../config/http';
+import { useInfiniteList } from './useInfiniteList';
 
-const EMPTY_META = { page: 1, pageSize: 20, total: 0, totalPages: 1 };
-
-/** Hook danh sách & lưu minh chứng hoàn tiền cho KDL ([KDL-14]). */
+/** Hook danh sách & lưu minh chứng hoàn tiền cho KDL ([KDL-14]) — cuộn-tải + nhảy trang. */
 export function useKdlRefunds() {
   const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState([]);
-  const [meta, setMeta] = useState(EMPTY_META);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const seqRef = useRef(0);
 
-  const load = useCallback(async () => {
-    const seq = ++seqRef.current;
-    setLoading(true);
-    try {
-      const params = { page, pageSize: 20 };
-      if (status) params.trangthai = status;
-      const res = await kdlRefundService.listRefunds(params);
-      if (seqRef.current !== seq) return;
-      setItems(res?.items || []);
-      setMeta(res?.meta || EMPTY_META);
-      setError(null);
-    } catch (err) {
-      if (seqRef.current !== seq) return;
-      setError(toApiError(err));
-    } finally {
-      if (seqRef.current === seq) setLoading(false);
-    }
-  }, [status, page]);
-
-  useEffect(() => { load(); }, [load]);
+  const loader = useCallback(
+    ({ page, pageSize }) => kdlRefundService.listRefunds({
+      page, pageSize,
+      ...(status ? { trangthai: status } : {}),
+    }),
+    [status]
+  );
+  const list = useInfiniteList(loader);
 
   const saveProof = useCallback(async (htToken, payload) => {
     const res = await kdlRefundService.saveProof(htToken, payload);
-    await load();
+    await list.refreshLoaded();
     return res;
-  }, [load]);
+  }, [list]);
 
   return {
-    status, changeStatus: (next) => { setStatus(next); setPage(1); },
-    page, setPage, items, meta, loading, error, reload: load, saveProof,
+    ...list,
+    status,
+    changeStatus: setStatus,
+    saveProof,
   };
 }
 

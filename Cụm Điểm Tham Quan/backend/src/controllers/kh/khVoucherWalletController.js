@@ -3,6 +3,9 @@ const { ok } = require('../../shared/http/respond');
 
 async function listPublic(req, res) {
   const khMa = req.auth?.role === 'KH' ? req.auth.kh_ma : null;
+  if (req.query?.loai || req.query?.page || req.query?.pageSize) {
+    return ok(res, await service.listPublicPage(khMa, req.query));
+  }
   const kdlSlug = req.query?.kdl_slug ? String(req.query.kdl_slug).trim() : '';
   const data = kdlSlug ? await service.listPublic(khMa, kdlSlug) : await service.listPublic(khMa);
   return ok(res, data);

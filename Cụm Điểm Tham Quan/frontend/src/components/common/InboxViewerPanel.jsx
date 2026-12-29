@@ -14,7 +14,7 @@ function Attachments({ files, images }) {
         <div className="flex flex-wrap gap-2">
           {images.map((img, idx) => (
             <a key={`${img.link}-${idx}`} href={resolveMediaUrl(img.link)} target="_blank" rel="noopener noreferrer" title={img.mota || ''}>
-              <img src={resolveMediaUrl(img.link)} alt={img.mota || 'Ảnh thông báo'} className="h-20 w-28 rounded-lg object-cover border border-slate-200" />
+              <img src={resolveMediaUrl(img.link)} alt={img.mota || 'Ảnh thông báo'} loading="lazy" className="h-20 w-28 rounded-lg object-cover border border-slate-200" />
             </a>
           ))}
         </div>

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { BookmarkCheck, BookmarkPlus, ChevronLeft, Layers, MapPin, Ticket, TicketPercent } from 'lucide-react';
 import { useKdlExplore } from '../../hooks/useKdlExplore';
 import { useScrollMemory } from '../../hooks/useScrollMemory';
@@ -14,67 +14,47 @@ import { KdlHeroProfileCard } from '../../components/kh/KdlHeroProfileCard';
 import { KdlCountChipRow } from '../../components/kh/KdlCountChipRow';
 import { FollowKdlButton } from '../../components/kh/FollowKdlButton';
 import { VoucherTicketCard } from '../../components/common/VoucherTicketCard';
+import { ListFooter } from '../../components/common/ListFooter';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { ROUTES } from '../../constants/routes';
 
 const GRID_CLS = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4';
 
-/** [KH-18] Trang Hub Khu du lịch: Hero Profile Card + Tab đồng bộ URL + Chip lọc có đếm + Voucher riêng. */
+/** [KH-18] Trang Hub Khu du lịch: Hero Profile Card + Tab đồng bộ URL + Cuộn-tải & Phân trang. */
 export default function KdlExploreByAreaPage() {
   const { slug } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  const { data, filters, updateFilters, resetFilters, loading, error, reload } = useKdlExplore(slug);
+  const explore = useKdlExplore(slug);
+  const { tab, setTab, data, dichVu, diemThamQuan, counts, filters, updateFilters, resetFilters } = explore;
   const { options } = useExploreOptions();
   const vouchers = useKhVouchers(slug);
-  useScrollMemory(!loading && Boolean(data));
-
-  const rawTab = searchParams.get('tab');
-  const tab = rawTab === 'dich-vu' || rawTab === 'diem-tham-quan' ? rawTab : 'tat-ca';
-  const setTab = (next) => {
-    const sp = new URLSearchParams(searchParams);
-    if (next === 'tat-ca') sp.delete('tab');
-    else sp.set('tab', next);
-    setSearchParams(sp, { replace: true });
-  };
+  useScrollMemory(!explore.loading && Boolean(data));
 
   const kdl = data?.khu_du_lich;
-  const dichVu = data?.dich_vu || [];
-  const diemThamQuan = data?.diem_tham_quan || [];
-  const kdlVouchers = vouchers.data?.kdl || [];
+  const kdlVoucherList = vouchers.kdl;
+  const kdlVouchers = kdlVoucherList.items;
+  const totalAll = (counts.dich_vu || 0) + (counts.diem_tham_quan || 0);
 
   const dmChips = useMemo(() => {
     if (tab === 'dich-vu') {
-      const counts = new Map();
-      dichVu.forEach((d) => counts.set(d.dmdvkdl_ma, (counts.get(d.dmdvkdl_ma) || 0) + 1));
       return [
-        { value: '', label: 'Tất cả danh mục DV', count: dichVu.length },
-        ...(data?.danh_muc_dich_vu || []).map((dm) => ({
-          value: dm.dmdvkdl_ma,
-          label: dm.dmdvkdl_ten,
-          count: counts.get(dm.dmdvkdl_ma) || 0,
-        })),
+        { value: '', label: 'Tất cả danh mục DV' },
+        ...(data?.danh_muc_dich_vu || []).map((dm) => ({ value: dm.dmdvkdl_ma, label: dm.dmdvkdl_ten })),
       ];
     }
     if (tab === 'diem-tham-quan') {
-      const counts = new Map();
-      diemThamQuan.forEach((d) => counts.set(d.dmdtq_ma, (counts.get(d.dmdtq_ma) || 0) + 1));
       return [
-        { value: '', label: 'Tất cả danh mục DTQ', count: diemThamQuan.length },
-        ...(data?.danh_muc_diem_tham_quan || []).map((dm) => ({
-          value: dm.dmdtq_ma,
-          label: dm.dmdtq_ten,
-          count: counts.get(dm.dmdtq_ma) || 0,
-        })),
+        { value: '', label: 'Tất cả danh mục DTQ' },
+        ...(data?.danh_muc_diem_tham_quan || []).map((dm) => ({ value: dm.dmdtq_ma, label: dm.dmdtq_ten })),
       ];
     }
     return [
       { value: '', label: 'Tất cả khu dịch vụ' },
       ...(data?.khudichvu || []).map((kdv) => ({ value: kdv.kdv_ma, label: kdv.kdv_ten })),
     ];
-  }, [tab, data, dichVu, diemThamQuan]);
+  }, [tab, data]);
 
   const handleSaveVoucher = async (item) => {
     try {
@@ -91,9 +71,9 @@ export default function KdlExploreByAreaPage() {
   };
 
   const tabItems = [
-    { id: 'tat-ca', label: `Tất cả (${dichVu.length + diemThamQuan.length})`, icon: Layers },
-    { id: 'dich-vu', label: `Dịch vụ (${dichVu.length})`, icon: Ticket },
-    { id: 'diem-tham-quan', label: `Điểm tham quan (${diemThamQuan.length})`, icon: MapPin },
+    { id: 'tat-ca', label: `Tất cả (${totalAll})`, icon: Layers },
+    { id: 'dich-vu', label: `Dịch vụ (${counts.dich_vu || 0})`, icon: Ticket },
+    { id: 'diem-tham-quan', label: `Điểm tham quan (${counts.diem_tham_quan || 0})`, icon: MapPin },
   ];
 
   const activeChipValue = tab === 'dich-vu' ? filters.dmdvkdl_ma : tab === 'diem-tham-quan' ? filters.dmdtq_ma : filters.kdv_ma;
@@ -102,6 +82,10 @@ export default function KdlExploreByAreaPage() {
     else if (tab === 'diem-tham-quan') updateFilters({ dmdtq_ma: val });
     else updateFilters({ kdv_ma: val });
   };
+
+  const firstLoad = explore.loading && explore.items.length === 0;
+  const shownCount = tab === 'tat-ca' ? dichVu.length + diemThamQuan.length : explore.items.length;
+  const footerMeta = tab === 'tat-ca' ? { ...explore.meta, total: totalAll } : explore.meta;
 
   return (
     <div className="py-4 sm:py-6 space-y-5">
@@ -122,19 +106,19 @@ export default function KdlExploreByAreaPage() {
       {kdl ? (
         <KdlHeroProfileCard
           kdl={kdl}
-          inventorySummary={`${dichVu.length} dịch vụ · ${diemThamQuan.length} điểm tham quan`}
+          inventorySummary={`${counts.dich_vu || 0} dịch vụ · ${counts.diem_tham_quan || 0} điểm tham quan`}
           actions={<FollowKdlButton slug={slug} count={kdl.kdl_theodoi ?? 0} />}
           titleTo={`/khu-du-lich/${encodeURIComponent(slug)}`}
         />
-      ) : loading ? (
+      ) : firstLoad ? (
         <div className="h-56 w-full animate-pulse rounded-2xl bg-slate-200/80" aria-hidden="true" />
       ) : null}
 
-      {kdlVouchers.length > 0 && (
+      {kdlVoucherList.meta.total > 0 && (
         <section className="space-y-2.5">
           <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
             <TicketPercent className="w-4 h-4 text-accent-500" />
-            <span>Mã ưu đãi đang mở của Khu du lịch ({kdlVouchers.length})</span>
+            <span>Mã ưu đãi đang mở của Khu du lịch ({kdlVoucherList.meta.total})</span>
           </h2>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {kdlVouchers.map((v) => (
@@ -153,6 +137,22 @@ export default function KdlExploreByAreaPage() {
               </VoucherTicketCard>
             ))}
           </div>
+          {kdlVoucherList.meta.totalPages > 1 && (
+            <ListFooter
+              sentinelRef={kdlVoucherList.sentinelRef}
+              page={kdlVoucherList.page}
+              pageSize={kdlVoucherList.pageSize}
+              meta={kdlVoucherList.meta}
+              shown={kdlVouchers.length}
+              loadingMore={kdlVoucherList.loadingMore}
+              hasMore={kdlVoucherList.hasMore}
+              error={kdlVouchers.length > 0 ? kdlVoucherList.error : null}
+              onPageSize={kdlVoucherList.setPageSize}
+              onGoto={kdlVoucherList.goToPage}
+              onRetry={kdlVoucherList.loadMore}
+              unit="voucher"
+            />
+          )}
         </section>
       )}
 
@@ -180,7 +180,7 @@ export default function KdlExploreByAreaPage() {
         items={dmChips}
         activeValue={activeChipValue}
         onSelect={onSelectChip}
-        showCounts={tab !== 'tat-ca'}
+        showCounts={false}
       />
 
       <KdlAreaFilterBar
@@ -189,12 +189,12 @@ export default function KdlExploreByAreaPage() {
         options={options}
         filters={filters}
         onChange={updateFilters}
-        onReset={() => { resetFilters(); setTab('tat-ca'); }}
+        onReset={resetFilters}
       />
 
-      {error ? (
-        <ErrorState message={error.message} onRetry={reload} />
-      ) : loading ? (
+      {explore.error && explore.items.length === 0 ? (
+        <ErrorState message={explore.error.message} onRetry={explore.reload} />
+      ) : firstLoad ? (
         <ProductCardSkeleton count={8} gridClassName={GRID_CLS} />
       ) : tab === 'tat-ca' ? (
         dichVu.length + diemThamQuan.length === 0 ? (
@@ -203,13 +203,13 @@ export default function KdlExploreByAreaPage() {
           <div className="space-y-6">
             {dichVu.length > 0 && (
               <section className="space-y-3">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2"><Ticket className="w-5 h-5 text-brand-700" /> Dịch vụ ({dichVu.length})</h2>
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2"><Ticket className="w-5 h-5 text-brand-700" /> Dịch vụ ({counts.dich_vu})</h2>
                 <div className={GRID_CLS}>{dichVu.map((item) => <ProductCard key={item.dvkdl_ma} kind="dich-vu" item={item} openInNewTab={false} />)}</div>
               </section>
             )}
             {diemThamQuan.length > 0 && (
               <section className="space-y-3">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2"><MapPin className="w-5 h-5 text-ocean-700" /> Điểm tham quan ({diemThamQuan.length})</h2>
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2"><MapPin className="w-5 h-5 text-ocean-700" /> Điểm tham quan ({counts.diem_tham_quan})</h2>
                 <div className={GRID_CLS}>{diemThamQuan.map((item) => <ProductCard key={item.dtq_ma} kind="diem-tham-quan" item={item} openInNewTab={false} />)}</div>
               </section>
             )}
@@ -227,6 +227,23 @@ export default function KdlExploreByAreaPage() {
             <ProductCard key={item.dvkdl_ma || item.dtq_ma} kind={tab} item={item} openInNewTab={false} />
           ))}
         </div>
+      )}
+
+      {shownCount > 0 && (
+        <ListFooter
+          sentinelRef={explore.sentinelRef}
+          page={explore.page}
+          pageSize={explore.pageSize}
+          meta={footerMeta}
+          shown={shownCount}
+          loadingMore={explore.loadingMore}
+          hasMore={explore.hasMore}
+          error={shownCount > 0 ? explore.error : null}
+          onPageSize={explore.setPageSize}
+          onGoto={explore.goToPage}
+          onRetry={explore.loadMore}
+          unit={tab === 'dich-vu' ? 'dịch vụ' : tab === 'diem-tham-quan' ? 'điểm tham quan' : 'sản phẩm'}
+        />
       )}
     </div>
   );

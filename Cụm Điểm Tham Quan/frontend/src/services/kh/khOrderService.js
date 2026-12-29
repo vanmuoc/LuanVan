@@ -12,5 +12,5 @@ export const khOrderService = {
   cancel: (hdToken, payload) => axiosClient.post(`${BASE}/${encodeURIComponent(hdToken)}/huy`, payload).then(unwrap),
   cancelHold: (hdToken) => axiosClient.post(`${BASE}/${encodeURIComponent(hdToken)}/huy-giu-cho`).then(unwrap),
   devSimulateSePay: (payload) => axiosClient.post(`${BASE}/dev-simulate-sepay`, payload).then(unwrap),
-  myTickets: () => axiosClient.get('/kh/ve-cua-toi').then(unwrap),
+  myTickets: (params) => axiosClient.get('/kh/ve-cua-toi', params ? { params } : undefined).then(unwrap),
 };

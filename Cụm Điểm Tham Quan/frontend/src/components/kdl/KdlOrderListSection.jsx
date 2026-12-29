@@ -2,6 +2,7 @@ import { QrCode, Search } from 'lucide-react';
 import { OrderStatusBadge } from '../common/OrderStatusBadge';
 import { EmptyState, ErrorState } from '../common/EmptyState';
 import { PageSkeleton } from '../common/PageSkeleton';
+import { ListFooter } from '../common/ListFooter';
 import { ORDER_STATUS_TABS } from '../../utils/orderStatus';
 import { formatCurrencyVND, formatDateVN, formatDateTimeVN } from '../../utils/formatters';
 
@@ -26,7 +27,7 @@ function Filters({ orders }) {
 }
 
 function OrderTable({ orders, onOpen }) {
-  if (orders.loading) return <PageSkeleton rows={4} />;
+  if (orders.loading && orders.items.length === 0) return <PageSkeleton rows={4} />;
   if (orders.items.length === 0) {
     return <EmptyState icon={QrCode} title="Chưa có đơn hàng" description="Đơn hàng xuất hiện khi khách đặt và thanh toán dịch vụ của Khu du lịch." />;
   }
@@ -75,27 +76,29 @@ function OrderTable({ orders, onOpen }) {
   );
 }
 
-function Pager({ page, meta, onChange }) {
-  if (!meta || meta.totalPages <= 1) return null;
-  return (
-    <div className="flex items-center justify-center gap-2 pt-1">
-      <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)}
-        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40">Trang trước</button>
-      <span className="text-xs font-semibold tabular-nums text-slate-500">{page}/{meta.totalPages}</span>
-      <button type="button" disabled={page >= meta.totalPages} onClick={() => onChange(page + 1)}
-        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40">Trang sau</button>
-    </div>
-  );
-}
-
-/** Khối danh sách phần đơn thuộc KDL: bộ lọc trạng thái/ngày/từ khóa + bảng + phân trang. */
+/** Khối danh sách phần đơn thuộc KDL: bộ lọc trạng thái/ngày/từ khóa + bảng + cuộn-tải & phân trang. */
 export function KdlOrderListSection({ orders, onOpen }) {
   return (
     <section className="space-y-3">
       <Filters orders={orders} />
-      {orders.error && <ErrorState message={orders.error.message} onRetry={orders.reload} />}
+      {orders.error && orders.items.length === 0 && <ErrorState message={orders.error.message} onRetry={orders.reload} />}
       <OrderTable orders={orders} onOpen={onOpen} />
-      <Pager page={orders.page} meta={orders.meta} onChange={orders.setPage} />
+      {orders.items.length > 0 && (
+        <ListFooter
+          sentinelRef={orders.sentinelRef}
+          page={orders.page}
+          pageSize={orders.pageSize}
+          meta={orders.meta}
+          shown={orders.items.length}
+          loadingMore={orders.loadingMore}
+          hasMore={orders.hasMore}
+          error={orders.items.length > 0 ? orders.error : null}
+          onPageSize={orders.setPageSize}
+          onGoto={orders.goToPage}
+          onRetry={orders.loadMore}
+          unit="đơn"
+        />
+      )}
     </section>
   );
 }

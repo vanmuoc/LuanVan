@@ -1,80 +1,58 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { sanSubsidyService } from '../services/san/sanSubsidyService';
-import { toApiError } from '../config/http';
+import { useInfiniteList } from './useInfiniteList';
 
-const EMPTY_META = { page: 1, pageSize: 10, total: 0, totalPages: 1 };
-const EMPTY_DATA = {
-  kdl_options: [],
-  kdl_chon: null,
-  cho_tra_tro_gia: [],
-  phieu: [],
-  meta: EMPTY_META,
-};
-
-/** [SAN-15] Chọn KDL, gom phiếu trợ giá PTTG, hủy phiếu chưa trả, giả lập SePay dev & xem lịch sử. */
+/** [SAN-15] Chọn KDL, gom phiếu trợ giá PTTG, hủy phiếu chưa trả, giả lập SePay dev & lịch sử (cuộn-tải + nhảy trang). */
 export function useSanSubsidy() {
   const [kdlToken, setKdlToken] = useState('');
   const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState(EMPTY_DATA);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const seqRef = useRef(0);
+  const [headerCache, setHeaderCache] = useState({ kdl_options: [], cho_tra_tro_gia: [] });
 
-  const load = useCallback(async () => {
-    const seq = ++seqRef.current;
-    setLoading(true);
-    try {
-      const params = { page, pageSize: 10 };
-      if (kdlToken) params.kdl_token = kdlToken;
-      if (status) params.trangthai = status;
-      const res = await sanSubsidyService.overview(params);
-      if (seqRef.current !== seq) return;
-      setData({ ...EMPTY_DATA, ...(res || {}), meta: res?.meta || EMPTY_META });
-      setError(null);
-    } catch (err) {
-      if (seqRef.current !== seq) return;
-      setError(toApiError(err));
-    } finally {
-      if (seqRef.current === seq) setLoading(false);
-    }
-  }, [kdlToken, status, page]);
+  const loader = useCallback(async ({ page, pageSize }) => {
+    const params = {
+      page, pageSize,
+      ...(kdlToken ? { kdl_token: kdlToken } : {}),
+      ...(status ? { trangthai: status } : {}),
+    };
+    const res = await sanSubsidyService.overview(params);
+    setHeaderCache({
+      kdl_options: res?.kdl_options || [],
+      cho_tra_tro_gia: res?.cho_tra_tro_gia || [],
+    });
+    return res;
+  }, [kdlToken, status]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const changeKdl = useCallback((next) => {
-    setKdlToken(next);
-    setPage(1);
-  }, []);
-
-  const changeStatus = useCallback((next) => {
-    setStatus(next);
-    setPage(1);
-  }, []);
+  const list = useInfiniteList(loader);
 
   const createSubsidyTicket = useCallback(async (payload) => {
     const res = await sanSubsidyService.createSubsidyTicket(payload);
-    await load();
+    list.reload();
     return res;
-  }, [load]);
+  }, [list]);
 
   const cancelSubsidyTicket = useCallback(async (ma) => {
     const res = await sanSubsidyService.cancelSubsidyTicket(ma);
-    await load();
+    await list.refreshLoaded();
     return res;
-  }, [load]);
+  }, [list]);
 
   const simulateSubsidyTicket = useCallback(async (ma) => {
     const res = await sanSubsidyService.simulateSubsidyTicket(ma);
-    await load();
+    await list.refreshLoaded();
     return res;
-  }, [load]);
+  }, [list]);
+
+  const data = {
+    kdl_options: list.payload?.kdl_options ?? headerCache.kdl_options,
+    cho_tra_tro_gia: list.payload?.cho_tra_tro_gia ?? headerCache.cho_tra_tro_gia,
+    phieu: list.items,
+  };
 
   return {
-    kdlToken, changeKdl, status, changeStatus, page, setPage,
-    data, meta: data.meta, loading, error, reload: load,
+    ...list,
+    kdlToken, changeKdl: setKdlToken,
+    status, changeStatus: setStatus,
+    data,
     createSubsidyTicket, cancelSubsidyTicket, simulateSubsidyTicket,
   };
 }

@@ -7,8 +7,9 @@ import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
 import { ROUTES } from '../../constants/routes';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
-import { ErrorState } from '../../components/common/EmptyState';
+import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { CrudTable } from '../../components/common/CrudTable';
+import { ListFooter } from '../../components/common/ListFooter';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { PriceMatrixModal } from '../../components/kdl/PriceMatrixModal';
@@ -41,10 +42,8 @@ const COLUMNS = [
 const BTN_ICON = 'touch-target p-2 rounded-lg text-slate-600 hover:bg-slate-100';
 
 export default function KdlDiemThamQuanPage() {
-  const {
-    items, loading, error, reload, options, loadOptions, loadDetail,
-    remove, addGia, addTon, listTon, submitForReview,
-  } = useKdlDtq();
+  const dtq = useKdlDtq();
+  const { items, loading, error, reload, options, loadOptions, loadDetail, remove, addGia, addTon, listTon, submitForReview } = dtq;
   const navigate = useNavigate();
   const toast = useToast();
   const sched = useProductSchedule({ idKey: 'dtq_ma', loadDetail, listTon, addGia, addTon });
@@ -82,8 +81,8 @@ export default function KdlDiemThamQuanPage() {
     finally { setSubmitting(false); }
   };
 
-  if (loading) return <PageSkeleton rows={5} />;
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (loading && items.length === 0) return <PageSkeleton rows={5} />;
+  if (error && items.length === 0) return <ErrorState message={error.message} onRetry={reload} />;
 
   return (
     <div className="space-y-6">
@@ -102,42 +101,57 @@ export default function KdlDiemThamQuanPage() {
         </button>
       </div>
 
-      <CrudTable
-        items={items}
-        columns={COLUMNS}
-        idKey="dtq_ma"
-        onEdit={openForm}
-        onDelete={setDeleteTarget}
-        rowActions={(item) => (
-          <>
-            <button
-              type="button"
-              onClick={() => sched.openSchedule(item).catch((e) => toast.error(toApiError(e).message))}
-              className="touch-target inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ocean-50 text-ocean-700 hover:bg-ocean-100 text-xs font-bold mr-1"
-              title="Xem Lịch giá & Tồn vé trực quan theo khung giờ"
-            >
-              <CalendarDays className="w-3.5 h-3.5" /> Lịch giá
-            </button>
-            <button type="button" onClick={() => sched.openPriceDirect(item).catch((e) => toast.error(toApiError(e).message))} className={BTN_ICON} title="Đặt nhanh ma trận giá">
-              <Tags className="w-4 h-4" />
-            </button>
-            {['CHUA_GUI_DUYET', 'DA_TU_CHOI'].includes(item.ttduyet_ma) && (
-              <button type="button" onClick={() => setSubmitTarget(item)} className={BTN_ICON} title="Gửi Sàn duyệt">
-                <Send className="w-4 h-4" />
-              </button>
+      {items.length === 0 ? (
+        <EmptyState icon={Landmark} title="Chưa có điểm tham quan nào" description="Thêm điểm tham quan đầu tiên để thiết lập lịch giá, mở tồn vé và gửi Sàn duyệt." />
+      ) : (
+        <>
+          <CrudTable
+            items={items}
+            columns={COLUMNS}
+            idKey="dtq_ma"
+            onEdit={openForm}
+            onDelete={setDeleteTarget}
+            rowActions={(item) => (
+              <>
+                <button
+                  type="button"
+                  onClick={() => sched.openSchedule(item).catch((e) => toast.error(toApiError(e).message))}
+                  className="touch-target inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ocean-50 text-ocean-700 hover:bg-ocean-100 text-xs font-bold mr-1"
+                  title="Xem Lịch giá & Tồn vé trực quan theo khung giờ"
+                >
+                  <CalendarDays className="w-3.5 h-3.5" /> Lịch giá
+                </button>
+                <button type="button" onClick={() => sched.openPriceDirect(item).catch((e) => toast.error(toApiError(e).message))} className={BTN_ICON} title="Đặt nhanh ma trận giá">
+                  <Tags className="w-4 h-4" />
+                </button>
+                {['CHUA_GUI_DUYET', 'DA_TU_CHOI'].includes(item.ttduyet_ma) && (
+                  <button type="button" onClick={() => setSubmitTarget(item)} className={BTN_ICON} title="Gửi Sàn duyệt">
+                    <Send className="w-4 h-4" />
+                  </button>
+                )}
+              </>
             )}
-          </>
-        )}
-      />
+          />
+          <ListFooter
+            sentinelRef={dtq.sentinelRef}
+            page={dtq.page}
+            pageSize={dtq.pageSize}
+            meta={dtq.meta}
+            shown={items.length}
+            loadingMore={dtq.loadingMore}
+            hasMore={dtq.hasMore}
+            error={items.length > 0 ? error : null}
+            onPageSize={dtq.setPageSize}
+            onGoto={dtq.goToPage}
+            onRetry={dtq.loadMore}
+            unit="điểm tham quan"
+          />
+        </>
+      )}
 
       <PriceStockScheduleModal
-        open={sched.scheduleOpen}
-        detail={sched.target}
-        options={options}
-        startDate={sched.startDate}
-        dayCount={sched.dayCount}
-        tonList={sched.tonList}
-        tonLoading={sched.tonLoading}
+        open={sched.scheduleOpen} detail={sched.target} options={options}
+        startDate={sched.startDate} dayCount={sched.dayCount} tonList={sched.tonList} tonLoading={sched.tonLoading}
         onClose={sched.closeSchedule}
         onChangeWindow={(s, c) => sched.changeWindow(s, c).catch((e) => toast.error(toApiError(e).message))}
         onOpenPriceMatrix={() => sched.setPriceOpen(true)}
@@ -145,18 +159,13 @@ export default function KdlDiemThamQuanPage() {
       />
 
       <PriceMatrixModal
-        open={sched.priceOpen}
-        detail={sched.target}
-        options={options}
+        open={sched.priceOpen} detail={sched.target} options={options}
         onClose={() => sched.setPriceOpen(false)}
         onSubmit={async (payload) => { await sched.submitGia(payload); toast.success('Đã cập nhật mức giá mới'); }}
       />
 
       <DailyStockBatchModal
-        open={sched.stockOpen}
-        detail={sched.target}
-        options={options}
-        prefill={sched.stockPrefill}
+        open={sched.stockOpen} detail={sched.target} options={options} prefill={sched.stockPrefill}
         onClose={() => sched.setStockOpen(false)}
         onSubmit={async (payload) => { const res = await sched.submitTon(payload); toast.success(res?.message || 'Đã lưu lịch mở bán'); }}
       />

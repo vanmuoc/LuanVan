@@ -9,6 +9,6 @@ const BASE = '/san/kiem-duyet';
  * `kind` là đoạn URL: 'dich-vu' | 'diem-tham-quan'.
  */
 export const sanModerationService = {
-  list: (kind) => axiosClient.get(`${BASE}/${kind}`).then(unwrap),
+  list: (kind, params) => axiosClient.get(`${BASE}/${kind}`, params ? { params } : undefined).then(unwrap),
   moderate: (kind, ma, payload) => axiosClient.post(`${BASE}/${kind}/${enc(ma)}`, payload).then(unwrap),
 };

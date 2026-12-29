@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { publicCatalogService } from '../services/common/publicCatalogService';
-import { toApiError } from '../config/http';
+import { useInfiniteList } from './useInfiniteList';
 
 const EMPTY = {
   q: '', kdv_ma: '', dmdvkdl_ma: '', dmdtq_ma: '', kgpvkdl_ma: '', ngay: '',
@@ -18,60 +18,62 @@ function readParams(sp) {
   return next;
 }
 
-/** Nạp KDL + toàn bộ Dịch vụ/Điểm tham quan đã duyệt theo 1 Khu du lịch (màn hình [KH-18]). */
+/** Nạp KDL + Dịch vụ/Điểm tham quan phân trang từ server theo 1 Khu du lịch (màn hình [KH-18]). */
 export function useKdlExplore(slug) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState(() => readParams(searchParams));
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const seqRef = useRef(0);
+  const [header, setHeader] = useState(null);
 
-  const syncUrl = useCallback((next) => {
+  const rawTab = searchParams.get('tab');
+  const tab = rawTab === 'dich-vu' || rawTab === 'diem-tham-quan' ? rawTab : 'tat-ca';
+
+  const syncUrl = useCallback((nextFilters, nextTab) => {
     const params = {};
+    if (nextTab && nextTab !== 'tat-ca') params.tab = nextTab;
     for (const k of KEYS) {
-      if (next[k]) params[k] = next[k];
+      if (nextFilters[k]) params[k] = nextFilters[k];
     }
     setSearchParams(params, { replace: true });
   }, [setSearchParams]);
 
-  const load = useCallback(async () => {
-    if (!slug) {
-      setError({ status: 404, message: 'Đường dẫn khu du lịch không hợp lệ' });
-      setLoading(false);
-      return;
-    }
-    const seq = ++seqRef.current;
-    setLoading(true);
-    try {
-      const res = await publicCatalogService.getKdlSanPham(slug, filters);
-      if (seqRef.current !== seq) return;
-      setData(res);
-      setError(null);
-    } catch (err) {
-      if (seqRef.current !== seq) return;
-      setError(toApiError(err));
-    } finally {
-      if (seqRef.current === seq) setLoading(false);
-    }
-  }, [slug, filters]);
+  const setTab = useCallback((nextTab) => {
+    syncUrl(filters, nextTab);
+  }, [filters, syncUrl]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const loader = useCallback(async ({ page, pageSize }) => {
+    if (!slug) throw Object.assign(new Error('Đường dẫn khu du lịch không hợp lệ'), { status: 404 });
+    const res = await publicCatalogService.getKdlSanPham(slug, { ...filters, loai: tab, page, pageSize });
+    setHeader(res);
+    const dv = (res?.dich_vu || []).map((x) => ({ ...x, _kind: 'dich-vu' }));
+    const dtq = (res?.diem_tham_quan || []).map((x) => ({ ...x, _kind: 'diem-tham-quan' }));
+    const items = tab === 'dich-vu' ? dv : tab === 'diem-tham-quan' ? dtq : [...dv, ...dtq];
+    return { ...res, items };
+  }, [slug, filters, tab]);
+
+  const list = useInfiniteList(loader);
 
   const updateFilters = useCallback((patch) => {
     setFilters((prev) => {
       const next = { ...prev, ...patch };
-      syncUrl(next);
+      syncUrl(next, tab);
       return next;
     });
-  }, [syncUrl]);
+  }, [syncUrl, tab]);
 
   const resetFilters = useCallback(() => {
     setFilters(EMPTY);
     setSearchParams({}, { replace: true });
   }, [setSearchParams]);
 
-  return { data, filters, updateFilters, resetFilters, loading, error, reload: load };
+  const dichVu = list.items.filter((x) => x._kind === 'dich-vu');
+  const diemThamQuan = list.items.filter((x) => x._kind === 'diem-tham-quan');
+  const counts = header?.so_luong || { dich_vu: dichVu.length, diem_tham_quan: diemThamQuan.length };
+
+  return {
+    ...list,
+    tab, setTab,
+    data: header,
+    dichVu, diemThamQuan, counts,
+    filters, updateFilters, resetFilters,
+  };
 }

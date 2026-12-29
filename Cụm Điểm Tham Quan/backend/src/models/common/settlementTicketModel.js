@@ -37,6 +37,15 @@ const listSubsidyForKdl = (kdlMa, c = db) => rowsOf(
   `${SUBSIDY_SELECT} WHERE p.kdl_ma = $1 ORDER BY p.pttg_thoidiemtao DESC, p.pttg_ma DESC LIMIT 100`,
   [kdlMa], c
 );
+const listSubsidyForKdlPage = (kdlMa, p, limit, offset, c = db) => rowsOf(
+  `${SUBSIDY_SELECT} WHERE p.kdl_ma = $2 AND ${FILTER_STATUS('p.pttg_trangthai')}
+   ORDER BY p.pttg_thoidiemtao DESC, p.pttg_ma DESC LIMIT $3 OFFSET $4`,
+  [p.trangthai, kdlMa, limit, offset], c
+);
+const countSubsidyForKdl = async (kdlMa, p, c = db) => (await rowsOf(
+  `SELECT COUNT(*)::int AS total FROM phieutrogiagiamgiasan p
+   WHERE p.kdl_ma = $2 AND ${FILTER_STATUS('p.pttg_trangthai')}`, [p.trangthai, kdlMa], c
+))[0]?.total || 0;
 const listSubsidyForSan = (p, limit, offset, c = db) => rowsOf(
   `${SUBSIDY_SELECT} WHERE ($1::text IS NULL OR p.kdl_ma = $1) AND ${FILTER_STATUS('p.pttg_trangthai', '$2')}
    ORDER BY p.pttg_thoidiemtao DESC, p.pttg_ma DESC LIMIT $3 OFFSET $4`,
@@ -109,7 +118,7 @@ const listKdlOptions = (c = db) => rowsOf('SELECT kdl_ma, kdl_ten FROM khudulich
 
 module.exports = {
   findFeeTicket, findSubsidyTicket, listFeeForKdl, countFeeForKdl,
-  listSubsidyForKdl, listSubsidyForSan, countSubsidyForSan,
+  listSubsidyForKdl, listSubsidyForKdlPage, countSubsidyForKdl, listSubsidyForSan, countSubsidyForSan,
   lockFeeTicket, lockSubsidyTicket, findDefaultSanPayee, findDefaultKdlPayee,
   findFeeTicketPayee, findSubsidyTicketPayee, findSanById, findFirstSan, listKdlOptions,
 };

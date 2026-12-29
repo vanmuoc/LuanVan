@@ -1,16 +1,24 @@
 import { useCallback, useState } from 'react';
-import { useResourceList } from './useResourceList';
+import { useInfiniteList } from './useInfiniteList';
 import { kdlDichVuService } from '../services/kdl/kdlDichVuService';
 import { kdlConfigService } from '../services/kdl/kdlConfigService';
 import { danhMucChungService } from '../services/common/danhMucChungService';
 
-/** Danh sách + CRUD + media/giá/tồn ngày cho Dịch vụ của KDL đang đăng nhập. */
-export function useKdlDichVu() {
-  const loader = useCallback(() => kdlDichVuService.list(), []);
-  const { items, loading, error, reload } = useResourceList(loader);
+/** Danh sách cuộn-tải + CRUD + media/giá/tồn ngày cho Dịch vụ của KDL đang đăng nhập. */
+export function useKdlDichVu({ skipList = false } = {}) {
+  const loader = useCallback(
+    ({ page, pageSize }) => (
+      skipList
+        ? Promise.resolve({ items: [], meta: { page: 1, pageSize, total: 0, totalPages: 0 } })
+        : kdlDichVuService.list({ page, pageSize })
+    ),
+    [skipList]
+  );
+  const list = useInfiniteList(loader);
   const [options, setOptions] = useState(null);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [detail, setDetail] = useState(null);
+
   const loadOptions = useCallback(async () => {
     setOptionsLoading(true);
     try {
@@ -40,67 +48,69 @@ export function useKdlDichVu() {
     setDetail(data);
     return data;
   }, []);
+
   const create = useCallback(async (payload) => {
     const data = await kdlDichVuService.create(payload);
-    await reload({ silent: true });
+    if (!skipList) list.reload();
     return data;
-  }, [reload]);
+  }, [list, skipList]);
 
   const update = useCallback(async (ma, payload) => {
     const data = await kdlDichVuService.update(ma, payload);
     setDetail(data);
-    await reload({ silent: true });
+    if (!skipList) await list.refreshLoaded();
     return data;
-  }, [reload]);
+  }, [list, skipList]);
 
   const remove = useCallback(async (ma) => {
     const res = await kdlDichVuService.remove(ma);
-    await reload({ silent: true });
+    if (!skipList) {
+      if (list.items.length <= 1 && list.page > 1) list.goToPage(list.page - 1);
+      else await list.refreshLoaded();
+    }
     return res?.message;
-  }, [reload]);
+  }, [list, skipList]);
 
   const addMedia = useCallback(async (ma, payload) => {
     const data = await kdlDichVuService.addMedia(ma, payload);
     setDetail(data);
-    await reload({ silent: true });
+    if (!skipList) await list.refreshLoaded();
     return data;
-  }, [reload]);
+  }, [list, skipList]);
 
   const removeMedia = useCallback(async (ma, kind, itemMa) => {
-    const res =
-      kind === 'anh'
-        ? await kdlDichVuService.removeAnh(ma, itemMa)
-        : await kdlDichVuService.removeVideo(ma, itemMa);
+    const res = kind === 'anh'
+      ? await kdlDichVuService.removeAnh(ma, itemMa)
+      : await kdlDichVuService.removeVideo(ma, itemMa);
     setDetail(await kdlDichVuService.get(ma));
-    await reload({ silent: true });
+    if (!skipList) await list.refreshLoaded();
     return res?.message;
-  }, [reload]);
+  }, [list, skipList]);
 
   const addGia = useCallback(async (ma, payload) => {
     const res = await kdlDichVuService.addGia(ma, payload);
     setDetail(await kdlDichVuService.get(ma));
-    await reload({ silent: true });
+    if (!skipList) await list.refreshLoaded();
     return res;
-  }, [reload]);
+  }, [list, skipList]);
 
   const addTon = useCallback(async (ma, payload) => {
     const res = await kdlDichVuService.addTon(ma, payload);
-    await reload({ silent: true });
+    if (!skipList) await list.refreshLoaded();
     return res;
-  }, [reload]);
+  }, [list, skipList]);
 
   const listTon = useCallback((ma, params) => kdlDichVuService.listTon(ma, params), []);
 
   const submitForReview = useCallback(async (ma) => {
     const res = await kdlDichVuService.submitForReview(ma);
-    await reload({ silent: true });
+    if (!skipList) await list.refreshLoaded();
     return res;
-  }, [reload]);
+  }, [list, skipList]);
 
   return {
-    items, loading, error, reload,
-    options, optionsLoading, loadOptions,
-    detail, loadDetail,
+    ...list,
+    options, optionsLoading, loadOptions, detail, loadDetail,
     create, update, remove, addMedia, removeMedia, addGia, addTon, listTon, submitForReview,
   };
 }

@@ -3,6 +3,7 @@ import { useSanInvoiceMonitor } from '../../hooks/useSanInvoiceMonitor';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
+import { ListFooter } from '../../components/common/ListFooter';
 import { ORDER_STATUS_STYLE, ORDER_STATUS_TABS, orderStatusLabel } from '../../utils/orderStatus';
 import { formatCurrencyVND, formatDateTimeVN } from '../../utils/formatters';
 
@@ -14,19 +15,6 @@ const TABS = [
 function StatusBadge({ status }) {
   const style = ORDER_STATUS_STYLE[status] || 'bg-slate-50 text-slate-600 border-slate-200';
   return <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${style}`}>{orderStatusLabel(status)}</span>;
-}
-
-function Pager({ page, meta, onChange }) {
-  if (!meta || meta.totalPages <= 1) return null;
-  return (
-    <div className="flex items-center justify-center gap-2 pt-1">
-      <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)}
-        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40">Trang trước</button>
-      <span className="text-xs font-semibold text-slate-500 tabular-nums">{page}/{meta.totalPages}</span>
-      <button type="button" disabled={page >= meta.totalPages} onClick={() => onChange(page + 1)}
-        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40">Trang sau</button>
-    </div>
-  );
 }
 
 const inputCls = 'rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700 focus:border-brand-500 focus:outline-none';
@@ -64,7 +52,7 @@ function InvoiceFilters({ monitor }) {
 }
 
 function InvoiceTable({ monitor }) {
-  if (monitor.loading) return <PageSkeleton rows={4} />;
+  if (monitor.loading && monitor.invoices.length === 0) return <PageSkeleton rows={4} />;
   if (monitor.invoices.length === 0) {
     return <EmptyState icon={FileSpreadsheet} title="Chưa có hóa đơn" description="Hóa đơn phát sinh khi Khách hàng đặt đơn từ trang Lịch trình." />;
   }
@@ -172,7 +160,7 @@ function SepayFilters({ monitor }) {
 }
 
 function SepayTable({ monitor }) {
-  if (monitor.loading) return <PageSkeleton rows={4} />;
+  if (monitor.loading && monitor.sepay.length === 0) return <PageSkeleton rows={4} />;
   if (monitor.sepay.length === 0) {
     return <EmptyState icon={Wallet} title="Chưa có giao dịch SePay" description="Webhook SePay sẽ ghi nhận tiền vào/ra theo từng tài khoản đăng ký." />;
   }
@@ -222,7 +210,7 @@ export default function SanHoaDonSePayPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900">Hóa đơn & Nhật ký SePay</h1>
+          <h1 className="text-xl font-extrabold text-slate-900">Hóa đơn &amp; Nhật ký SePay</h1>
           <p className="text-sm text-slate-600">Theo dõi thanh toán từng Khu du lịch và đối soát tiền vào/ra do SePay bắn về.</p>
         </div>
         <button type="button" onClick={monitor.reload}
@@ -245,21 +233,40 @@ export default function SanHoaDonSePayPage() {
       {monitor.detailLoading && (
         <p className="flex items-center gap-2 text-xs font-medium text-slate-500"><Loader2 className="w-4 h-4 animate-spin" /> Đang tải chi tiết…</p>
       )}
-      {monitor.error && <ErrorState message={monitor.error.message} onRetry={monitor.reload} />}
+      {monitor.detailError && <ErrorState message={monitor.detailError.message} onRetry={monitor.reload} />}
+      {monitor.error && monitor.items.length === 0 && <ErrorState message={monitor.error.message} onRetry={monitor.reload} />}
 
       {monitor.detail ? (
         <InvoiceDetail monitor={monitor} />
-      ) : monitor.tab === 'hoa-don' ? (
-        <>
-          <InvoiceFilters monitor={monitor} />
-          <InvoiceTable monitor={monitor} />
-          <Pager page={monitor.invPage} meta={monitor.invMeta} onChange={monitor.setInvPage} />
-        </>
       ) : (
         <>
-          <SepayFilters monitor={monitor} />
-          <SepayTable monitor={monitor} />
-          <Pager page={monitor.sepPage} meta={monitor.sepMeta} onChange={monitor.setSepPage} />
+          {monitor.tab === 'hoa-don' ? (
+            <>
+              <InvoiceFilters monitor={monitor} />
+              <InvoiceTable monitor={monitor} />
+            </>
+          ) : (
+            <>
+              <SepayFilters monitor={monitor} />
+              <SepayTable monitor={monitor} />
+            </>
+          )}
+          {monitor.items.length > 0 && (
+            <ListFooter
+              sentinelRef={monitor.sentinelRef}
+              page={monitor.page}
+              pageSize={monitor.pageSize}
+              meta={monitor.meta}
+              shown={monitor.items.length}
+              loadingMore={monitor.loadingMore}
+              hasMore={monitor.hasMore}
+              error={monitor.items.length > 0 ? monitor.error : null}
+              onPageSize={monitor.setPageSize}
+              onGoto={monitor.goToPage}
+              onRetry={monitor.loadMore}
+              unit={monitor.tab === 'hoa-don' ? 'hóa đơn' : 'giao dịch'}
+            />
+          )}
         </>
       )}
     </div>

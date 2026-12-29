@@ -6,7 +6,7 @@ const enc = encodeURIComponent;
 const BASE = '/kdl/dich-vu';
 
 export const kdlDichVuService = {
-  list: () => axiosClient.get(BASE).then(unwrap),
+  list: (params) => axiosClient.get(BASE, params ? { params } : undefined).then(unwrap),
   get: (ma) => axiosClient.get(`${BASE}/${enc(ma)}`).then(unwrap),
   create: (payload) => axiosClient.post(BASE, toFormDataIfNeeded(payload)).then(unwrap),
   update: (ma, payload) => axiosClient.put(`${BASE}/${enc(ma)}`, toFormDataIfNeeded(payload)).then(unwrap),

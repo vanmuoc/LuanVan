@@ -105,7 +105,7 @@ export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
                         <input
                           type="number"
                           min="0"
-                          step="1000"
+                          step="any"
                           value={val}
                           onChange={(e) => setValues((prev) => ({ ...prev, [k]: e.target.value }))}
                           placeholder="Chưa đặt giá"

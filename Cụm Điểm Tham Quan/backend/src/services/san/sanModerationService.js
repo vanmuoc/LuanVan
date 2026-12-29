@@ -1,6 +1,7 @@
 const model = require('../../models/san/sanModerationModel');
 const notification = require('../../shared/services/notificationService');
 const { encodeEntitySlug } = require('../../shared/utils/slugToken');
+const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 const { withTransaction } = require('../../shared/utils/tx');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
@@ -17,8 +18,14 @@ const ALLOWED_FROM = Object.freeze({
   DINH_CHI: new Set(['DA_DUYET']),
 });
 const KINDS = Object.freeze({
-  'dich-vu': { list: 'listDichVu', find: 'findDichVu', insert: 'insertDichVuStatus', label: 'dịch vụ', name: 'dvkdl_ten', ma: 'dvkdl_ma', slug: 'dvkdl_slug' },
-  'diem-tham-quan': { list: 'listDiemThamQuan', find: 'findDiemThamQuan', insert: 'insertDiemThamQuanStatus', label: 'điểm tham quan', name: 'dtq_ten', ma: 'dtq_ma', slug: 'dtq_slug' },
+  'dich-vu': {
+    list: 'listDichVu', listPage: 'listDichVuPage', countByStatus: 'countDichVuByStatus',
+    find: 'findDichVu', insert: 'insertDichVuStatus', label: 'dịch vụ', name: 'dvkdl_ten', ma: 'dvkdl_ma', slug: 'dvkdl_slug',
+  },
+  'diem-tham-quan': {
+    list: 'listDiemThamQuan', listPage: 'listDiemThamQuanPage', countByStatus: 'countDiemThamQuanByStatus',
+    find: 'findDiemThamQuan', insert: 'insertDiemThamQuanStatus', label: 'điểm tham quan', name: 'dtq_ten', ma: 'dtq_ma', slug: 'dtq_slug',
+  },
 });
 
 function fail(status, code, message) {
@@ -37,6 +44,29 @@ function enrich(row, cfg) {
 async function list(kind) {
   const cfg = KINDS[kind];
   return (await model[cfg.list]()).map((row) => enrich(row, cfg));
+}
+
+async function listPage(kind, query = {}) {
+  const cfg = KINDS[kind];
+  const { page, pageSize, limit, offset } = parsePageParams(query);
+  const rawSt = query.trang_thai ? String(query.trang_thai).trim() : '';
+  const trangThai = rawSt && rawSt !== 'ALL' ? rawSt : null;
+  const [rows, groups] = await Promise.all([
+    model[cfg.listPage](trangThai, limit, offset),
+    model[cfg.countByStatus](),
+  ]);
+  const counts = { ALL: 0 };
+  for (const r of groups) {
+    const n = Number(r.total) || 0;
+    counts[r.ttduyet_ma] = n;
+    counts.ALL += n;
+  }
+  const total = trangThai ? (counts[trangThai] || 0) : counts.ALL;
+  return {
+    items: rows.map((row) => enrich(row, cfg)),
+    meta: buildMeta(page, pageSize, total),
+    counts,
+  };
 }
 
 function assertDecision(payload) {
@@ -86,4 +116,4 @@ async function moderate(kind, ma, payload) {
   };
 }
 
-module.exports = { list, moderate };
+module.exports = { list, listPage, moderate };

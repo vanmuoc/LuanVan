@@ -3,6 +3,7 @@ import { useSanModeration } from '../../hooks/useSanModeration';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
 import { ModerationBoard } from '../../components/common/ModerationBoard';
+import { ListFooter } from '../../components/common/ListFooter';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { formatDateTimeVN } from '../../utils/formatters';
 
@@ -14,12 +15,12 @@ const COLUMNS = [
 ];
 
 export default function SanDuyetDichVuPage() {
-  const { items, loading, error, reload, moderate } = useSanModeration('dich-vu');
+  const mod = useSanModeration('dich-vu');
   const toast = useToast();
 
   const onDecide = async (ma, payload) => {
     try {
-      const res = await moderate(ma, payload);
+      const res = await mod.moderate(ma, payload);
       toast.success(res?.message || 'Đã ghi quyết định kiểm duyệt');
     } catch (err) {
       toast.error(toApiError(err).message);
@@ -32,14 +33,25 @@ export default function SanDuyetDichVuPage() {
       title="Kiểm duyệt Dịch vụ KDL"
       subtitle="Duyệt, từ chối hoặc đình chỉ dịch vụ do các khu du lịch gửi lên. Khi từ chối/đình chỉ bắt buộc nêu lý do để KDL chỉnh sửa."
       icon={CheckSquare}
-      items={items}
-      loading={loading}
-      error={error}
-      reload={reload}
+      items={mod.items}
+      counts={mod.counts}
+      filterTab={mod.filterTab}
+      onFilterTab={mod.setFilterTab}
+      loading={mod.loading}
+      error={mod.error}
+      reload={mod.reload}
       onDecide={onDecide}
       columns={COLUMNS}
       idKey="dvkdl_ma"
       nameKey="dvkdl_ten"
+      footer={mod.items.length > 0 ? (
+        <ListFooter
+          sentinelRef={mod.sentinelRef} page={mod.page} pageSize={mod.pageSize} meta={mod.meta}
+          shown={mod.items.length} loadingMore={mod.loadingMore} hasMore={mod.hasMore}
+          error={mod.items.length > 0 ? mod.error : null} onPageSize={mod.setPageSize}
+          onGoto={mod.goToPage} onRetry={mod.loadMore} unit="hồ sơ dịch vụ"
+        />
+      ) : null}
     />
   );
 }

@@ -3,6 +3,7 @@ const { nextCode } = require('../../shared/utils/codeGenerator');
 const { withTransaction } = require('../../shared/utils/tx');
 const { notifyKh } = require('../../shared/services/notificationService');
 const { unlinkIfReplaced, unlinkLocalUploads } = require('../../shared/utils/uploadFiles');
+const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 
@@ -30,6 +31,12 @@ async function notifySavers(ma, row, client) {
 }
 
 const listVouchers = (stmdtdlMa) => model.listBySan(stmdtdlMa);
+
+async function listVouchersPage(stmdtdlMa, query = {}) {
+  const { page, pageSize, limit, offset } = parsePageParams(query);
+  const [items, total] = await Promise.all([model.listBySan(stmdtdlMa, limit, offset), model.countBySan(stmdtdlMa)]);
+  return { items, meta: buildMeta(page, pageSize, total) };
+}
 
 async function createVoucher(stmdtdlMa, payload) {
   return withTransaction(async (client) => {
@@ -71,4 +78,4 @@ async function deleteVoucher(stmdtdlMa, ma) {
   return { deleted: true, message: 'Đã xóa mã giảm giá' };
 }
 
-module.exports = { listVouchers, createVoucher, updateVoucher, deleteVoucher };
+module.exports = { listVouchers, listVouchersPage, createVoucher, updateVoucher, deleteVoucher };

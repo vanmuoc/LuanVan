@@ -12,7 +12,7 @@ import { ROUTES } from '../../constants/routes';
 
 /** [KH-04] Khám phá toàn bộ Khu du lịch đang hoạt động trên Sàn. */
 export default function KdlListPage() {
-  const { items, meta, page, setPage, filters, updateFilters, resetFilters, loading, error, reload } =
+  const { items, meta, page, pageSize, setPage, setPageSize, filters, updateFilters, resetFilters, loading, error, reload } =
     usePublicExplore('khu-du-lich');
   const { options } = useExploreOptions();
   const { xa } = useXaOptions(filters.th_ma);
@@ -59,7 +59,7 @@ export default function KdlListPage() {
               <KdlCard key={kdl.kdl_ma} kdl={kdl} />
             ))}
           </div>
-          <ExplorePagination meta={meta} page={page} onPage={setPage} />
+          <ExplorePagination meta={meta} page={page} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize} />
           <section className="space-y-2 pt-2">
             <h2 className="text-base font-bold text-slate-900 inline-flex items-center gap-2">
               <MapPin className="w-4 h-4 text-brand-700" />

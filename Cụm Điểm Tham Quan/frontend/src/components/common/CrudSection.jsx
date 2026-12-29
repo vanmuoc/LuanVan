@@ -10,33 +10,16 @@ import { useViewMode } from '../../hooks/useViewMode';
 
 function toForm(fields, item) {
   return Object.fromEntries(
-    fields.map((f) => {
-      if (f.fromItem) return [f.key, f.fromItem(item?.[f.key])];
-      return [f.key, item?.[f.key] ?? f.defaultValue ?? ''];
-    })
+    fields.map((f) => (f.fromItem ? [f.key, f.fromItem(item?.[f.key])] : [f.key, item?.[f.key] ?? f.defaultValue ?? '']))
   );
 }
 
-/** Khối CRUD danh mục dùng chung: bảng/thẻ + modal + xác nhận xóa. `cardView` bật chế độ thẻ, ghi nhớ theo `idKey`. */
+/** Khối CRUD danh mục dùng chung: bảng/thẻ + modal + xác nhận xóa + footer phân trang tùy chọn. */
 export function CrudSection({
-  items = [],
-  columns = [],
-  fields = [],
-  idKey = 'id',
-  nameKey,
-  itemLabel = 'mục',
-  addLabel = 'Thêm mới',
-  emptyTitle = 'Chưa có dữ liệu',
-  emptyDescription,
-  onCreate,
-  onUpdate,
-  onDelete,
-  onSuccess,
-  onError,
-  rowActions,
-  cardView = false,
-  card,
-  cardTone,
+  items = [], columns = [], fields = [], idKey = 'id', nameKey,
+  itemLabel = 'mục', addLabel = 'Thêm mới', emptyTitle = 'Chưa có dữ liệu', emptyDescription,
+  onCreate, onUpdate, onDelete, onSuccess, onError, rowActions,
+  cardView = false, card, cardTone, totalCount, footer = null,
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -84,8 +67,8 @@ export function CrudSection({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">
-          {items.length} {itemLabel}
+        <p className="text-sm text-slate-500 tabular-nums">
+          {totalCount ?? items.length} {itemLabel}
         </p>
         <div className="flex items-center gap-2">
           {cardView && <ViewModeToggle value={viewMode} onChange={setViewMode} />}
@@ -103,26 +86,17 @@ export function CrudSection({
         <EmptyState title={emptyTitle} description={emptyDescription} />
       ) : showCards ? (
         <CrudCardGrid
-          items={items}
-          columns={columns}
-          idKey={idKey}
-          nameKey={nameKey}
-          card={card}
-          tone={cardTone}
-          onEdit={openEditor}
-          onDelete={setDeleteTarget}
-          rowActions={rowActions}
+          items={items} columns={columns} idKey={idKey} nameKey={nameKey}
+          card={card} tone={cardTone} onEdit={openEditor} onDelete={setDeleteTarget} rowActions={rowActions}
         />
       ) : (
         <CrudTable
-          items={items}
-          columns={columns}
-          idKey={idKey}
-          onEdit={openEditor}
-          onDelete={setDeleteTarget}
-          rowActions={rowActions}
+          items={items} columns={columns} idKey={idKey}
+          onEdit={openEditor} onDelete={setDeleteTarget} rowActions={rowActions}
         />
       )}
+
+      {footer}
 
       <CrudFormModal
         open={open}

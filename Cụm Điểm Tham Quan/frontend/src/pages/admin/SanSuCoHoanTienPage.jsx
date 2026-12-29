@@ -5,6 +5,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
+import { ListFooter } from '../../components/common/ListFooter';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { RefundStatusBadge, REFUND_STATUS_TABS } from '../../components/common/RefundStatusBadge';
 import { RefundVietQrProofModal } from '../../components/common/RefundVietQrProofModal';
@@ -84,9 +85,9 @@ export default function SanSuCoHoanTienPage() {
         ))}
       </div>
 
-      {vm.error ? (
+      {vm.error && vm.items.length === 0 ? (
         <ErrorState message={vm.error.message} onRetry={vm.reload} />
-      ) : vm.loading ? (
+      ) : vm.loading && vm.items.length === 0 ? (
         <PageSkeleton rows={5} />
       ) : vm.items.length === 0 ? (
         <EmptyState
@@ -180,37 +181,32 @@ export default function SanSuCoHoanTienPage() {
         </div>
       )}
 
-      {vm.meta.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <button type="button" disabled={vm.page <= 1} onClick={() => vm.setPage(vm.page - 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Trước</button>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">{vm.page}/{vm.meta.totalPages}</span>
-          <button type="button" disabled={vm.page >= vm.meta.totalPages} onClick={() => vm.setPage(vm.page + 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Sau</button>
-        </div>
+      {vm.items.length > 0 && (
+        <ListFooter
+          sentinelRef={vm.sentinelRef} page={vm.page} pageSize={vm.pageSize} meta={vm.meta}
+          shown={vm.items.length} loadingMore={vm.loadingMore} hasMore={vm.hasMore}
+          error={vm.items.length > 0 ? vm.error : null} onPageSize={vm.setPageSize}
+          onGoto={vm.goToPage} onRetry={vm.loadMore}
+          unit={vm.tab === 'su-co' ? 'sự cố' : 'phiếu hoàn'}
+        />
       )}
 
       <IncidentDecisionModal
-        open={Boolean(selectedIncident)}
-        incident={selectedIncident}
-        onClose={() => setSelectedIncident(null)}
+        open={Boolean(selectedIncident)} incident={selectedIncident} onClose={() => setSelectedIncident(null)}
         onDecide={async (token, payload) => {
           await vm.decideIncident(token, payload);
           toast.success(payload.chap_nhan ? 'Đã duyệt sự cố và tạo phiếu hoàn tiền' : 'Đã từ chối yêu cầu sự cố');
         }}
       />
       <RefundVietQrProofModal
-        open={Boolean(proofTarget)}
-        refund={proofTarget}
-        title="Sàn chuyển tiền hoàn thay KDL"
-        onClose={() => setProofTarget(null)}
+        open={Boolean(proofTarget)} refund={proofTarget} title="Sàn chuyển tiền hoàn thay KDL" onClose={() => setProofTarget(null)}
         onSubmit={async (htToken, payload) => {
           await vm.saveProof(htToken, payload);
           toast.success('Đã lưu minh chứng chuyển tiền thay KDL');
         }}
       />
       <DisputeResolveModal
-        open={Boolean(resolveTarget)}
-        refund={resolveTarget}
-        onClose={() => setResolveTarget(null)}
+        open={Boolean(resolveTarget)} refund={resolveTarget} onClose={() => setResolveTarget(null)}
         onResolve={async (htToken, payload) => {
           await vm.resolveDispute(htToken, payload);
           toast.success('Đã lưu kết luận phân xử');

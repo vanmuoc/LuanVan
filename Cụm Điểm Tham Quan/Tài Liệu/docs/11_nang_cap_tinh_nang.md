@@ -43,6 +43,8 @@
 | `NC-01` | Hẹn lịch & thông báo thay đổi phí chiết khấu ngành | `SAN-05`, `phichieckhausan`, `thongbao_kdl` | `DONE` | Đã code + test + đồng bộ docs |
 | `NC-02` | Xem biểu phí chiết khấu theo thời điểm | `SAN-05`, `nganhDichVuReadModel`, `SanNganhDichVuPage` | `DONE` | Mặc định hiện tại; chọn mốc bất kỳ để tra cứu (chỉ đọc) |
 | `NC-03` | Chế độ xem dạng thẻ cho các trang danh mục | `SAN-02`, `SAN-03`, `KDL-04`, `KDL-12`, `CrudSection` | `DONE` | Công tắc Bảng/Thẻ, ghi nhớ lựa chọn; mặc định dạng bảng |
+| `NC-04` | Thanh toán QR tức thì & giữ chỗ 3 phút | `KH-08`, `KH-09`, `KH-14`, `SePay`, `lichtrinh` | `DONE` | Màn QR riêng, giữ chỗ 180s + 60s ân hạn, tự trả lịch trình về giỏ |
+| `NC-05` | Đồng bộ Lazy-load & Phân trang chọn số dòng / nhảy trang nhanh toàn hệ thống | `FE-PAG`, `FE-INF`, `FE-LZY`, 19 trang danh sách + `ReviewListSection` | `DONE` | Chọn số dòng `12/24/48`, dãy nút số trang + ô nhảy trang nhanh, `useInfiniteList` & `ExplorePagination` |
 
 ---
 
@@ -485,7 +487,18 @@ Quy ước nội dung:
 
 ---
 
-## 6. Khung cho NC-05 trở đi
+## 6. NC-05 — Đồng bộ Lazy-load & Phân trang chọn số dòng / nhảy trang nhanh toàn hệ thống
+
+- **Trạng thái:** `DONE` · **Liên quan:** `FE-PAG`, `FE-INF`, `FE-LZY`, 19 trang danh sách thuộc 3 cổng + `ReviewListSection` · **Ngày chốt:** 29/12/2026
+- **Mục tiêu:** Mọi trang danh sách nghiệp vụ trên cả 3 cổng đều có lazy-load ảnh (`loading="lazy"`), phân trang từ server, cho phép **chọn số dòng mỗi trang (`12 / 24 / 48`)** và **di chuyển nhanh tới các trang** (nút Đầu/Trước, dãy nút số trang rút gọn `1 … p-1 [p] p+1 … N`, Sau/Cuối và ô nhập trang + nút **Đi**).
+- **Cơ chế:**
+  - 3 trang Khám phá toàn sàn (`/khu-du-lich`, `/dich-vu`, `/diem-tham-quan`) dùng `ExplorePagination` + `usePublicExplore` đồng bộ `?page=&pageSize=` trên URL để khớp bản đồ GPS & chia sẻ liên kết.
+  - 16 trang danh sách nghiệp vụ còn lại cùng `ReviewListSection` dùng `useInfiniteList` + `ListFooter` nâng cấp (`buildPageTokens`), kết hợp cuộn tự tải nối tiếp (`IntersectionObserver`) và nhảy trực tiếp tới trang bất kỳ.
+  - Backend bổ sung nhánh phân trang tương thích ngược (không phá vỡ hợp đồng API cũ) cho `/public/ma-giam-gia`, `/public/kham-pha/khu-du-lich/:slug/san-pham`, `/kh/ve-cua-toi`, `/kdl/dich-vu`, `/kdl/diem-tham-quan`, `/kdl/ma-giam-gia`, `/kdl/tat-toan-phi-san?loai=tro-gia`, `/san/ma-giam-gia`, `/san/kiem-duyet/{dich-vu,diem-tham-quan}`.
+
+---
+
+## 7. Khung cho NC-06 trở đi
 
 Khi có nâng cấp mới, sao chép khung sau và thay số:
 

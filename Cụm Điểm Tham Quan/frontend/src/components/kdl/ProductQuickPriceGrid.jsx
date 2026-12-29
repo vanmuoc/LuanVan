@@ -22,10 +22,10 @@ export function ProductQuickPriceGrid({
         <div>
           <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
             <Tags className="w-4 h-4 text-brand-700" />
-            <span>Bảng giá nhanh (tùy chọn khi Lưu nháp)</span>
+            <span>Bảng giá nhanh</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Nhập <strong>Giá KDL thực nhận (VNĐ)</strong>. Hệ thống tự cộng phí sàn để hiển thị cho khách. Bắt buộc có <strong>ít nhất 1 mức giá</strong> khi gửi duyệt.
+            Nhập <strong>Giá KDL thực nhận (VNĐ)</strong>. Hệ thống tự cộng phí sàn để hiển thị cho khách. Sản phẩm đã duyệt: bấm <strong>Lưu giá ngay</strong> để áp dụng cho khách mà không cần duyệt lại.
           </p>
         </div>
         <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold">
@@ -71,7 +71,7 @@ export function ProductQuickPriceGrid({
                         <input
                           type="number"
                           min="0"
-                          step="1000"
+                          step="any"
                           value={val}
                           onChange={(e) => onChange(k, e.target.value)}
                           placeholder="Giá KDL nhận"

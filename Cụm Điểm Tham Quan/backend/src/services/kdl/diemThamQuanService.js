@@ -7,6 +7,7 @@ const mediaHelper = require('./kdlProductMediaHelper');
 const { nextCode } = require('../../shared/utils/codeGenerator');
 const { encodeEntitySlug } = require('../../shared/utils/slugToken');
 const { buildDateRange, todayVn, shiftDate } = require('../../shared/utils/dateRange');
+const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 const { withTransaction } = require('../../shared/utils/tx');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
@@ -31,8 +32,11 @@ async function assertRefs(kdlMa, payload) {
   await guard.assertKdvListOwnedByKdl([payload.kdv_ma], kdlMa);
   await guard.assertKhungGioListOwnedByKdl(payload.kgpvkdl_ma, kdlMa);
 }
-async function listDiemThamQuan(kdlMa) {
-  return (await model.listDiemThamQuan(kdlMa)).map(enrich);
+async function listDiemThamQuan(kdlMa, query = null) {
+  if (!query || (!query.page && !query.pageSize)) return (await model.listDiemThamQuan(kdlMa)).map(enrich);
+  const { page, pageSize, limit, offset } = parsePageParams(query);
+  const [rows, total] = await Promise.all([model.listDiemThamQuanPage(kdlMa, limit, offset), model.countDiemThamQuan(kdlMa)]);
+  return { items: rows.map(enrich), meta: buildMeta(page, pageSize, total) };
 }
 async function getDiemThamQuan(kdlMa, ma) {
   const row = requireFound(await model.findDiemThamQuan(ma, kdlMa));

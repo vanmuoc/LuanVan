@@ -4,16 +4,20 @@ const FIELDS = `mgg_san_ma, mgg_san_ten, mgg_san_mota, mgg_san_hinhanh, mgg_san_
   mgg_san_trangthai, mgg_san_thoidiembatdau, mgg_san_thoidiemketthuc, mgg_san_giatridontoithieu,
   mgg_san_soluongconlai, mgg_san_phantramgiam, stmdtdl_ma`;
 
-const listBySan = async (stmdtdlMa) => (await db.query(
+const listBySan = async (stmdtdlMa, limit = null, offset = 0) => (await db.query(
   `SELECT v.mgg_san_ma, v.mgg_san_ten, v.mgg_san_mota, v.mgg_san_hinhanh, v.mgg_san_video,
           v.mgg_san_trangthai, v.mgg_san_thoidiembatdau, v.mgg_san_thoidiemketthuc,
           v.mgg_san_giatridontoithieu, v.mgg_san_soluongconlai, v.mgg_san_phantramgiam,
           v.stmdtdl_ma,
           (SELECT COUNT(*)::int FROM kho_mggs_kh w WHERE w.mgg_san_ma = v.mgg_san_ma) AS luot_luu
    FROM magiamgiasan v WHERE v.stmdtdl_ma = $1
-   ORDER BY v.mgg_san_thoidiembatdau DESC`,
-  [stmdtdlMa]
+   ORDER BY v.mgg_san_thoidiembatdau DESC${limit ? ' LIMIT $2 OFFSET $3' : ''}`,
+  limit ? [stmdtdlMa, limit, offset] : [stmdtdlMa]
 )).rows;
+
+const countBySan = async (stmdtdlMa) => Number((await db.query(
+  `SELECT COUNT(*)::int AS total FROM magiamgiasan WHERE stmdtdl_ma = $1`, [stmdtdlMa]
+)).rows[0]?.total || 0);
 
 const findOwned = async (ma, stmdtdlMa) => (await db.query(
   `SELECT ${FIELDS} FROM magiamgiasan WHERE mgg_san_ma = $1 AND stmdtdl_ma = $2 LIMIT 1`,
@@ -67,4 +71,4 @@ const deleteSavers = async (ma, client = db) => (await client.query(
   [ma]
 )).rows;
 
-module.exports = { listBySan, findOwned, insert, update, remove, allKh, saverKh, deleteSavers };
+module.exports = { listBySan, countBySan, findOwned, insert, update, remove, allKh, saverKh, deleteSavers };

@@ -3,6 +3,7 @@ import { useKhTickets } from '../../hooks/useKhTickets';
 import { MobileTicketPassCard } from '../../components/kh/MobileTicketPassCard';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
+import { ListFooter } from '../../components/common/ListFooter';
 
 const TABS = [
   { value: 'hom_nay', label: 'Hôm nay', empty: 'Hôm nay bạn chưa có vé nào cần xuất trình.' },
@@ -41,6 +42,7 @@ function TicketTabs({ tickets }) {
 export default function KhMyTicketsPage() {
   const tickets = useKhTickets();
   const activeTab = TABS.find((tab) => tab.value === tickets.nhom) || TABS[0];
+  const list = tickets.filtered;
 
   return (
     <div className="space-y-4 py-6">
@@ -64,11 +66,11 @@ export default function KhMyTicketsPage() {
 
       <TicketTabs tickets={tickets} />
 
-      {tickets.loading ? (
+      {tickets.loading && list.length === 0 ? (
         <PageSkeleton rows={2} />
-      ) : tickets.error ? (
+      ) : tickets.error && list.length === 0 ? (
         <ErrorState message={tickets.error.message} onRetry={tickets.reload} />
-      ) : tickets.filtered.length === 0 ? (
+      ) : list.length === 0 ? (
         <EmptyState
           icon={QrCode}
           title="Chưa có vé để xuất trình"
@@ -76,18 +78,32 @@ export default function KhMyTicketsPage() {
         />
       ) : (
         <div className="space-y-3">
-          <div className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-3">
-            {tickets.filtered.map((ticket) => (
-              <div key={ticket.ma_ve} className="w-[86vw] max-w-sm shrink-0 snap-center">
+          <div className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible xl:grid-cols-3">
+            {list.map((ticket) => (
+              <div key={ticket.ma_ve} className="w-[86vw] max-w-sm shrink-0 snap-center sm:w-auto sm:max-w-none">
                 <MobileTicketPassCard ticket={ticket} />
               </div>
             ))}
           </div>
-          {tickets.filtered.length > 1 && (
-            <p className="text-center text-xs font-medium text-slate-500">
-              Vuốt ngang để xem từng vé trong đoàn ({tickets.filtered.length} vé).
+          {list.length > 1 && (
+            <p className="text-center text-xs font-medium text-slate-500 sm:hidden">
+              Vuốt ngang để xem từng vé trong đoàn ({list.length} vé đang nạp).
             </p>
           )}
+          <ListFooter
+            sentinelRef={tickets.sentinelRef}
+            page={tickets.page}
+            pageSize={tickets.pageSize}
+            meta={tickets.meta}
+            shown={list.length}
+            loadingMore={tickets.loadingMore}
+            hasMore={tickets.hasMore}
+            error={list.length > 0 ? tickets.error : null}
+            onPageSize={tickets.setPageSize}
+            onGoto={tickets.goToPage}
+            onRetry={tickets.loadMore}
+            unit="vé"
+          />
         </div>
       )}
     </div>

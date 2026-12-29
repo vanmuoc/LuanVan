@@ -1,71 +1,51 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { sanIncidentService } from '../services/san/sanIncidentService';
-import { toApiError } from '../config/http';
+import { useInfiniteList } from './useInfiniteList';
 
-const EMPTY_META = { page: 1, pageSize: 20, total: 0, totalPages: 1 };
-
-/** Hook quản lý Sự cố & Phiếu hoàn tiền phía Admin Sàn ([SAN-10]). */
+/** Hook quản lý Sự cố & Phiếu hoàn tiền phía Admin Sàn ([SAN-10]) — cuộn-tải + nhảy trang. */
 export function useSanIncidents() {
   const [tab, setTab] = useState('su-co');
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState([]);
-  const [meta, setMeta] = useState(EMPTY_META);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const seqRef = useRef(0);
 
-  const load = useCallback(async () => {
-    const seq = ++seqRef.current;
-    setLoading(true);
-    try {
-      const params = { page, pageSize: 20 };
-      if (status) params.trangthai = status;
-      if (q.trim()) params.q = q.trim();
-      const res = tab === 'su-co'
-        ? await sanIncidentService.listIncidents(params)
-        : await sanIncidentService.listRefunds(params);
-      if (seqRef.current !== seq) return;
-      setItems(res?.items || []);
-      setMeta(res?.meta || EMPTY_META);
-      setError(null);
-    } catch (err) {
-      if (seqRef.current !== seq) return;
-      setError(toApiError(err));
-    } finally {
-      if (seqRef.current === seq) setLoading(false);
-    }
-  }, [tab, status, q, page]);
+  const loader = useCallback(({ page, pageSize }) => {
+    const params = {
+      page, pageSize,
+      ...(status ? { trangthai: status } : {}),
+      ...(q.trim() ? { q: q.trim() } : {}),
+    };
+    return tab === 'su-co'
+      ? sanIncidentService.listIncidents(params)
+      : sanIncidentService.listRefunds(params);
+  }, [tab, status, q]);
 
-  useEffect(() => { load(); }, [load]);
+  const list = useInfiniteList(loader);
 
-  const changeTab = (next) => { setTab(next); setStatus(''); setPage(1); };
-  const changeStatus = (next) => { setStatus(next); setPage(1); };
-  const changeQuery = (next) => { setQ(next); setPage(1); };
+  const changeTab = useCallback((next) => { setTab(next); setStatus(''); }, []);
 
   const loadIncidentDetail = useCallback((token) => sanIncidentService.incidentDetail(token), []);
+
   const decideIncident = useCallback(async (token, payload) => {
     const res = await sanIncidentService.decideIncident(token, payload);
-    await load();
+    await list.refreshLoaded();
     return res;
-  }, [load]);
+  }, [list]);
 
   const saveProof = useCallback(async (htToken, payload) => {
     const res = await sanIncidentService.saveProof(htToken, payload);
-    await load();
+    await list.refreshLoaded();
     return res;
-  }, [load]);
+  }, [list]);
 
   const resolveDispute = useCallback(async (htToken, payload) => {
     const res = await sanIncidentService.resolveDispute(htToken, payload);
-    await load();
+    await list.refreshLoaded();
     return res;
-  }, [load]);
+  }, [list]);
 
   return {
-    tab, changeTab, status, changeStatus, q, changeQuery, page, setPage,
-    items, meta, loading, error, reload: load,
+    ...list,
+    tab, changeTab, status, changeStatus: setStatus, q, changeQuery: setQ,
     loadIncidentDetail, decideIncident, saveProof, resolveDispute,
   };
 }

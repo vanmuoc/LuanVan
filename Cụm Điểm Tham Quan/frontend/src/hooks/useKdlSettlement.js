@@ -1,74 +1,63 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { kdlSettlementService } from '../services/kdl/kdlSettlementService';
-import { toApiError } from '../config/http';
+import { useInfiniteList } from './useInfiniteList';
 
-const EMPTY_META = { page: 1, pageSize: 10, total: 0, totalPages: 1 };
-const EMPTY_DATA = {
-  cho_thanh_toan: [],
-  cho_tra_tro_gia: [],
-  phieu: [],
-  tro_gia: [],
-  meta: EMPTY_META,
-};
-
-/** [KDL-19] Gom phiếu tất toán phí sàn, hủy phiếu chưa trả, giả lập SePay dev & xem lịch sử trợ giá. */
+/** [KDL-19] Gom phiếu tất toán phí sàn, hủy phiếu chưa trả, giả lập SePay dev & lịch sử trợ giá (cuộn-tải + nhảy trang). */
 export function useKdlSettlement() {
-  const [tab, setTab] = useState('phi-san');
+  const [tab, setTabState] = useState('phi-san');
   const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState(EMPTY_DATA);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const seqRef = useRef(0);
+  const [eligibleCache, setEligibleCache] = useState({ cho_thanh_toan: [], cho_tra_tro_gia: [] });
 
-  const load = useCallback(async () => {
-    const seq = ++seqRef.current;
-    setLoading(true);
-    try {
-      const params = { page, pageSize: 10 };
-      if (status) params.trangthai = status;
-      const res = await kdlSettlementService.overview(params);
-      if (seqRef.current !== seq) return;
-      setData({ ...EMPTY_DATA, ...(res || {}), meta: res?.meta || EMPTY_META });
-      setError(null);
-    } catch (err) {
-      if (seqRef.current !== seq) return;
-      setError(toApiError(err));
-    } finally {
-      if (seqRef.current === seq) setLoading(false);
-    }
-  }, [page, status]);
+  const loader = useCallback(async ({ page, pageSize }) => {
+    const params = {
+      page, pageSize,
+      ...(tab === 'tro-gia' ? { loai: 'tro-gia' } : {}),
+      ...(status ? { trangthai: status } : {}),
+    };
+    const res = await kdlSettlementService.overview(params);
+    setEligibleCache((prev) => ({
+      cho_thanh_toan: res?.cho_thanh_toan ?? prev.cho_thanh_toan,
+      cho_tra_tro_gia: res?.cho_tra_tro_gia ?? prev.cho_tra_tro_gia,
+    }));
+    return res;
+  }, [tab, status]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const list = useInfiniteList(loader);
 
-  const changeStatus = useCallback((next) => {
-    setStatus(next);
-    setPage(1);
+  const setTab = useCallback((next) => {
+    setTabState(next);
+    setStatus('');
   }, []);
 
   const createFeeTicket = useCallback(async (payload) => {
     const res = await kdlSettlementService.createFeeTicket(payload);
-    await load();
+    list.reload();
     return res;
-  }, [load]);
+  }, [list]);
 
   const cancelFeeTicket = useCallback(async (ma) => {
     const res = await kdlSettlementService.cancelFeeTicket(ma);
-    await load();
+    await list.refreshLoaded();
     return res;
-  }, [load]);
+  }, [list]);
 
   const simulateFeeTicket = useCallback(async (ma) => {
     const res = await kdlSettlementService.simulateFeeTicket(ma);
-    await load();
+    await list.refreshLoaded();
     return res;
-  }, [load]);
+  }, [list]);
+
+  const data = {
+    cho_thanh_toan: list.payload?.cho_thanh_toan ?? eligibleCache.cho_thanh_toan,
+    cho_tra_tro_gia: list.payload?.cho_tra_tro_gia ?? eligibleCache.cho_tra_tro_gia,
+    phieu: tab === 'phi-san' ? list.items : [],
+    tro_gia: tab === 'tro-gia' ? list.items : [],
+  };
 
   return {
-    tab, setTab, status, changeStatus, page, setPage,
-    data, meta: data.meta, loading, error, reload: load,
+    ...list,
+    tab, setTab, status, changeStatus: setStatus,
+    data,
     createFeeTicket, cancelFeeTicket, simulateFeeTicket,
   };
 }

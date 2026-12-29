@@ -135,32 +135,36 @@ async function getKdlSanPham(slug, query = {}) {
   const khuDuLich = await kdlModel.findKdl(kdlMa);
   if (!khuDuLich) throw new AppError(ERROR_CODES.NOT_FOUND, 404, KDL_NOT_FOUND);
   const [khudichvu, danhMucDv, danhMucDtq, khungGio] = await Promise.all([
-    kdlModel.listKhudichvu(kdlMa),
-    kdlModel.listDanhMucDv(kdlMa),
-    kdlModel.listDanhMucDtq(kdlMa),
-    kdlModel.listKhungGio(kdlMa),
+    kdlModel.listKhudichvu(kdlMa), kdlModel.listDanhMucDv(kdlMa),
+    kdlModel.listDanhMucDtq(kdlMa), kdlModel.listKhungGio(kdlMa),
   ]);
   const base = await productFilters('dich-vu', query);
   base.kdl_ma = kdlMa;
   const dvFilters = { ...base, loai_ma: clean(query.ldvkql_ma) || null };
   const dtqFilters = { ...base, loai_ma: clean(query.ldtq_ma) || null };
-  const [dichVu, diemThamQuan] = await Promise.all([
-    dvModel.listDichVu(dvFilters, 100, 0),
-    dtqModel.listDiemThamQuan(dtqFilters, 100, 0),
+  const paged = Boolean(query.page || query.pageSize || query.loai);
+  const { page, pageSize, limit, offset } = paged ? parsePageParams(query) : { page: 1, pageSize: 100, limit: 100, offset: 0 };
+  const loai = query.loai === 'dich-vu' || query.loai === 'diem-tham-quan' ? query.loai : 'tat-ca';
+  const [dichVu, diemThamQuan, totalDv, totalDtq] = await Promise.all([
+    loai === 'diem-tham-quan' ? [] : dvModel.listDichVu(dvFilters, limit, offset),
+    loai === 'dich-vu' ? [] : dtqModel.listDiemThamQuan(dtqFilters, limit, offset),
+    paged ? dvModel.countDichVu(dvFilters) : null,
+    paged ? dtqModel.countDiemThamQuan(dtqFilters) : null,
   ]);
   const [dvItems, dtqItems] = await Promise.all([
     album.attachDichVu(dichVu.map(decorateDichVu)),
     album.attachDiemThamQuan(diemThamQuan.map(decorateDiemThamQuan)),
   ]);
-  return {
-    khu_du_lich: decorateKdl(khuDuLich),
-    khudichvu,
-    danh_muc_dich_vu: danhMucDv,
-    danh_muc_diem_tham_quan: danhMucDtq,
-    khung_gio: khungGio,
-    dich_vu: dvItems,
-    diem_tham_quan: dtqItems,
+  const out = {
+    khu_du_lich: decorateKdl(khuDuLich), khudichvu, danh_muc_dich_vu: danhMucDv,
+    danh_muc_diem_tham_quan: danhMucDtq, khung_gio: khungGio, dich_vu: dvItems, diem_tham_quan: dtqItems,
   };
+  if (paged) {
+    out.so_luong = { dich_vu: totalDv, diem_tham_quan: totalDtq };
+    const total = loai === 'dich-vu' ? totalDv : loai === 'diem-tham-quan' ? totalDtq : Math.max(totalDv, totalDtq);
+    out.meta = buildMeta(page, pageSize, total);
+  }
+  return out;
 }
 
 module.exports = { getHome, listKhuDuLich, listDichVu, listDiemThamQuan, getKdlSanPham };

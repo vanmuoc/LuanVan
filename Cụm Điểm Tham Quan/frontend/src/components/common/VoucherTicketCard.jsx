@@ -18,15 +18,18 @@ export function VoucherTicketCard({ voucher, children, className = '' }) {
     <article
       className={`relative flex rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm ${className}`}
     >
-      <div
-        className="relative w-24 sm:w-28 shrink-0 bg-gradient-to-br from-brand-700 to-ocean-700 text-white flex flex-col items-center justify-center gap-1 px-2 py-4"
-        style={image ? { backgroundImage: `linear-gradient(rgba(4,47,46,.82),rgba(4,47,46,.82)), url(${image})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
-      >
-        <TicketPercent className="w-5 h-5 opacity-80" />
-        <span className="text-2xl font-extrabold leading-none">
+      <div className="relative w-24 sm:w-28 shrink-0 overflow-hidden bg-gradient-to-br from-brand-700 to-ocean-700 text-white flex flex-col items-center justify-center gap-1 px-2 py-4">
+        {image && (
+          <>
+            <img src={image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <span aria-hidden="true" className="absolute inset-0 bg-teal-950/80" />
+          </>
+        )}
+        <TicketPercent className="relative z-10 w-5 h-5 opacity-80" />
+        <span className="relative z-10 text-2xl font-extrabold leading-none">
           {percent.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%
         </span>
-        <span className="text-[10px] font-semibold uppercase tracking-wide opacity-85 text-center">
+        <span className="relative z-10 text-[10px] font-semibold uppercase tracking-wide opacity-85 text-center">
           {voucher.loai === 'san' ? 'Toàn sàn' : 'KDL'}
         </span>
       </div>

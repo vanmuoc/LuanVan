@@ -3,7 +3,8 @@ const { ok, created } = require('../../shared/http/respond');
 const kdlMa = (req) => req.auth.kdl_ma;
 
 async function list(req, res) {
-  return ok(res, await service.listDichVu(kdlMa(req)));
+  const paged = req.query?.page || req.query?.pageSize;
+  return ok(res, paged ? await service.listDichVu(kdlMa(req), req.query) : await service.listDichVu(kdlMa(req)));
 }
 async function detail(req, res) {
   return ok(res, await service.getDichVu(kdlMa(req), req.params.ma));

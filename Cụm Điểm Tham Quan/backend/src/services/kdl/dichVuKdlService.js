@@ -7,6 +7,7 @@ const mediaHelper = require('./kdlProductMediaHelper');
 const { nextCode } = require('../../shared/utils/codeGenerator');
 const { encodeEntitySlug } = require('../../shared/utils/slugToken');
 const { buildDateRange, todayVn, shiftDate } = require('../../shared/utils/dateRange');
+const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 const { withTransaction } = require('../../shared/utils/tx');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
@@ -28,8 +29,11 @@ async function assertRefs(kdlMa, payload) {
   await guard.assertKdvListOwnedByKdl(payload.kdv_ma, kdlMa);
   await guard.assertKhungGioListOwnedByKdl(payload.kgpvkdl_ma, kdlMa);
 }
-async function listDichVu(kdlMa) {
-  return (await model.listDichVu(kdlMa)).map(enrich);
+async function listDichVu(kdlMa, query = null) {
+  if (!query || (!query.page && !query.pageSize)) return (await model.listDichVu(kdlMa)).map(enrich);
+  const { page, pageSize, limit, offset } = parsePageParams(query);
+  const [rows, total] = await Promise.all([model.listDichVuPage(kdlMa, limit, offset), model.countDichVu(kdlMa)]);
+  return { items: rows.map(enrich), meta: buildMeta(page, pageSize, total) };
 }
 async function getDichVu(kdlMa, ma) {
   const row = requireFound(await model.findDichVu(ma, kdlMa));

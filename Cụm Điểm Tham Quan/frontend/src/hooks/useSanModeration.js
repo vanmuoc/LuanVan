@@ -1,23 +1,29 @@
-import { useCallback } from 'react';
-import { useResourceList } from './useResourceList';
+import { useCallback, useState } from 'react';
+import { useInfiniteList } from './useInfiniteList';
 import { sanModerationService } from '../services/san/sanModerationService';
 
 /**
- * Hàng đợi kiểm duyệt cho Sàn. `kind` là đoạn URL: 'dich-vu' | 'diem-tham-quan'.
- * `moderate` ghi quyết định rồi nạp lại danh sách (silent) để badge cập nhật ngay.
+ * Hàng đợi kiểm duyệt cho Sàn (`dich-vu` | `diem-tham-quan`) — phân trang từ server + cuộn-tải + nhảy trang.
  */
 export function useSanModeration(kind) {
-  const loader = useCallback(() => sanModerationService.list(kind), [kind]);
-  const { items, loading, error, reload } = useResourceList(loader);
+  const [filterTab, setFilterTab] = useState('ALL');
 
-  const moderate = useCallback(
-    async (ma, payload) => {
-      const res = await sanModerationService.moderate(kind, ma, payload);
-      await reload({ silent: true });
-      return res;
-    },
-    [kind, reload]
+  const loader = useCallback(
+    ({ page, pageSize }) => sanModerationService.list(kind, {
+      page, pageSize,
+      ...(filterTab !== 'ALL' ? { trang_thai: filterTab } : {}),
+    }),
+    [kind, filterTab]
   );
+  const list = useInfiniteList(loader);
 
-  return { items, loading, error, reload, moderate };
+  const moderate = useCallback(async (ma, payload) => {
+    const res = await sanModerationService.moderate(kind, ma, payload);
+    await list.refreshLoaded();
+    return res;
+  }, [kind, list]);
+
+  const counts = list.payload?.counts || { ALL: list.meta.total };
+
+  return { ...list, counts, filterTab, setFilterTab, moderate };
 }

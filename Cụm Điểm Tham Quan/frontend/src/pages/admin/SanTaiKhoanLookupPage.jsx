@@ -2,6 +2,7 @@ import { Building2, Search, Star, Users, UserSearch } from 'lucide-react';
 import { useSanAccounts } from '../../hooks/useSanAccounts';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
+import { ListFooter } from '../../components/common/ListFooter';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { formatDateVN } from '../../utils/formatters';
 
@@ -52,9 +53,9 @@ export default function SanTaiKhoanLookupPage() {
         </div>
       </div>
 
-      {vm.error ? (
+      {vm.error && vm.items.length === 0 ? (
         <ErrorState message={vm.error.message} onRetry={vm.reload} />
-      ) : vm.loading ? (
+      ) : vm.loading && vm.items.length === 0 ? (
         <PageSkeleton rows={5} />
       ) : vm.items.length === 0 ? (
         <EmptyState icon={UserSearch} title="Không tìm thấy tài khoản phù hợp" description="Thử đổi từ khóa tìm kiếm hoặc mức điểm đánh giá." />
@@ -116,12 +117,13 @@ export default function SanTaiKhoanLookupPage() {
         </div>
       )}
 
-      {vm.meta.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <button type="button" disabled={vm.page <= 1} onClick={() => vm.setPage(vm.page - 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Trước</button>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">{vm.page}/{vm.meta.totalPages}</span>
-          <button type="button" disabled={vm.page >= vm.meta.totalPages} onClick={() => vm.setPage(vm.page + 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Sau</button>
-        </div>
+      {vm.items.length > 0 && (
+        <ListFooter
+          sentinelRef={vm.sentinelRef} page={vm.page} pageSize={vm.pageSize} meta={vm.meta}
+          shown={vm.items.length} loadingMore={vm.loadingMore} hasMore={vm.hasMore}
+          error={vm.items.length > 0 ? vm.error : null} onPageSize={vm.setPageSize}
+          onGoto={vm.goToPage} onRetry={vm.loadMore} unit="tài khoản"
+        />
       )}
     </div>
   );

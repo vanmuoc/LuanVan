@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight, Loader2, MessageSquareMore, Star } from 'lucide-react';
+import { Loader2, MessageSquareMore, Star } from 'lucide-react';
 import { usePublicReviews } from '../../hooks/useReviews';
+import { ListFooter } from './ListFooter';
 import { formatDateTimeVN, resolveMediaUrl } from '../../utils/formatters';
 
 export function Stars({ value = 0, className = 'w-4 h-4' }) {
@@ -50,7 +51,7 @@ function ReviewItem({ item }) {
         <div className="flex flex-wrap gap-2 pt-1">
           {item.hinhanh && (
             <a href={resolveMediaUrl(item.hinhanh)} target="_blank" rel="noopener noreferrer">
-              <img src={resolveMediaUrl(item.hinhanh)} alt="Ảnh đánh giá" className="h-20 w-28 rounded-lg object-cover border border-slate-200" />
+              <img src={resolveMediaUrl(item.hinhanh)} alt="Ảnh đánh giá" loading="lazy" className="h-20 w-28 rounded-lg object-cover border border-slate-200" />
             </a>
           )}
           {item.video && (
@@ -70,8 +71,8 @@ function ReviewItem({ item }) {
 
 /** Khối đánh giá công khai dùng chung cho trang chi tiết KDL / Dịch vụ / Điểm tham quan. */
 export function ReviewListSection({ type, slug }) {
-  const { data, loading, error, page, setPage, reload } = usePublicReviews(type, slug);
-  const meta = data?.meta || { page: 1, totalPages: 1 };
+  const r = usePublicReviews(type, slug);
+  const summary = r.summary;
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
@@ -80,43 +81,48 @@ export function ReviewListSection({ type, slug }) {
         Đánh giá từ du khách
       </h2>
 
-      {loading ? (
+      {r.loading && r.items.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-slate-500">
           <Loader2 className="w-4 h-4 animate-spin" /> Đang tải đánh giá…
         </p>
-      ) : error ? (
-        <button type="button" onClick={reload} className="text-sm font-semibold text-rose-600 hover:underline">
-          {error.message} — Thử lại
+      ) : r.error && r.items.length === 0 ? (
+        <button type="button" onClick={r.reload} className="text-sm font-semibold text-rose-600 hover:underline">
+          {r.error.message} — Thử lại
         </button>
-      ) : !data || data.so_danh_gia === 0 ? (
+      ) : !summary || summary.so_danh_gia === 0 ? (
         <p className="text-sm italic text-slate-400">Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ cảm nhận!</p>
       ) : (
         <>
           <div className="grid gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3 sm:grid-cols-[auto_1fr]">
             <div className="text-center">
-              <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{data.diem_trung_binh}</p>
-              <Stars value={data.diem_trung_binh} />
-              <p className="mt-0.5 text-[11px] text-slate-500">{data.so_danh_gia} đánh giá</p>
+              <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{summary.diem_trung_binh}</p>
+              <Stars value={summary.diem_trung_binh} />
+              <p className="mt-0.5 text-[11px] text-slate-500">{summary.so_danh_gia} đánh giá</p>
             </div>
-            <Distribution summary={data} />
+            <Distribution summary={summary} />
           </div>
 
           <ul className="space-y-2">
-            {data.items.map((item, index) => (
+            {r.items.map((item, index) => (
               <ReviewItem key={`${item.thoidiem}-${index}`} item={item} />
             ))}
           </ul>
 
-          {meta.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-1">
-              <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border border-slate-300 p-1.5 text-slate-600 disabled:opacity-40">
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="text-xs font-semibold text-slate-500 tabular-nums">{page}/{meta.totalPages}</span>
-              <button type="button" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)} className="rounded-lg border border-slate-300 p-1.5 text-slate-600 disabled:opacity-40">
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+          {r.items.length > 0 && (
+            <ListFooter
+              sentinelRef={r.sentinelRef}
+              page={r.page}
+              pageSize={r.pageSize}
+              meta={r.meta}
+              shown={r.items.length}
+              loadingMore={r.loadingMore}
+              hasMore={r.hasMore}
+              error={r.items.length > 0 ? r.error : null}
+              onPageSize={r.setPageSize}
+              onGoto={r.goToPage}
+              onRetry={r.loadMore}
+              unit="đánh giá"
+            />
           )}
         </>
       )}

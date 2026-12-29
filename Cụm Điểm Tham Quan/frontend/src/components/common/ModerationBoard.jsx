@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Ban, Check, ShieldCheck, X } from 'lucide-react';
 import { PageSkeleton } from './PageSkeleton';
 import { EmptyState, ErrorState } from './EmptyState';
@@ -28,24 +28,15 @@ const ROW_ACTIONS = {
 const BTN = 'touch-target inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-white mx-0.5';
 const INPUT = 'mt-1.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-ocean-500 focus:outline-none';
 
-export function ModerationBoard({ title, subtitle, icon: Icon, items, loading, error, reload, onDecide, columns, idKey, nameKey }) {
-  const [filterTab, setFilterTab] = useState('ALL');
+export function ModerationBoard({
+  title, subtitle, icon: Icon, items = [], counts = {}, filterTab = 'ALL', onFilterTab,
+  loading, error, reload, onDecide, columns, idKey, nameKey, footer = null,
+}) {
   const [target, setTarget] = useState(null);
   const [action, setAction] = useState(null);
   const [noidung, setNoidung] = useState('');
   const [busy, setBusy] = useState(false);
   const [errMsg, setErrMsg] = useState('');
-
-  const counts = useMemo(() => {
-    const map = { ALL: items.length };
-    for (const it of items) { const st = it.ttduyet_ma || 'CHUA_GUI_DUYET'; map[st] = (map[st] || 0) + 1; }
-    return map;
-  }, [items]);
-
-  const filtered = useMemo(
-    () => (filterTab === 'ALL' ? items : items.filter((it) => (it.ttduyet_ma || 'CHUA_GUI_DUYET') === filterTab)),
-    [items, filterTab]
-  );
 
   const close = () => { if (!busy) { setTarget(null); setAction(null); setErrMsg(''); } };
   const submit = async () => {
@@ -58,9 +49,6 @@ export function ModerationBoard({ title, subtitle, icon: Icon, items, loading, e
     finally { setBusy(false); }
   };
 
-  if (loading) return <PageSkeleton rows={5} />;
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
-
   return (
     <div className="space-y-5">
       <div>
@@ -71,13 +59,17 @@ export function ModerationBoard({ title, subtitle, icon: Icon, items, loading, e
       </div>
       <div className="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200">
         {TABS.map(([code, label]) => (
-          <button key={code} type="button" onClick={() => setFilterTab(code)} className={`touch-target inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition ${filterTab === code ? 'bg-ocean-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>
+          <button key={code} type="button" onClick={() => onFilterTab?.(code)} className={`touch-target inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition ${filterTab === code ? 'bg-ocean-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>
             <span>{label}</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[11px] ${filterTab === code ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{counts[code] || 0}</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[11px] tabular-nums ${filterTab === code ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{counts[code] || 0}</span>
           </button>
         ))}
       </div>
-      {filtered.length === 0 ? (
+      {loading && items.length === 0 ? (
+        <PageSkeleton rows={5} />
+      ) : error && items.length === 0 ? (
+        <ErrorState message={error.message} onRetry={reload} />
+      ) : items.length === 0 ? (
         <EmptyState icon={ShieldCheck} title="Không có hồ sơ trong nhóm này" description="Chọn tab trạng thái khác hoặc chờ chủ KDL gửi duyệt hồ sơ mới." />
       ) : (
         <div className="overflow-x-auto bg-white border border-slate-200 rounded-2xl">
@@ -90,7 +82,7 @@ export function ModerationBoard({ title, subtitle, icon: Icon, items, loading, e
               </tr>
             </thead>
             <tbody>
-              {filtered.map((item) => {
+              {items.map((item) => {
                 const st = item.ttduyet_ma || 'CHUA_GUI_DUYET';
                 const [text, cls] = STATUS[st] || STATUS.CHUA_GUI_DUYET;
                 const acts = ROW_ACTIONS[st] || [];
@@ -115,6 +107,7 @@ export function ModerationBoard({ title, subtitle, icon: Icon, items, loading, e
           </table>
         </div>
       )}
+      {footer}
       <CenterModal open={Boolean(target && action)} title={`${action?.label || ''}: ${target?.[nameKey] || ''}`} onClose={close} maxWidth="max-w-lg">
         <div className="space-y-4">
           {action?.needReason ? (

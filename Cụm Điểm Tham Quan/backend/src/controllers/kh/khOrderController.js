@@ -29,6 +29,9 @@ async function devSimulateSePay(req, res) {
 }
 
 async function myTickets(req, res) {
+  if (req.query?.page || req.query?.pageSize || req.query?.nhom) {
+    return ok(res, await ticketPassService.listMyTicketsPage(req.auth.kh_ma, req.query));
+  }
   return ok(res, await ticketPassService.listMyTickets(req.auth.kh_ma));
 }
 

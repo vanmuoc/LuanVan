@@ -1,51 +1,41 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { khOrderService } from '../services/kh/khOrderService';
-import { toApiError } from '../config/http';
+import { useInfiniteList } from './useInfiniteList';
 
 const EMPTY_COUNTS = { hom_nay: 0, sap_di: 0, da_dung: 0 };
 
-/** Vé điện tử của khách, chia nhóm Hôm nay / Sắp đi / Đã dùng. */
+/** Vé điện tử của khách, chia nhóm Hôm nay / Sắp đi / Đã dùng (cuộn-tải + chọn số dòng + nhảy trang). */
 export function useKhTickets() {
-  const [items, setItems] = useState([]);
+  const [nhom, setNhomState] = useState('hom_nay');
   const [counts, setCounts] = useState(EMPTY_COUNTS);
-  const [nhom, setNhom] = useState('hom_nay');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [autoPicked, setAutoPicked] = useState(false);
 
-  const reload = useCallback(async (opts = {}) => {
-    if (!opts.silent) setLoading(true);
-    try {
-      const data = await khOrderService.myTickets();
-      const list = Array.isArray(data?.items) ? data.items : [];
-      const nextCounts = data?.nhom || EMPTY_COUNTS;
-      setItems(list);
-      setCounts(nextCounts);
-      setError(null);
-      setNhom((cur) => {
-        if ((nextCounts[cur] || 0) > 0) return cur;
-        const first = ['hom_nay', 'sap_di', 'da_dung'].find((key) => (nextCounts[key] || 0) > 0);
-        return first || cur;
-      });
-    } catch (err) {
-      setItems([]);
-      setError(toApiError(err));
-    } finally {
-      if (!opts.silent) setLoading(false);
+  const loader = useCallback(async ({ page, pageSize }) => {
+    const res = await khOrderService.myTickets({ nhom, page, pageSize });
+    const nextCounts = res?.nhom || EMPTY_COUNTS;
+    setCounts(nextCounts);
+    if (!autoPicked && (nextCounts[nhom] || 0) === 0) {
+      const first = ['hom_nay', 'sap_di', 'da_dung'].find((key) => (nextCounts[key] || 0) > 0);
+      if (first && first !== nhom) {
+        setAutoPicked(true);
+        setNhomState(first);
+      }
     }
+    return res;
+  }, [nhom, autoPicked]);
+
+  const list = useInfiniteList(loader);
+
+  const setNhom = useCallback((next) => {
+    setAutoPicked(true);
+    setNhomState(next);
   }, []);
 
-  useEffect(() => {
-    reload();
-  }, [reload]);
-
   return {
-    items,
-    filtered: items.filter((ticket) => ticket.nhom === nhom),
+    ...list,
+    filtered: list.items,
     counts,
     nhom,
     setNhom,
-    loading,
-    error,
-    reload,
   };
 }

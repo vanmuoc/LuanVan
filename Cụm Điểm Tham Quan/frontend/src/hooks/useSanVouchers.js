@@ -1,38 +1,33 @@
 import { useCallback } from 'react';
 import { sanVoucherService } from '../services/san/sanVoucherService';
-import { useResourceList } from './useResourceList';
+import { useInfiniteList } from './useInfiniteList';
 
-/** CRUD mã giảm giá toàn sàn (cờ gửi thông báo chỉ áp dụng khi tạo mới). */
+/** CRUD mã giảm giá toàn sàn (cuộn-tải + chọn số dòng + nhảy trang). */
 export function useSanVouchers() {
-  const loader = useCallback(() => sanVoucherService.list(), []);
-  const { items, loading, error, reload } = useResourceList(loader);
-
-  const create = useCallback(
-    async (payload) => {
-      const res = await sanVoucherService.create(payload);
-      await reload({ silent: true });
-      return res;
-    },
-    [reload]
+  const loader = useCallback(
+    ({ page, pageSize }) => sanVoucherService.list({ page, pageSize }),
+    []
   );
+  const list = useInfiniteList(loader);
 
-  const update = useCallback(
-    async (ma, payload) => {
-      const res = await sanVoucherService.update(ma, payload);
-      await reload({ silent: true });
-      return res;
-    },
-    [reload]
-  );
+  const create = useCallback(async (payload) => {
+    const res = await sanVoucherService.create(payload);
+    list.reload();
+    return res;
+  }, [list]);
 
-  const remove = useCallback(
-    async (ma) => {
-      const res = await sanVoucherService.remove(ma);
-      await reload({ silent: true });
-      return res?.message;
-    },
-    [reload]
-  );
+  const update = useCallback(async (ma, payload) => {
+    const res = await sanVoucherService.update(ma, payload);
+    await list.refreshLoaded();
+    return res;
+  }, [list]);
 
-  return { items, loading, error, reload, create, update, remove };
+  const remove = useCallback(async (ma) => {
+    const res = await sanVoucherService.remove(ma);
+    if (list.items.length <= 1 && list.page > 1) list.goToPage(list.page - 1);
+    else await list.refreshLoaded();
+    return res?.message;
+  }, [list]);
+
+  return { ...list, create, update, remove };
 }

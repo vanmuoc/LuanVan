@@ -76,6 +76,27 @@ async function listPublic(khMa, kdlSlug = null) {
   };
 }
 
+async function listPublicPage(khMa, query = {}) {
+  const { page, pageSize, limit, offset } = parsePageParams(query);
+  const loai = query.loai === 'kdl' ? 'kdl' : 'san';
+  const kdlSlug = query.kdl_slug ? String(query.kdl_slug).trim() : '';
+  const targetKdlMa = kdlSlug ? decodeEntitySlug(kdlSlug) : null;
+  const [rows, soLuongSan, soLuongKdl, savedIds] = await Promise.all([
+    loai === 'kdl' ? model.listActiveKdl(targetKdlMa, limit, offset) : (targetKdlMa ? [] : model.listActiveSan(limit, offset)),
+    targetKdlMa ? 0 : model.countActiveSan(),
+    model.countActiveKdl(targetKdlMa),
+    khMa ? (loai === 'kdl' ? model.savedKdlIds(khMa) : model.savedSanIds(khMa)) : [],
+  ]);
+  const so_luong = { san: soLuongSan, kdl: soLuongKdl };
+  const setSaved = new Set(savedIds);
+  return {
+    loai,
+    items: rows.map((row) => decorate(row, loai, setSaved)),
+    meta: buildMeta(page, pageSize, so_luong[loai]),
+    so_luong,
+  };
+}
+
 async function purgeInvalid(khMa) {
   const [banSan, banKdl] = await Promise.all([model.listInvalidSan(khMa), model.listInvalidKdl(khMa)]);
   if (!banSan.length && !banKdl.length) return;
@@ -138,4 +159,4 @@ async function unsave(khMa, rawKind, voucherToken) {
   return { saved: false, message: `Đã bỏ lưu ${conf.label}` };
 }
 
-module.exports = { listPublic, listWallet, save, unsave };
+module.exports = { listPublic, listPublicPage, listWallet, save, unsave };

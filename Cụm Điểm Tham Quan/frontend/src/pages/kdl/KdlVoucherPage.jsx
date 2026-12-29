@@ -3,6 +3,7 @@ import { useKdlVouchers } from '../../hooks/useKdlVouchers';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
 import { CrudSection } from '../../components/common/CrudSection';
+import { ListFooter } from '../../components/common/ListFooter';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { formatDateTimeVN, toLocalInputVN } from '../../utils/formatters';
@@ -112,11 +113,12 @@ function toPayload(form) {
 }
 
 export default function KdlVoucherPage() {
-  const { items, loading, error, reload, create, update, remove } = useKdlVouchers();
+  const v = useKdlVouchers();
+  const { items, loading, error, reload, create, update, remove } = v;
   const toast = useToast();
 
-  if (loading) return <PageSkeleton rows={4} />;
-  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (loading && items.length === 0) return <PageSkeleton rows={4} />;
+  if (error && items.length === 0) return <ErrorState message={error.message} onRetry={reload} />;
 
   return (
     <div className="space-y-6">
@@ -143,6 +145,15 @@ export default function KdlVoucherPage() {
         cardView
         cardTone="accent"
         card={{ coverKey: 'mgg_kdl_hinhanh', descKey: 'mgg_kdl_mota' }}
+        totalCount={v.meta.total}
+        footer={items.length > 0 ? (
+          <ListFooter
+            sentinelRef={v.sentinelRef} page={v.page} pageSize={v.pageSize} meta={v.meta}
+            shown={items.length} loadingMore={v.loadingMore} hasMore={v.hasMore}
+            error={items.length > 0 ? error : null} onPageSize={v.setPageSize}
+            onGoto={v.goToPage} onRetry={v.loadMore} unit="mã giảm giá"
+          />
+        ) : null}
         onCreate={async (form) => {
           await create(toPayload(form));
         }}

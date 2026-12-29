@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, ChevronLeft, Eye, PenSquare, Save, Send } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, Eye, PenSquare } from 'lucide-react';
 import { useKdlDichVu } from '../../hooks/useKdlDichVu';
 import { useKdlDtq } from '../../hooks/useKdlDtq';
 import { useAuth } from '../../contexts/AuthContext';
@@ -10,10 +10,9 @@ import { ROUTES } from '../../constants/routes';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
 import { ErrorState } from '../../components/common/EmptyState';
 import { ProductEditorForm } from '../../components/kdl/ProductEditorForm';
+import { ProductEditorActionBar } from '../../components/kdl/ProductEditorActionBar';
 import { ProductLivePreview } from '../../components/kdl/ProductLivePreview';
-import { buildProductForm, buildProductPayload } from '../../utils/kdlProductForm';
-
-const giaOf = (row) => row.gdvkdl_gia ?? row.gtq_gia ?? '';
+import { buildBaselinePrices, buildProductForm, buildProductPayload } from '../../utils/kdlProductForm';
 
 function useFileUrls(files) {
   const [urls, setUrls] = useState([]);
@@ -23,15 +22,6 @@ function useFileUrls(files) {
     return () => next.forEach((u) => URL.revokeObjectURL(u));
   }, [files]);
   return urls;
-}
-
-function buildBaselinePrices(item) {
-  const map = {};
-  (item?.bang_gia || []).forEach((row) => {
-    const raw = giaOf(row);
-    map[`${row.dtv_ma}|${row.kgpvkdl_ma}`] = raw === '' ? '' : String(Math.round(Number(raw)));
-  });
-  return map;
 }
 
 function KdlProductEditorShell({ kind, api }) {
@@ -54,6 +44,7 @@ function KdlProductEditorShell({ kind, api }) {
   const [pageError, setPageError] = useState('');
   const [savingMode, setSavingMode] = useState('');
   const [mobileTab, setMobileTab] = useState('edit');
+  const [confirmInfoOpen, setConfirmInfoOpen] = useState(false);
   const formSnapshotRef = useRef(JSON.stringify(buildProductForm(kind, null)));
 
   const pendingImageUrls = useFileUrls(pendingImages);
@@ -67,15 +58,9 @@ function KdlProductEditorShell({ kind, api }) {
     let active = true;
     if (!id) {
       const empty = buildProductForm(kind, null);
-      setItem(null);
-      setForm(empty);
-      formSnapshotRef.current = JSON.stringify(empty);
-      setPriceValues({});
-      setPriceBaseline({});
-      setPendingImages([]);
-      setPendingVideos([]);
-      setPageLoading(false);
-      setPageError('');
+      setItem(null); setForm(empty); formSnapshotRef.current = JSON.stringify(empty);
+      setPriceValues({}); setPriceBaseline({}); setPendingImages([]); setPendingVideos([]);
+      setPageLoading(false); setPageError('');
       return () => { active = false; };
     }
     setPageLoading(true);
@@ -126,17 +111,56 @@ function KdlProductEditorShell({ kind, api }) {
     toast.success(msg || 'Đã xóa media');
   };
 
+  const changedPrices = useMemo(
+    () => Object.entries(priceValues).filter(([k, v]) => {
+      const clean = String(v ?? '').trim();
+      const [dtvMa, kgMa] = k.split('|');
+      return dtvMa && form.kg.includes(kgMa) && clean !== '' && clean !== (priceBaseline[k] ?? '');
+    }),
+    [priceValues, priceBaseline, form.kg]
+  );
+  const infoDirty = JSON.stringify(form) !== formSnapshotRef.current;
+  const canSubmit = !id || ['CHUA_GUI_DUYET', 'DA_TU_CHOI'].includes(item?.ttduyet_ma);
+
+  const applyPriceChanges = async (ma) => {
+    for (const [k, v] of changedPrices) {
+      const [dtv_ma, kgpvkdl_ma] = k.split('|');
+      await api.addGia(ma, { dtv_ma, kgpvkdl_ma, gia: String(v).trim() });
+    }
+    if (changedPrices.length > 0) {
+      const refreshed = await api.loadDetail(ma);
+      const nextBase = buildBaselinePrices(refreshed);
+      setItem(refreshed);
+      setPriceBaseline(nextBase);
+      setPriceValues({ ...nextBase });
+    }
+  };
+
+  const handleSavePrices = async () => {
+    if (!id) {
+      toast.error(`Vui lòng lưu ${label} trước khi lưu giá`);
+      return;
+    }
+    if (!changedPrices.length) {
+      toast.error('Chưa có mức giá nào thay đổi');
+      return;
+    }
+    setSavingMode('price');
+    try {
+      await applyPriceChanges(id);
+      toast.success('Đã cập nhật giá — khách thấy ngay, không cần duyệt lại');
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    } finally {
+      setSavingMode('');
+    }
+  };
+
   const handleSave = async (submitAfter = false) => {
     const formEl = document.getElementById('kdl-product-editor-form');
     if (formEl && !formEl.reportValidity()) return;
 
-    const infoDirty = !id || JSON.stringify(form) !== formSnapshotRef.current;
-    const changedPrices = Object.entries(priceValues).filter(([k, v]) => {
-      const clean = String(v ?? '').trim();
-      const [dtvMa, kgMa] = k.split('|');
-      return dtvMa && form.kg.includes(kgMa) && clean !== '' && clean !== (priceBaseline[k] ?? '');
-    });
-
+    const infoDirtyNow = !id || infoDirty;
     setSavingMode(submitAfter ? 'submit' : 'draft');
     let savedMa = id || null;
     try {
@@ -148,28 +172,19 @@ function KdlProductEditorShell({ kind, api }) {
         setPendingImages([]);
         setPendingVideos([]);
         formSnapshotRef.current = JSON.stringify(form);
-      } else if (infoDirty) {
+      } else if (infoDirtyNow) {
         const updated = await api.update(savedMa, base);
         setItem(updated);
         formSnapshotRef.current = JSON.stringify(form);
       }
 
-      for (const [k, v] of changedPrices) {
-        const [dtv_ma, kgpvkdl_ma] = k.split('|');
-        await api.addGia(savedMa, { dtv_ma, kgpvkdl_ma, gia: String(v).trim() });
-      }
-      if (changedPrices.length > 0) {
-        const refreshed = await api.loadDetail(savedMa);
-        const nextBase = buildBaselinePrices(refreshed);
-        setItem(refreshed);
-        setPriceBaseline(nextBase);
-        setPriceValues({ ...nextBase });
-      }
+      await applyPriceChanges(savedMa);
 
       if (!submitAfter) {
-        toast.success(id && !infoDirty && changedPrices.length > 0
-          ? 'Đã cập nhật bảng giá (giữ nguyên trạng thái duyệt)'
-          : `Đã lưu bản nháp ${label}`);
+        const onlyPrice = Boolean(id) && !infoDirtyNow;
+        toast.success(onlyPrice
+          ? 'Đã cập nhật giá — khách thấy ngay, không cần duyệt lại'
+          : `Đã lưu thay đổi ${label}`);
         navigate(listRoute);
         return;
       }
@@ -187,6 +202,14 @@ function KdlProductEditorShell({ kind, api }) {
     } finally {
       setSavingMode('');
     }
+  };
+
+  const requestSaveInfo = () => {
+    if (item?.ttduyet_ma === 'DA_DUYET') {
+      setConfirmInfoOpen(true);
+      return;
+    }
+    handleSave(false);
   };
 
   if (pageLoading || (!api.options && api.optionsLoading)) return <PageSkeleton rows={6} />;
@@ -219,7 +242,7 @@ function KdlProductEditorShell({ kind, api }) {
       {isApproved && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs sm:text-sm text-amber-800 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>Sản phẩm đang <strong>Đã duyệt</strong>. Nếu bạn chỉ sửa <strong>Bảng giá nhanh</strong> (không sửa thông tin/ảnh/video/khung giờ), trạng thái Đã duyệt sẽ được giữ nguyên.</span>
+          <span>Sản phẩm đang <strong>Đã duyệt</strong>. Bấm <strong>Lưu giá ngay</strong> để áp dụng bảng giá mới cho khách ngay mà không cần Sàn duyệt lại. Nếu sửa thông tin/ảnh/video/khung giờ, sản phẩm sẽ cần duyệt lại và tạm ẩn.</span>
         </div>
       )}
 
@@ -248,26 +271,24 @@ function KdlProductEditorShell({ kind, api }) {
         </div>
       </div>
 
-      <div className="sticky bottom-3 z-20 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-5 py-3 flex flex-wrap items-center justify-end gap-2.5 shadow-lg">
-        <Link to={listRoute} className="touch-target px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center">Hủy</Link>
-        <button type="button" disabled={busy} onClick={() => handleSave(false)} className="touch-target inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-brand-600 bg-white text-brand-700 hover:bg-brand-50 text-sm font-bold disabled:opacity-60">
-          <Save className="w-4 h-4" /><span>{savingMode === 'draft' ? 'Đang lưu...' : 'Lưu nháp'}</span>
-        </button>
-        <button type="button" disabled={busy} onClick={() => handleSave(true)} className="touch-target inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold disabled:opacity-60">
-          <Send className="w-4 h-4" /><span>{savingMode === 'submit' ? 'Đang gửi duyệt...' : 'Lưu & Gửi duyệt'}</span>
-        </button>
-      </div>
+      <ProductEditorActionBar
+        listRoute={listRoute} label={label} hasId={Boolean(id)} changedPricesCount={changedPrices.length}
+        isApproved={isApproved} infoDirty={infoDirty} canSubmit={canSubmit} busy={busy} savingMode={savingMode}
+        confirmOpen={confirmInfoOpen} onSavePrices={handleSavePrices} onRequestSaveInfo={requestSaveInfo}
+        onSubmitReview={() => handleSave(true)} onCancelConfirm={() => setConfirmInfoOpen(false)}
+        onConfirmSaveInfo={() => { setConfirmInfoOpen(false); handleSave(false); }}
+      />
     </div>
   );
 }
 
 export function KdlDichVuEditorPage() {
-  const api = useKdlDichVu();
+  const api = useKdlDichVu({ skipList: true });
   return <KdlProductEditorShell kind="dv" api={api} />;
 }
 
 export function KdlDtqEditorPage() {
-  const api = useKdlDtq();
+  const api = useKdlDtq({ skipList: true });
   return <KdlProductEditorShell kind="dtq" api={api} />;
 }
 

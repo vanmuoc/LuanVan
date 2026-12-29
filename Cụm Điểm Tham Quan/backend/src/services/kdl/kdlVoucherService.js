@@ -3,6 +3,7 @@ const { nextCode } = require('../../shared/utils/codeGenerator');
 const { withTransaction } = require('../../shared/utils/tx');
 const { notifyKh } = require('../../shared/services/notificationService');
 const { unlinkIfReplaced, unlinkLocalUpload } = require('../../shared/utils/uploadFiles');
+const { parsePageParams, buildMeta } = require('../../shared/utils/paging');
 const { AppError } = require('../../shared/errors/AppError');
 const { ERROR_CODES } = require('../../shared/errors/codes');
 
@@ -43,6 +44,12 @@ async function notifySavers(ma, row, client) {
 
 const listVouchers = (kdlMa) => model.listByKdl(kdlMa);
 
+async function listVouchersPage(kdlMa, query = {}) {
+  const { page, pageSize, limit, offset } = parsePageParams(query);
+  const [items, total] = await Promise.all([model.listByKdl(kdlMa, limit, offset), model.countByKdl(kdlMa)]);
+  return { items, meta: buildMeta(page, pageSize, total) };
+}
+
 async function createVoucher(kdlMa, payload) {
   return withTransaction(async (client) => {
     const ma = await nextCode('MGGKDL', 'magiamgiakhudulich', 'mgg_kdl_ma', 6, client);
@@ -80,4 +87,4 @@ async function deleteVoucher(kdlMa, ma) {
   return { deleted: true, message: 'Đã xóa mã giảm giá' };
 }
 
-module.exports = { listVouchers, createVoucher, updateVoucher, deleteVoucher };
+module.exports = { listVouchers, listVouchersPage, createVoucher, updateVoucher, deleteVoucher };

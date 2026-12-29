@@ -4,6 +4,7 @@ import { useKdlRefunds } from '../../hooks/useKdlRefunds';
 import { useToast } from '../../contexts/ToastContext';
 import { PageSkeleton } from '../common/PageSkeleton';
 import { EmptyState, ErrorState } from '../common/EmptyState';
+import { ListFooter } from '../common/ListFooter';
 import { RefundStatusBadge, REFUND_STATUS_TABS } from '../common/RefundStatusBadge';
 import { RefundVietQrProofModal } from '../common/RefundVietQrProofModal';
 import { formatCurrencyVND, formatDateTimeVN } from '../../utils/formatters';
@@ -31,9 +32,9 @@ export function KdlRefundListSection() {
         ))}
       </div>
 
-      {vm.error ? (
+      {vm.error && vm.items.length === 0 ? (
         <ErrorState message={vm.error.message} onRetry={vm.reload} />
-      ) : vm.loading ? (
+      ) : vm.loading && vm.items.length === 0 ? (
         <PageSkeleton rows={4} />
       ) : vm.items.length === 0 ? (
         <EmptyState
@@ -95,12 +96,21 @@ export function KdlRefundListSection() {
         </div>
       )}
 
-      {vm.meta.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <button type="button" disabled={vm.page <= 1} onClick={() => vm.setPage(vm.page - 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Trước</button>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">{vm.page}/{vm.meta.totalPages}</span>
-          <button type="button" disabled={vm.page >= vm.meta.totalPages} onClick={() => vm.setPage(vm.page + 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Sau</button>
-        </div>
+      {vm.items.length > 0 && (
+        <ListFooter
+          sentinelRef={vm.sentinelRef}
+          page={vm.page}
+          pageSize={vm.pageSize}
+          meta={vm.meta}
+          shown={vm.items.length}
+          loadingMore={vm.loadingMore}
+          hasMore={vm.hasMore}
+          error={vm.items.length > 0 ? vm.error : null}
+          onPageSize={vm.setPageSize}
+          onGoto={vm.goToPage}
+          onRetry={vm.loadMore}
+          unit="phiếu hoàn"
+        />
       )}
 
       <RefundVietQrProofModal

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Filter, MessageSquareMore } from 'lucide-react';
+import { Filter, MessageSquareMore } from 'lucide-react';
 import { useKdlReviews } from '../../hooks/useReviews';
 import { Stars } from '../../components/common/ReviewListSection';
 import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
+import { ListFooter } from '../../components/common/ListFooter';
 import { ReviewReplyModal } from '../../components/kdl/ReviewReplyModal';
 import { EmptyState, ErrorState } from '../../components/common/EmptyState';
 import { PageSkeleton } from '../../components/common/PageSkeleton';
@@ -36,7 +37,7 @@ function ReviewCard({ item, onReply }) {
         <div className="flex flex-wrap gap-2">
           {item.hinhanh && (
             <a href={resolveMediaUrl(item.hinhanh)} target="_blank" rel="noopener noreferrer">
-              <img src={resolveMediaUrl(item.hinhanh)} alt="Ảnh đánh giá" className="h-20 w-28 rounded-lg object-cover border border-slate-200" />
+              <img src={resolveMediaUrl(item.hinhanh)} alt="Ảnh đánh giá" loading="lazy" className="h-20 w-28 rounded-lg object-cover border border-slate-200" />
             </a>
           )}
           {item.video && <video src={resolveMediaUrl(item.video)} controls preload="metadata" className="h-20 w-32 rounded-lg bg-slate-900" />}
@@ -90,9 +91,9 @@ export default function KdlReviewsPage() {
         <span className="ml-auto text-xs font-semibold text-slate-500 tabular-nums">{r.meta.total} đánh giá</span>
       </div>
 
-      {r.loading ? (
+      {r.loading && r.items.length === 0 ? (
         <PageSkeleton rows={3} />
-      ) : r.error ? (
+      ) : r.error && r.items.length === 0 ? (
         <ErrorState message={r.error.message} onRetry={r.reload} />
       ) : r.items.length === 0 ? (
         <EmptyState icon={MessageSquareMore} title="Chưa có đánh giá phù hợp" description="Thử đổi bộ lọc hoặc chờ khách hàng gửi đánh giá sau khi hoàn thành đơn." />
@@ -102,12 +103,21 @@ export default function KdlReviewsPage() {
         </ul>
       )}
 
-      {r.meta.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-1">
-          <button type="button" disabled={r.page <= 1} onClick={() => r.setPage(r.page - 1)} className="rounded-lg border border-slate-300 p-1.5 text-slate-600 disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">{r.page}/{r.meta.totalPages}</span>
-          <button type="button" disabled={r.page >= r.meta.totalPages} onClick={() => r.setPage(r.page + 1)} className="rounded-lg border border-slate-300 p-1.5 text-slate-600 disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
-        </div>
+      {r.items.length > 0 && (
+        <ListFooter
+          sentinelRef={r.sentinelRef}
+          page={r.page}
+          pageSize={r.pageSize}
+          meta={r.meta}
+          shown={r.items.length}
+          loadingMore={r.loadingMore}
+          hasMore={r.hasMore}
+          error={r.items.length > 0 ? r.error : null}
+          onPageSize={r.setPageSize}
+          onGoto={r.goToPage}
+          onRetry={r.loadMore}
+          unit="đánh giá"
+        />
       )}
 
       <ReviewReplyModal
