@@ -1,6 +1,7 @@
 const express = require('express');
 const structureCtrl = require('../../controllers/kdl/kdlStructureController');
 const timeFeeCtrl = require('../../controllers/kdl/kdlTimeFeeController');
+const readinessCtrl = require('../../controllers/kdl/kdlProductReadinessController');
 const { validate } = require('../../middlewares/validate');
 const { createCatalogIconUploader, createNotificationUploader, withUpload } = require('../../middlewares/upload');
 const v = require('../../validators/kdl/kdlConfigValidator');
@@ -10,6 +11,8 @@ const iconUp = (field) => withUpload(createCatalogIconUploader('catalogs').singl
 const notifyUp = withUpload(
   createNotificationUploader('notifications').fields([{ name: 'images', maxCount: 6 }, { name: 'files', maxCount: 5 }])
 );
+
+router.get('/dieu-kien-san-pham', readinessCtrl.get);
 
 function mountStructure(basePath, kind, validatorFn, uploadMw = []) {
   const h = structureCtrl.handlersFor(kind);

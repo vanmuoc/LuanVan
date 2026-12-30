@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, ConciergeBell, Plus, Send, Tags } from 'lucide-react';
 import { useKdlDichVu } from '../../hooks/useKdlDichVu';
+import { useKdlProductReadiness } from '../../hooks/useKdlProductReadiness';
 import { useProductSchedule } from '../../hooks/useProductSchedule';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
@@ -15,6 +16,7 @@ import { EntityNewTabLink } from '../../components/common/EntityNewTabLink';
 import { PriceMatrixModal } from '../../components/kdl/PriceMatrixModal';
 import { DailyStockBatchModal } from '../../components/kdl/DailyStockBatchModal';
 import { PriceStockScheduleModal } from '../../components/kdl/PriceStockScheduleModal';
+import { ProductReadinessModal } from '../../components/kdl/ProductReadinessModal';
 
 const STATUS = {
   CHUA_GUI_DUYET: ['Chưa gửi duyệt', 'bg-slate-100 text-slate-600'],
@@ -46,19 +48,46 @@ export default function KdlDichVuPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const sched = useProductSchedule({ idKey: 'dvkdl_ma', loadDetail, listTon, addGia, addTon, updateSoVeToiDa });
+  const readiness = useKdlProductReadiness();
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [submitTarget, setSubmitTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [readinessOpen, setReadinessOpen] = useState(false);
+  const [readinessMode, setReadinessMode] = useState('create');
+  const [readinessMa, setReadinessMa] = useState(null);
 
   useEffect(() => {
     loadOptions().catch((err) => toast.error(toApiError(err).message));
   }, [loadOptions, toast]);
 
-  const openForm = (item) => {
-    if (item) navigate(`${ROUTES.KDL_DICH_VU}/${encodeURIComponent(item.dvkdl_ma)}/chinh-sua`);
-    else navigate(ROUTES.KDL_DICH_VU_NEW);
+  const openForm = async (item) => {
+    if (item) { navigate(`${ROUTES.KDL_DICH_VU}/${encodeURIComponent(item.dvkdl_ma)}/chinh-sua`); return; }
+    try {
+      const data = await readiness.check({ loai: 'dv' });
+      if (data.co_the_gui_duyet) { navigate(ROUTES.KDL_DICH_VU_NEW); return; }
+      setReadinessMode('create');
+      setReadinessMa(null);
+      setReadinessOpen(true);
+    } catch (err) {
+      // Không chặn oan khi preflight lỗi mạng: validator phía server vẫn bảo vệ.
+      toast.error(toApiError(err).message);
+      navigate(ROUTES.KDL_DICH_VU_NEW);
+    }
+  };
+
+  const openSubmitGate = async (item) => {
+    try {
+      const data = await readiness.check({ loai: 'dv', ma: item.dvkdl_ma });
+      if (data.co_the_gui_duyet) { setSubmitTarget(item); return; }
+      setReadinessMode('submit');
+      setReadinessMa(item.dvkdl_ma);
+      setReadinessOpen(true);
+    } catch (err) {
+      toast.error(toApiError(err).message);
+      setSubmitTarget(item);
+    }
   };
 
   const handleDelete = async () => {
@@ -124,7 +153,7 @@ export default function KdlDichVuPage() {
                   <Tags className="w-4 h-4" />
                 </button>
                 {['CHUA_GUI_DUYET', 'DA_TU_CHOI'].includes(item.ttduyet_ma) && (
-                  <button type="button" onClick={() => setSubmitTarget(item)} className={BTN_ICON} title="Gửi Sàn duyệt">
+                  <button type="button" onClick={() => openSubmitGate(item)} className={BTN_ICON} title="Gửi Sàn duyệt">
                     <Send className="w-4 h-4" />
                   </button>
                 )}
@@ -172,6 +201,20 @@ export default function KdlDichVuPage() {
 
       <ConfirmDialog open={Boolean(deleteTarget)} title="Xóa dịch vụ" message={`Bạn có chắc muốn xóa "${deleteTarget?.dvkdl_ten || ''}"?`} loading={deleting} onCancel={() => setDeleteTarget(null)} onConfirm={handleDelete} />
       <ConfirmDialog open={Boolean(submitTarget)} title="Gửi Sàn duyệt dịch vụ" message={`Gửi "${submitTarget?.dvkdl_ten || ''}" tới Sàn kiểm duyệt?`} confirmLabel="Gửi duyệt" danger={false} loading={submitting} onCancel={() => setSubmitTarget(null)} onConfirm={handleSubmitReview} />
+
+      <ProductReadinessModal
+        open={readinessOpen}
+        title={readinessMode === 'submit' ? 'Điều kiện gửi duyệt dịch vụ' : 'Điều kiện tạo dịch vụ'}
+        data={readiness.data}
+        loading={readiness.loading}
+        error={readiness.error}
+        onClose={() => setReadinessOpen(false)}
+        onRetry={() => readiness.check({ loai: 'dv', ma: readinessMa }).catch(() => {})}
+        onProceed={readinessMode === 'create' && readiness.data?.co_the_tao_nhap
+          ? () => { setReadinessOpen(false); navigate(ROUTES.KDL_DICH_VU_NEW); }
+          : undefined}
+        proceedLabel="Vẫn tạo nháp"
+      />
     </div>
   );
 }

@@ -205,14 +205,14 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 
 #### KDL-06 · Quản lý Dịch vụ
 - **Actor / Dữ liệu:** KDL · `dichvu_kdl`, `kdv_dichvu`, `hinhanhdvkdl`, `videodvkdl`, `dichvu_kdl` + giá/tồn
-- **API / UI:** `GET|POST /api/kdl/dich-vu`, `GET|PUT|DELETE /api/kdl/dich-vu/:ma`, `.../media`, `.../anh|video/:itemMa`, `.../gia`, `.../ton-ngay` · `/kdl/dich-vu`, `/kdl/dich-vu/tao-moi`, `/kdl/dich-vu/:id/chinh-sua` → `KdlDichVuPage.jsx`, `KdlProductEditorPage.jsx`
-- **Mô tả:** KDL tạo/sửa/xóa dịch vụ với mô tả, ảnh/video, danh mục nội bộ, ngành dịch vụ (**chỉ nút lá**) và **ít nhất 1 khu dịch vụ**. Trình soạn thảo gộp cả bảng giá và tồn vé theo ngày.
+- **API / UI:** `GET|POST /api/kdl/dich-vu`, `GET|PUT|DELETE /api/kdl/dich-vu/:ma`, `.../media`, `.../anh|video/:itemMa`, `.../gia`, `.../ton-ngay`, `GET /api/kdl/dieu-kien-san-pham?loai=dv` *(+ `&ma=` khi kiểm tra sản phẩm đã lưu)* · `/kdl/dich-vu`, `/kdl/dich-vu/tao-moi`, `/kdl/dich-vu/:id/chinh-sua` → `KdlDichVuPage.jsx`, `KdlProductEditorPage.jsx`
+- **Mô tả:** KDL tạo/sửa/xóa dịch vụ với mô tả, ảnh/video, danh mục nội bộ, ngành dịch vụ (**chỉ nút lá**) và **ít nhất 1 khu dịch vụ**. Trình soạn thảo gộp cả bảng giá và tồn vé theo ngày. **Ngay khi bấm `Thêm dịch vụ`** (và cả nút `Gửi duyệt` trên từng dòng), hệ thống gọi preflight để liệt kê toàn bộ điều kiện còn thiếu kèm nút mở đúng trang cấu hình, không đợi tạo xong mới báo.
 - **Quy tắc:** Mọi thay đổi **nội dung/hình ảnh** tự ghi log `CHUA_GUI_DUYET` (phải gửi duyệt lại); thêm/sửa **giá hoặc tồn không** làm mất trạng thái `DA_DUYET`; khu dịch vụ/khung giờ phải thuộc đúng KDL (nếu không `403`); ngành cha bị chặn `422`; tồn ngày không vượt số vé tối đa/ngày.
 - **Kiểm thử:** 100% — `slice_2C.test.js` 2C.1, 2C.5–2C.7, 2C.9, 2C.10.
 
 #### KDL-07 · Quản lý Điểm tham quan
 - **Actor / Dữ liệu:** KDL · `diem_tham_quan`, `hinhanhdtq`, `videodtq`, `danhmucdiemthamquan`, `giathamquan`, `dtq_tonngay`
-- **API / UI:** `GET|POST|PUT|DELETE /api/kdl/diem-tham-quan`, `.../media`, `.../gia`, `.../ton-ngay` · `/kdl/diem-tham-quan`, `/kdl/diem-tham-quan/tao-moi`, `/:id/chinh-sua`
+- **API / UI:** `GET|POST|PUT|DELETE /api/kdl/diem-tham-quan`, `.../media`, `.../gia`, `.../ton-ngay`, `GET /api/kdl/dieu-kien-san-pham?loai=dtq` *(+ `&ma=` khi kiểm tra sản phẩm đã lưu)* · `/kdl/diem-tham-quan`, `/kdl/diem-tham-quan/tao-moi`, `/:id/chinh-sua`
 - **Mô tả:** Tương tự dịch vụ nhưng mỗi điểm tham quan gắn **đúng 1 khu dịch vụ** và 1 danh mục điểm tham quan; có lượt xem/thích/mua và điểm sao trung bình hiển thị công khai.
 - **Quy tắc:** Cùng quy tắc reset duyệt như dịch vụ; `dtq_tonngay` dùng đúng cột `dtqton_sovetoida`; đổi khu dịch vụ không được phá dữ liệu lịch trình đã có; `kdl_ma` lấy từ token.
 - **Kiểm thử:** 100% — `slice_2C.test.js` 2C.2, 2C.8, 2C.9; `slice_2D.test.js` 2D.8.
@@ -473,7 +473,8 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 
 - **Actor:** KDL → Sàn.
 - **Mã tham gia:** `KDL-06`, `KDL-07` (nội dung), `KDL-09` (giá), `KDL-10` (tồn), `SAN-06`/`SAN-07` (bước duyệt).
-- **Tiền điều kiện:** Sản phẩm có ảnh, khung giờ và giá; KDL đã có **tài khoản SePay mặc định kèm secret**, **ít nhất 1 chính sách phí hủy**, và ngành dịch vụ đã có biểu phí.
+- **Tiền điều kiện:** Sản phẩm có ảnh, khung giờ và giá; KDL đã có **tài khoản SePay mặc định kèm secret**, **ít nhất 1 chính sách phí hủy**, và ngành dịch vụ đã có biểu phí (mốc `pcks_thoidiem <= NOW()`, **0% vẫn hợp lệ**).
+- **Kiểm tra trước:** `GET /api/kdl/dieu-kien-san-pham?loai=dv|dtq[&ma=]` trả `co_the_tao_nhap` / `co_the_gui_duyet` + danh sách điều kiện (`chan_tao` | `chan_gui_duyet`, `dat`, `hanh_dong`). FE dùng để cảnh báo ngay lúc mở form; BE dùng **cùng một module điều kiện** (`services/kdl/kdlReadinessConditions.js`) cho bước gửi duyệt nên thông điệp `422` khớp 100%.
 - **Sơ đồ:** `tạo/sửa sản phẩm → log CHUA_GUI_DUYET → bấm Gửi duyệt → log CHUA_DUYET + báo Sàn → Sàn duyệt`
 
 | # | Actor | Hành động | Kết quả |
@@ -485,8 +486,8 @@ KH ⇄ KDL ⇄ SAN: đánh giá → phản hồi → cảnh báo chất lượng
 | 5 | Công khai | Sau khi `DA_DUYET` | Sản phẩm xuất hiện ở tìm kiếm/chi tiết; thêm giá hoặc tồn về sau **không** làm mất trạng thái duyệt |
 
 - **Kết quả cuối:** Sản phẩm có log duyệt mới nhất `CHUA_DUYET` (chờ Sàn) hoặc `DA_DUYET` (được bán).
-- **Nhánh lỗi chính:** thiếu SePay mặc định / thiếu phí hủy / thiếu biểu phí ngành / thiếu ảnh–giờ–giá → `422` nêu rõ nhóm thiếu · gửi lặp khi đang chờ duyệt hoặc đã duyệt `409` · sản phẩm của KDL khác `403`.
-- **Kiểm thử:** 100% — `slice_2D.test.js` 2D.2–2D.5, 2D.9.
+- **Nhánh lỗi chính:** thiếu SePay mặc định / thiếu phí hủy / thiếu biểu phí ngành / thiếu ảnh–giờ–giá → `422` nêu rõ nhóm thiếu · gửi lặp khi đang chờ duyệt hoặc đã duyệt `409` · sản phẩm của KDL khác `403` · preflight `loai` không thuộc `dv|dtq` → `422`, `ma` của KDL khác → `404`.
+- **Kiểm thử:** 100% — `slice_2D.test.js` 2D.2–2D.5, 2D.9; `kdl_readiness.test.js` READY.1–READY.9.
 
 ### 5.6 · `KDL-11` — Đề xuất danh mục gốc lên Sàn
 

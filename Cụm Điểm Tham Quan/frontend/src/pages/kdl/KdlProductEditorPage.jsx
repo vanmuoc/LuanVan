@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronLeft, Eye, PenSquare } from 'lucide-react';
 import { useKdlDichVu } from '../../hooks/useKdlDichVu';
 import { useKdlDtq } from '../../hooks/useKdlDtq';
 import { useKdlPhiHuy } from '../../hooks/useKdlConfig';
+import { useKdlProductReadiness } from '../../hooks/useKdlProductReadiness';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { toApiError } from '../../config/http';
@@ -13,8 +14,11 @@ import { ErrorState } from '../../components/common/EmptyState';
 import { ProductEditorForm } from '../../components/kdl/ProductEditorForm';
 import { ProductEditorActionBar } from '../../components/kdl/ProductEditorActionBar';
 import { ProductLivePreview } from '../../components/kdl/ProductLivePreview';
+import { ProductReadinessBanner } from '../../components/kdl/ProductReadinessBanner';
+import { ProductReadinessModal } from '../../components/kdl/ProductReadinessModal';
 import { useKdlProductEditorSave } from '../../hooks/useKdlProductEditorSave';
 import { buildBaselinePrices, buildProductForm, getShiftKey } from '../../utils/kdlProductForm';
+import { buildLiveConditions, mergeConditions, summarizeConditions } from '../../utils/kdlReadiness';
 
 function useFileUrls(files) {
   const [urls, setUrls] = useState([]);
@@ -32,6 +36,7 @@ function KdlProductEditorShell({ kind, api }) {
   const toast = useToast();
   const { kdlSession } = useAuth();
   const phiHuy = useKdlPhiHuy();
+  const { data: readinessData, loading: readinessLoading, check: checkReadiness } = useKdlProductReadiness();
   const isDv = kind === 'dv';
   const label = isDv ? 'dịch vụ' : 'điểm tham quan';
   const listRoute = isDv ? ROUTES.KDL_DICH_VU : ROUTES.KDL_DIEM_THAM_QUAN;
@@ -48,6 +53,7 @@ function KdlProductEditorShell({ kind, api }) {
   const [savingMode, setSavingMode] = useState('');
   const [mobileTab, setMobileTab] = useState('edit');
   const [confirmInfoOpen, setConfirmInfoOpen] = useState(false);
+  const [readinessOpen, setReadinessOpen] = useState(false);
   const formSnapshotRef = useRef(JSON.stringify(buildProductForm(kind, null)));
 
   const pendingImageUrls = useFileUrls(pendingImages);
@@ -56,6 +62,11 @@ function KdlProductEditorShell({ kind, api }) {
   useEffect(() => {
     api.loadOptions().catch((err) => toast.error(toApiError(err).message));
   }, [api.loadOptions, toast]);
+
+  useEffect(() => {
+    // Preflight cấp KDL (khu dịch vụ, danh mục, webhook, phí hủy) + cấp sản phẩm khi sửa.
+    checkReadiness({ loai: kind, ma: id || undefined }).catch(() => {});
+  }, [checkReadiness, id, kind]);
 
   useEffect(() => {
     let active = true;
@@ -97,6 +108,15 @@ function KdlProductEditorShell({ kind, api }) {
     [form.khung_gio]
   );
 
+  const liveReadiness = useMemo(
+    () => buildLiveConditions({ kind, form, item, priceValues, pendingImages, options: api.options, selectedShifts }),
+    [kind, form, item, priceValues, pendingImages, api.options, selectedShifts]
+  );
+  const readinessItems = useMemo(
+    () => mergeConditions(readinessData?.danh_sach, liveReadiness),
+    [readinessData, liveReadiness]
+  );
+
   const handleSetPendingCover = (idx) => {
     if (idx <= 0 || idx >= pendingImages.length) return;
     const next = [...pendingImages];
@@ -126,6 +146,19 @@ function KdlProductEditorShell({ kind, api }) {
       setSavingMode, setConfirmInfoOpen,
     });
   const canSubmit = !id || ['CHUA_GUI_DUYET', 'DA_TU_CHOI'].includes(item?.ttduyet_ma);
+
+  const handleSubmitReview = async () => {
+    try {
+      const data = await checkReadiness({ loai: kind, ma: id || undefined });
+      const merged = mergeConditions(data?.danh_sach, liveReadiness);
+      if (summarizeConditions(merged).coTheGuiDuyet) { handleSave(true); return; }
+      setReadinessOpen(true);
+    } catch (err) {
+      // Fail-open: server vẫn chặn và trả đúng điều kiện còn thiếu.
+      toast.error(toApiError(err).message);
+      handleSave(true);
+    }
+  };
 
   if (pageLoading || (!api.options && api.optionsLoading)) return <PageSkeleton rows={6} />;
   if (pageError) return <ErrorState message={pageError} onRetry={() => navigate(listRoute)} />;
@@ -161,6 +194,14 @@ function KdlProductEditorShell({ kind, api }) {
         </div>
       )}
 
+      {canSubmit && (
+        <ProductReadinessBanner
+          items={readinessItems}
+          loading={readinessLoading && !readinessData}
+          onOpen={() => setReadinessOpen(true)}
+        />
+      )}
+
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-5 items-start">
         <form id="kdl-product-editor-form" onSubmit={(e) => { e.preventDefault(); handleSave(false); }} className={mobileTab === 'edit' ? 'block' : 'hidden xl:block'}>
           <ProductEditorForm
@@ -191,8 +232,19 @@ function KdlProductEditorShell({ kind, api }) {
         isApproved={isApproved} infoDirty={infoDirty} contentDirty={contentDirty} shiftDirty={shiftDirty} maxDirty={maxDirty}
         canSubmit={canSubmit} busy={busy} savingMode={savingMode}
         confirmOpen={confirmInfoOpen} onSavePrices={handleSavePrices} onRequestSaveInfo={requestSaveInfo}
-        onSubmitReview={() => handleSave(true)} onCancelConfirm={() => setConfirmInfoOpen(false)}
+        onSubmitReview={() => handleSubmitReview()} onCancelConfirm={() => setConfirmInfoOpen(false)}
         onConfirmSaveInfo={() => { setConfirmInfoOpen(false); handleSave(false); }}
+      />
+
+      <ProductReadinessModal
+        open={readinessOpen}
+        title={`Điều kiện gửi duyệt ${label}`}
+        data={readinessData}
+        extraItems={liveReadiness}
+        error=""
+        onClose={() => setReadinessOpen(false)}
+        onRetry={() => checkReadiness({ loai: kind, ma: id || undefined }).catch(() => {})}
+        secondary={{ label: 'Lưu nháp thay vì gửi duyệt', onClick: () => { setReadinessOpen(false); handleSave(false); } }}
       />
     </div>
   );

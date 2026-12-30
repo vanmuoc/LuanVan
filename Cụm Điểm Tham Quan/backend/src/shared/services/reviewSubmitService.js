@@ -1,4 +1,5 @@
 const reviewModel = require('../../models/kdl/productReviewModel');
+const readiness = require('../../services/kdl/kdlReadinessConditions');
 const notification = require('./notificationService');
 const { withTransaction } = require('../utils/tx');
 const { AppError } = require('../errors/AppError');
@@ -14,36 +15,21 @@ function fail(status, code, message) {
   return new AppError(code, status, message);
 }
 
+// Dùng chung bộ điều kiện với endpoint preflight để câu lỗi & cổng chặn không bao giờ lệch.
 async function assertKdlConfig(kdlMa) {
-  if (!(await reviewModel.countKdlSepayDefault(kdlMa))) {
-    throw fail(422, ERROR_CODES.VALIDATION_ERROR,
-      'Khu du lịch chưa cấu hình tài khoản nhận tiền SePay mặc định có Webhook Secret');
-  }
-  if (!(await reviewModel.countKdlCancelPolicy(kdlMa))) {
-    throw fail(422, ERROR_CODES.VALIDATION_ERROR,
-      'Khu du lịch chưa cấu hình chính sách phí hủy đơn');
-  }
+  const failed = (await readiness.kdlConfigConditions(kdlMa)).find((c) => !c.dat);
+  if (failed) throw fail(422, ERROR_CODES.VALIDATION_ERROR, failed.thong_diep_gui_duyet);
 }
 
 async function assertNganhFee(ndvMa) {
-  if (!(await reviewModel.countNganhFee(ndvMa))) {
-    throw fail(422, ERROR_CODES.VALIDATION_ERROR,
-      'Ngành dịch vụ này chưa được Sàn cấu hình % phí chiết khấu');
-  }
+  const cond = await readiness.nganhFeeCondition(ndvMa);
+  if (!cond.dat) throw fail(422, ERROR_CODES.VALIDATION_ERROR, cond.thong_diep_gui_duyet);
 }
 
 async function assertReady(kind, ma) {
-  const cfg = KINDS[kind];
-  const ready = await reviewModel[cfg.ready](ma);
-  if (!ready || !ready.so_anh) {
-    throw fail(422, ERROR_CODES.VALIDATION_ERROR, `Vui lòng thêm ít nhất 1 ảnh cho ${cfg.label} trước khi gửi duyệt`);
-  }
-  if (!ready.so_khung_gio) {
-    throw fail(422, ERROR_CODES.VALIDATION_ERROR, `Vui lòng chọn ít nhất 1 khung giờ đang bật cho ${cfg.label}`);
-  }
-  if (!ready.so_gia) {
-    throw fail(422, ERROR_CODES.VALIDATION_ERROR, `Vui lòng thêm ít nhất 1 mức giá cho ${cfg.label}`);
-  }
+  const ready = await reviewModel[KINDS[kind].ready](ma);
+  const failed = readiness.productConditions(kind, ready).find((c) => !c.dat);
+  if (failed) throw fail(422, ERROR_CODES.VALIDATION_ERROR, failed.thong_diep_gui_duyet);
 }
 
 async function submit(kind, kdlMa, product) {

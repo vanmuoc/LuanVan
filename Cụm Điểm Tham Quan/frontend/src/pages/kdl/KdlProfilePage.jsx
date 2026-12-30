@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Building2, Images, Landmark } from 'lucide-react';
 import { useKdlProfile } from '../../hooks/useKdlProfile';
 import { useDanhMucDiaChinh } from '../../hooks/useDanhMucDiaChinh';
@@ -36,8 +37,11 @@ export default function KdlProfilePage() {
     useDanhMucDiaChinh();
   const { updateProfileInSession } = useAuth();
   const toast = useToast();
+  const [searchParams] = useSearchParams();
 
-  const [tab, setTab] = useState('info');
+  const PROFILE_TABS = ['info', 'media', 'bank'];
+  const tabParam = searchParams.get('tab');
+  const [tab, setTab] = useState(PROFILE_TABS.includes(tabParam) ? tabParam : 'info');
   const [infoForm, setInfoForm] = useState({
     kdl_ten: '',
     kdl_mota: '',
