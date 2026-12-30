@@ -15,10 +15,9 @@ export function PriceMatrixModal({ open, detail, options, onClose, onSubmit }) {
   const [error, setError] = useState('');
 
   const rows = options?.dtv || [];
-  const kgIds = detail?.kgpvkdl_ma || [];
   const cols = useMemo(
-    () => (options?.khung_gio || []).filter((x) => kgIds.includes(x.kgpvkdl_ma)),
-    [options, kgIds.join('|')]
+    () => (detail?.khung_gio || []).filter((x) => x.kgpvkdl_trangthai !== false),
+    [detail?.khung_gio]
   );
   const feePct = useMemo(() => {
     const n = (options?.nganh || []).find((x) => x.ndv_ma === detail?.ndv_ma);

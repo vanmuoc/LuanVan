@@ -89,9 +89,11 @@ const listDanhMucDtq = (kdlMa) =>
 
 const listKhungGio = (kdlMa) =>
   rows(
-    `SELECT kgpvkdl_ma, kgpvkdl_ten, kgpvkdl_batdau, kgpvkdl_ketthuc
+    `SELECT DISTINCT ON (kgpvkdl_batdau, kgpvkdl_ketthuc)
+            to_char(kgpvkdl_batdau, 'HH24:MI') || '-' || to_char(kgpvkdl_ketthuc, 'HH24:MI') AS kgpvkdl_ma,
+            kgpvkdl_ten, kgpvkdl_batdau, kgpvkdl_ketthuc
      FROM khunggiophucvu WHERE kdl_ma = $1 AND kgpvkdl_trangthai = TRUE
-     ORDER BY kgpvkdl_batdau ASC`,
+     ORDER BY kgpvkdl_batdau ASC, kgpvkdl_ketthuc ASC, kgpvkdl_ma ASC`,
     [kdlMa]
   );
 

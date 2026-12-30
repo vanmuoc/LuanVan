@@ -45,8 +45,7 @@ async function addTon(req, res) {
   return created(res, data, data.message);
 }
 async function updateKhungGio(req, res) {
-  await service.updateKhungGio(kdlMa(req), req.params.ma, req.body.kgpvkdl_ma);
-  return ok(res, await service.getDiemThamQuan(kdlMa(req), req.params.ma), 'Đã cập nhật khung giờ');
+  return ok(res, await service.updateKhungGio(kdlMa(req), req.params.ma, req.body.khung_gio), 'Đã cập nhật khung giờ');
 }
 async function updateSoVeToiDa(req, res) {
   await service.updateSoVeToiDa(kdlMa(req), req.params.ma, req.body.sovetoida);

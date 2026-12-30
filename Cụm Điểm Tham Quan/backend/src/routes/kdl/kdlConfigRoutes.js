@@ -24,7 +24,7 @@ mountStructure('danh-muc-dich-vu', 'danh-muc-dich-vu', v.validateDanhMucDv, icon
 mountStructure('danh-muc-dtq', 'danh-muc-dtq', v.validateDanhMucDtq, iconUp('dmdtq_icon'));
 
 router.get('/khung-gio', timeFeeCtrl.listKhungGio);
-router.post('/khung-gio', validate(v.validateKhungGio), timeFeeCtrl.createKhungGio);
+router.post('/khung-gio', validate(v.validateCreateKhungGio), timeFeeCtrl.createKhungGio);
 router.put('/khung-gio/:kgMa', validate(v.validateKhungGio), timeFeeCtrl.updateKhungGio);
 router.delete('/khung-gio/:kgMa', timeFeeCtrl.deleteKhungGio);
 

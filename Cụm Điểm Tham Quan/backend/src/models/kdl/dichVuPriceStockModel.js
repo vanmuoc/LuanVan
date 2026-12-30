@@ -76,7 +76,7 @@ const insertGia = async (dvkdlMa, dtvMa, kgMa, gia, client = db) => {
 
 const existsKhungGioOfProduct = async (dvkdlMa, kgMa, client = db) => {
   const row = await one(
-    `SELECT 1 AS ok FROM khunggio_dvkdl WHERE dvkdl_ma = $1 AND kgpvkdl_ma = $2 LIMIT 1`,
+    `SELECT 1 AS ok FROM khunggiophucvu WHERE dvkdl_ma = $1 AND kgpvkdl_ma = $2 LIMIT 1`,
     [dvkdlMa, kgMa],
     client
   );

@@ -16,6 +16,7 @@ const dvAuto = require('../src/models/common/dvAutoStockModel');
 const dtqAuto = require('../src/models/common/dtqAutoStockModel');
 const dvModel = require('../src/models/kdl/dichVuKdlModel');
 const dtqModel = require('../src/models/kdl/diemThamQuanModel');
+const shiftModel = require('../src/models/kdl/kdlProductShiftModel');
 const dvPriceStock = require('../src/models/kdl/dichVuPriceStockModel');
 const dtqPriceStock = require('../src/models/kdl/dtqPriceStockModel');
 const publicDetailModel = require('../src/models/common/publicDetailModel');
@@ -96,21 +97,23 @@ test('AutoStock.2 Thêm đối tượng vé / đặt giá: tự khởi tạo t�
   assert.match(dtqCalls[1].sql, /ON CONFLICT \(dtq_ma, dtv_ma, kgpvkdl_ma, dtqton_ngay\) DO NOTHING/);
 });
 
-test('AutoStock.3 Thêm khung giờ mới cho DV & ĐTQ: replaceKhungGio tự phủ tồn = số tối đa cho các đối tượng vé của sản phẩm', async () => {
+test('AutoStock.3 Đồng bộ khung giờ riêng cho DV & ĐTQ: seedOwnerStock tự phủ tồn = số tối đa cho các đối tượng vé của sản phẩm', async () => {
   const dvSqls = [];
   const dtqSqls = [];
-  await dvModel.replaceKhungGio('DV000001', ['KG01', 'KG02'], fakeClient(dvSqls));
-  await dtqModel.replaceKhungGio('DTQ000001', ['KG01', 'KG03'], fakeClient(dtqSqls));
+  await shiftModel.seedOwnerStock('dv', 'DV000001', 90, fakeClient(dvSqls));
+  await shiftModel.seedOwnerStock('dtq', 'DTQ000001', 90, fakeClient(dtqSqls));
 
-  assert.equal(dvSqls.length, 3);
-  assert.match(dvSqls[2].sql, /INSERT INTO dvkdl_tonngay/);
-  assert.match(dvSqls[2].sql, /dv\.dvkdl_sovetoidatrongngay,\s*dv\.dvkdl_sovetoidatrongngay/);
-  assert.match(dvSqls[2].sql, /ON CONFLICT \(dtv_ma, dvkdl_ma, kgpvkdl_ma, dvkdlton_ngay\) DO NOTHING/);
+  assert.equal(dvSqls.length, 1);
+  assert.match(dvSqls[0].sql, /INSERT INTO dvkdl_tonngay/);
+  assert.match(dvSqls[0].sql, /JOIN khunggiophucvu k ON k\.dvkdl_ma = dv\.dvkdl_ma/);
+  assert.match(dvSqls[0].sql, /dv\.dvkdl_sovetoidatrongngay,\s*dv\.dvkdl_sovetoidatrongngay/);
+  assert.match(dvSqls[0].sql, /ON CONFLICT \(dtv_ma, dvkdl_ma, kgpvkdl_ma, dvkdlton_ngay\) DO NOTHING/);
 
-  assert.equal(dtqSqls.length, 3);
-  assert.match(dtqSqls[2].sql, /INSERT INTO dtq_tonngay/);
-  assert.match(dtqSqls[2].sql, /dtq\.dtq_sovetoidatrongngay,\s*dtq\.dtq_sovetoidatrongngay/);
-  assert.match(dtqSqls[2].sql, /ON CONFLICT \(dtq_ma, dtv_ma, kgpvkdl_ma, dtqton_ngay\) DO NOTHING/);
+  assert.equal(dtqSqls.length, 1);
+  assert.match(dtqSqls[0].sql, /INSERT INTO dtq_tonngay/);
+  assert.match(dtqSqls[0].sql, /JOIN khunggiophucvu k ON k\.dtq_ma = dtq\.dtq_ma/);
+  assert.match(dtqSqls[0].sql, /dtq\.dtq_sovetoidatrongngay,\s*dtq\.dtq_sovetoidatrongngay/);
+  assert.match(dtqSqls[0].sql, /ON CONFLICT \(dtq_ma, dtv_ma, kgpvkdl_ma, dtqton_ngay\) DO NOTHING/);
 });
 
 test('AutoStock.4 Sửa Số vé tối đa (updateMaxStock): cập nhật tồn từ thời điểm sửa về sau, giữ nguyên tồn cũ & giữ nguyên DA_DUYET', async () => {
@@ -169,21 +172,26 @@ test('AutoStock.5 Cập nhật tổng sản phẩm (PUT /:ma): chỉ sửa mô t
     ldvkql_ma: null,
     ndv_ma: 'NDV01',
     kdv_ma: ['KDV01'],
-    kgpvkdl_ma: ['KG01'],
+    khung_gio: [
+      { kgpvkdl_ma: 'KG01', kgpvkdl_ten: 'Ca sáng', kgpvkdl_batdau: '08:00:00', kgpvkdl_ketthuc: '12:00:00', kgpvkdl_trangthai: true },
+    ],
   };
   const commonPatches = () => [
     [db, 'connect', async () => fakeClient()],
     [guard, 'assertDanhMucDvOwnedByKdl', async () => {}],
     [guard, 'assertLeafNganhDichVu', async () => {}],
     [guard, 'assertKdvListOwnedByKdl', async () => {}],
-    [guard, 'assertKhungGioListOwnedByKdl', async () => {}],
     [dvModel, 'findDichVu', async () => ({ dvkdl_ma: 'DV01', dvkdl_ten: 'Vé cáp treo', dvkdl_sovetoidatrongngay: 100 })],
     [dvModel, 'updateDichVu', async () => ({ dvkdl_ma: 'DV01' })],
     [dvModel, 'replaceKdv', async () => {}],
-    [dvModel, 'replaceKhungGio', async () => {}],
     [dvModel, 'insertStatus', async () => {}],
     [dvModel, 'listKdvIds', async () => []],
-    [dvModel, 'listKhungGioIds', async () => []],
+    [dvModel, 'listKhungGio', async () => []],
+    [shiftModel, 'listOwnerShifts', async () => [
+      { kgpvkdl_ma: 'KG01', kgpvkdl_ten: 'Ca sáng', kgpvkdl_batdau: '08:00:00', kgpvkdl_ketthuc: '12:00:00', kgpvkdl_trangthai: true, da_phat_sinh_lich_trinh: false },
+    ]],
+    [shiftModel, 'updateByMa', async () => ({ kgpvkdl_ma: 'KG01' })],
+    [shiftModel, 'seedOwnerStock', async () => 0],
     [dvPriceStock, 'listAnh', async () => []],
     [dvPriceStock, 'listVideo', async () => []],
     [dvPriceStock, 'listGiaMoiNhat', async () => []],

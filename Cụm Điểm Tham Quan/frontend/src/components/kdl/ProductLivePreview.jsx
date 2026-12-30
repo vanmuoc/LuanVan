@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Eye, LayoutGrid, Smartphone } from 'lucide-react';
 import { ProductDetailView } from '../common/ProductDetailView';
 import { ProductCard } from '../common/ProductCard';
+import { getShiftKey } from '../../utils/kdlProductForm';
 import { calcCommissionBreakdown } from '../../utils/priceScheduleUtils';
 
 function normalizePolicy(policy) {
@@ -31,9 +32,14 @@ export function ProductLivePreview({
     const loai = (options?.loai || []).find((x) => x[isDv ? 'ldvkql_ma' : 'ldtq_ma'] === form.loai);
     const nganh = (options?.nganh || []).find((x) => x.ndv_ma === form.nganh);
     const firstKdv = (options?.kdv || []).find((x) => x.kdv_ma === form.kdv[0]);
-    const shifts = (options?.khung_gio || [])
-      .filter((kg) => form.kg.includes(kg.kgpvkdl_ma))
-      .map((kg) => ({ ma: kg.kgpvkdl_ma, ten: kg.kgpvkdl_ten, batdau: kg.kgpvkdl_batdau, ketthuc: kg.kgpvkdl_ketthuc }));
+    const shifts = (form.khung_gio || [])
+      .filter((kg) => kg.kgpvkdl_trangthai !== false)
+      .map((kg) => ({
+        ma: getShiftKey(kg),
+        ten: kg.kgpvkdl_ten || 'Khung giờ',
+        batdau: kg.kgpvkdl_batdau,
+        ketthuc: kg.kgpvkdl_ketthuc,
+      }));
 
     const savedImgs = (item?.hinh_anh || []).map((x, idx) => ({
       ma: isDv ? x.hadvkdl_ma : x.hadtq_ma,

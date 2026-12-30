@@ -29,7 +29,6 @@ async function assertRefs(kdlMa, payload) {
   await guard.assertDanhMucDvOwnedByKdl(payload.dmdvkdl_ma, kdlMa);
   await guard.assertLeafNganhDichVu(payload.ndv_ma);
   await guard.assertKdvListOwnedByKdl(payload.kdv_ma, kdlMa);
-  await guard.assertKhungGioListOwnedByKdl(payload.kgpvkdl_ma, kdlMa);
 }
 async function listDichVu(kdlMa, query = null) {
   if (!query || (!query.page && !query.pageSize)) return (await model.listDichVu(kdlMa)).map(enrich);
@@ -39,9 +38,9 @@ async function listDichVu(kdlMa, query = null) {
 }
 async function getDichVu(kdlMa, ma) {
   const row = requireFound(await model.findDichVu(ma, kdlMa));
-  const [kdv, kg, hinh_anh, video, bang_gia] = await Promise.all([
+  const [kdv, khung_gio, hinh_anh, video, bang_gia] = await Promise.all([
     model.listKdvIds(ma),
-    model.listKhungGioIds(ma),
+    model.listKhungGio(ma),
     priceStock.listAnh(ma),
     priceStock.listVideo(ma),
     priceStock.listGiaMoiNhat(ma),
@@ -49,38 +48,40 @@ async function getDichVu(kdlMa, ma) {
   return enrich({
     ...row,
     kdv_ma: kdv.map((x) => x.kdv_ma),
-    kgpvkdl_ma: kg.map((x) => x.kgpvkdl_ma),
+    khung_gio,
+    kgpvkdl_ma: khung_gio.filter((x) => x.kgpvkdl_trangthai !== false).map((x) => x.kgpvkdl_ma),
     hinh_anh, video, bang_gia,
   });
 }
 async function createDichVu(kdlMa, payload, files = null) {
   await assertRefs(kdlMa, payload);
   const uploaded = mediaHelper.normalizeUploadedFiles(files);
-  const ma = await withTransaction(async (client) => {
+  const { ma, temp_id_map } = await withTransaction(async (client) => {
     const dma = await nextCode('DV', 'dichvu_kdl', 'dvkdl_ma', 6, client);
     await model.insertDichVu(dma, payload, client);
     await model.replaceKdv(dma, payload.kdv_ma, client);
-    await model.replaceKhungGio(dma, payload.kgpvkdl_ma, client);
+    const synced = await shiftSaver.syncProductShifts('dv', kdlMa, dma, payload.khung_gio, client);
     await mediaHelper.appendProductMedia(priceStock, MEDIA, dma, uploaded, client);
     await model.insertStatus(dma, TT_CHUA_GUI, 'Tạo mới dịch vụ', client);
-    return dma;
+    return { ma: dma, temp_id_map: synced.temp_id_map };
   });
-  return getDichVu(kdlMa, ma);
+  return { ...(await getDichVu(kdlMa, ma)), temp_id_map };
 }
 
 async function updateDichVu(kdlMa, ma, payload, files = null) {
   const prev = requireFound(await model.findDichVu(ma, kdlMa));
   await assertRefs(kdlMa, payload);
   const uploaded = mediaHelper.normalizeUploadedFiles(files);
-  await withTransaction(async (client) => {
+  const { temp_id_map } = await withTransaction(async (client) => {
     await model.updateDichVu(ma, payload, client);
     await model.replaceKdv(ma, payload.kdv_ma, client);
-    await model.replaceKhungGio(ma, payload.kgpvkdl_ma, client);
+    const synced = await shiftSaver.syncProductShifts('dv', kdlMa, ma, payload.khung_gio, client);
     await autoStock.syncIfMaxChanged('dv', ma, prev.dvkdl_sovetoidatrongngay, payload.dvkdl_sovetoidatrongngay, client);
     await mediaHelper.appendProductMedia(priceStock, MEDIA, ma, uploaded, client);
     await model.insertStatus(ma, TT_CHUA_GUI, 'Cập nhật thông tin dịch vụ', client);
+    return synced;
   });
-  return getDichVu(kdlMa, ma);
+  return { ...(await getDichVu(kdlMa, ma)), temp_id_map };
 }
 async function deleteDichVu(kdlMa, ma) {
   requireFound(await model.findDichVu(ma, kdlMa));
@@ -163,7 +164,10 @@ async function addTon(kdlMa, ma, payload) {
   }
   return { so_ngay: inserted.length, message: `Đã mở bán tồn vé cho ${inserted.length} ngày` };
 }
-const updateKhungGio = (kdlMa, ma, kgIds) => shiftSaver.saveShifts('dv', kdlMa, ma, kgIds, model);
+const updateKhungGio = async (kdlMa, ma, shifts) => {
+  const { temp_id_map } = await shiftSaver.saveShifts('dv', kdlMa, ma, shifts, model);
+  return { ...(await getDichVu(kdlMa, ma)), temp_id_map };
+};
 const updateSoVeToiDa = (kdlMa, ma, sovetoida) => autoStock.updateMaxStock('dv', kdlMa, ma, sovetoida, model);
 const submitForReview = async (kdlMa, ma) => reviewSubmit.submit('dv', kdlMa, requireFound(await model.findDichVu(ma, kdlMa)));
 

@@ -85,17 +85,21 @@ test('errorHandler cleanupUploadedFiles: tự xóa file rác khi request lỗi',
   });
 });
 
-test('kdlProductValidator: parse được kdv_ma/kgpvkdl_ma gửi qua FormData (JSON string hoặc chuỗi đơn)', () => {
+test('kdlProductValidator: parse được kdv_ma/khung_gio gửi qua FormData (JSON string hoặc mảng)', () => {
+  const sampleShifts = JSON.stringify([
+    { temp_id: 'tmp_1', kgpvkdl_ten: 'Ca trưa', kgpvkdl_batdau: '11:00', kgpvkdl_ketthuc: '14:00' },
+  ]);
   const dv = validateDichVu({
     dvkdl_ten: 'Buffet trưa',
     dvkdl_sovetoidatrongngay: '50',
     dmdvkdl_ma: 'DMDV000001',
     ndv_ma: 'NDV000001',
     kdv_ma: JSON.stringify(['KDV000001', 'KDV000002']),
-    kgpvkdl_ma: 'KG000001',
+    khung_gio: sampleShifts,
   });
   assert.deepEqual(dv.kdv_ma, ['KDV000001', 'KDV000002']);
-  assert.deepEqual(dv.kgpvkdl_ma, ['KG000001']);
+  assert.equal(dv.khung_gio.length, 1);
+  assert.equal(dv.khung_gio[0].temp_id, 'tmp_1');
 
   const dtq = validateDiemThamQuan({
     dtq_ten: 'Vườn chim',
@@ -104,9 +108,10 @@ test('kdlProductValidator: parse được kdv_ma/kgpvkdl_ma gửi qua FormData (
     kdv_ma: 'KDV000001',
     ldtq_ma: 'LDTQ000001',
     ndv_ma: 'NDV000002',
-    kgpvkdl_ma: JSON.stringify(['KG000001']),
+    khung_gio: sampleShifts,
   });
-  assert.deepEqual(dtq.kgpvkdl_ma, ['KG000001']);
+  assert.equal(dtq.khung_gio.length, 1);
+  assert.equal(dtq.khung_gio[0].kgpvkdl_batdau, '11:00:00');
 });
 
 test('kdlProductMediaHelper: chuẩn hóa file upload & chặn link rỗng', () => {

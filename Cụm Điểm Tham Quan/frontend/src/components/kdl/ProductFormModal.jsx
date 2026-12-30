@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CenterModal } from '../common/CenterModal';
 import { CheckboxMultiSelect } from '../common/CheckboxMultiSelect';
 import { KdlProductMediaEditor } from './KdlProductMediaEditor';
+import { ProductInlineShiftsEditor } from './ProductInlineShiftsEditor';
 import { toApiError } from '../../config/http';
 import { buildProductForm, buildProductPayload } from '../../utils/kdlProductForm';
 
@@ -100,8 +101,8 @@ export function ProductFormModal({ open, kind, item, options, onClose, onSubmit,
         <Field label={isDv ? 'Khu dịch vụ (chọn nhiều) *' : 'Khu dịch vụ *'}>
           <CheckboxMultiSelect options={options?.kdv} value={form.kdv} onChange={(kdv) => setForm((p) => ({ ...p, kdv }))} optionValue="kdv_ma" optionLabel="kdv_ten" />
         </Field>
-        <Field label="Khung giờ phục vụ (chọn nhiều) *">
-          <CheckboxMultiSelect options={options?.khung_gio} value={form.kg} onChange={(kg) => setForm((p) => ({ ...p, kg }))} optionValue="kgpvkdl_ma" optionLabel="kgpvkdl_ten" />
+        <Field label="Khung giờ phục vụ riêng *">
+          <ProductInlineShiftsEditor shifts={form.khung_gio} onChange={(khung_gio) => setForm((p) => ({ ...p, khung_gio }))} />
         </Field>
         <KdlProductMediaEditor
           item={item}

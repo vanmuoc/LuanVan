@@ -8,8 +8,8 @@
 --   · Sự cố & hoàn tiền (3 bảng): yeucauxulysuco_dtq, minhchungsuco_ha_kdl, hoantien_kdl
 --   · Quyết toán & nhật ký SePay (3 bảng): phieutattoanphisan, phieutrogiagiamgiasan, giaodich_sepay
 --   · Đánh giá & yêu thích (5 bảng): danhgiaphucvukdl, danhgiakdl, danhgiadiemthamquan, thich_dvkdl, thich_dtq
---   · Sản phẩm điểm tham quan (7 bảng): diem_tham_quan, hinhanhdtq, videodtq, khunggio_dtq, giathamquan, dtq_tonngay, chitiet_ttd_dtq
---   · Sản phẩm dịch vụ (8 bảng): dichvu_kdl, kdv_dichvu, hinhanhdvkdl, videodvkdl, khunggio_dvkdl, gia_dvkdl, dvkdl_tonngay, chitiet_tt_duyet_dvkdl
+--   · Sản phẩm điểm tham quan (6 bảng): diem_tham_quan, hinhanhdtq, videodtq, giathamquan, dtq_tonngay, chitiet_ttd_dtq
+--   · Sản phẩm dịch vụ (7 bảng): dichvu_kdl, kdv_dichvu, hinhanhdvkdl, videodvkdl, gia_dvkdl, dvkdl_tonngay, chitiet_tt_duyet_dvkdl
 --   · Cấu trúc KDL (5 bảng): khudichvu, danhmucdv_kdl, danhmucdiemthamquan, khunggiophucvu, phuphihuydonkdl
 --   · Tài khoản KDL & Khách hàng (11 bảng): khudulich, khachhang, thongtinnhantien_kdl, thongtinnhantien_kh, hinhanhgioithieukdl, videogioithieukdl, dia_chi, kh_theodoi_kdl, kho_mggs_kh, kho_mggkdl_kh, magiamgiakhudulich
 --
@@ -62,21 +62,20 @@ DELETE FROM thongbao_kh_file;                 -- Thông báo (3 hộp thư)
 DELETE FROM thongbao_kh_hinh_anh;             -- Thông báo (3 hộp thư)
 DELETE FROM thongbao_kh;                      -- Thông báo (3 hộp thư)
 DELETE FROM khachhang;                        -- Tài khoản KDL & Khách hàng
-DELETE FROM khunggio_dtq;                     -- Sản phẩm điểm tham quan
 DELETE FROM chitiet_ttd_dtq;                  -- Sản phẩm điểm tham quan
 DELETE FROM dtq_tonngay;                      -- Sản phẩm điểm tham quan
 DELETE FROM giathamquan;                      -- Sản phẩm điểm tham quan
 DELETE FROM hinhanhdtq;                       -- Sản phẩm điểm tham quan
 DELETE FROM videodtq;                         -- Sản phẩm điểm tham quan
-DELETE FROM diem_tham_quan;                   -- Sản phẩm điểm tham quan
-DELETE FROM danhmucdiemthamquan;              -- Cấu trúc KDL
-DELETE FROM khunggio_dvkdl;                   -- Sản phẩm dịch vụ
 DELETE FROM chitiet_tt_duyet_dvkdl;           -- Sản phẩm dịch vụ
 DELETE FROM dvkdl_tonngay;                    -- Sản phẩm dịch vụ
 DELETE FROM gia_dvkdl;                        -- Sản phẩm dịch vụ
 DELETE FROM hinhanhdvkdl;                     -- Sản phẩm dịch vụ
 DELETE FROM kdv_dichvu;                       -- Sản phẩm dịch vụ
 DELETE FROM videodvkdl;                       -- Sản phẩm dịch vụ
+DELETE FROM khunggiophucvu;                   -- Cấu trúc KDL (khung giờ riêng từng sản phẩm)
+DELETE FROM diem_tham_quan;                   -- Sản phẩm điểm tham quan
+DELETE FROM danhmucdiemthamquan;              -- Cấu trúc KDL
 DELETE FROM dichvu_kdl;                       -- Sản phẩm dịch vụ
 DELETE FROM danhmucdv_kdl;                    -- Cấu trúc KDL
 DELETE FROM hinhanhgioithieukdl;              -- Tài khoản KDL & Khách hàng
@@ -89,7 +88,6 @@ DELETE FROM thongbao_kdl;                     -- Thông báo (3 hộp thư)
 DELETE FROM phieutrogiagiamgiasan;            -- Quyết toán & nhật ký SePay
 DELETE FROM thongtinnhantien_kdl;             -- Tài khoản KDL & Khách hàng
 DELETE FROM videogioithieukdl;                -- Tài khoản KDL & Khách hàng
-DELETE FROM khunggiophucvu;                   -- Cấu trúc KDL
 DELETE FROM phieutattoanphisan;               -- Quyết toán & nhật ký SePay
 DELETE FROM khudulich;                        -- Tài khoản KDL & Khách hàng
 DELETE FROM dia_chi;                          -- Tài khoản KDL & Khách hàng

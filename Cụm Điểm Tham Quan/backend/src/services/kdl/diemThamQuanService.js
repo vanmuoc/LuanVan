@@ -32,7 +32,6 @@ async function assertRefs(kdlMa, payload) {
   await guard.assertDanhMucDtqOwnedByKdl(payload.dmdtq_ma, kdlMa);
   await guard.assertLeafNganhDichVu(payload.ndv_ma);
   await guard.assertKdvListOwnedByKdl([payload.kdv_ma], kdlMa);
-  await guard.assertKhungGioListOwnedByKdl(payload.kgpvkdl_ma, kdlMa);
 }
 async function listDiemThamQuan(kdlMa, query = null) {
   if (!query || (!query.page && !query.pageSize)) return (await model.listDiemThamQuan(kdlMa)).map(enrich);
@@ -42,43 +41,45 @@ async function listDiemThamQuan(kdlMa, query = null) {
 }
 async function getDiemThamQuan(kdlMa, ma) {
   const row = requireFound(await model.findDiemThamQuan(ma, kdlMa));
-  const [kg, hinh_anh, video, bang_gia] = await Promise.all([
-    model.listKhungGioIds(ma),
+  const [khung_gio, hinh_anh, video, bang_gia] = await Promise.all([
+    model.listKhungGio(ma),
     priceStock.listAnh(ma),
     priceStock.listVideo(ma),
     priceStock.listGiaMoiNhat(ma),
   ]);
   return enrich({
     ...row,
-    kgpvkdl_ma: kg.map((x) => x.kgpvkdl_ma),
+    khung_gio,
+    kgpvkdl_ma: khung_gio.filter((x) => x.kgpvkdl_trangthai !== false).map((x) => x.kgpvkdl_ma),
     hinh_anh, video, bang_gia,
   });
 }
 async function createDiemThamQuan(kdlMa, payload, files = null) {
   await assertRefs(kdlMa, payload);
   const uploaded = mediaHelper.normalizeUploadedFiles(files);
-  const ma = await withTransaction(async (client) => {
+  const { ma, temp_id_map } = await withTransaction(async (client) => {
     const dma = await nextCode('DTQ', 'diem_tham_quan', 'dtq_ma', 6, client);
     await model.insertDiemThamQuan(dma, payload, client);
-    await model.replaceKhungGio(dma, payload.kgpvkdl_ma, client);
+    const synced = await shiftSaver.syncProductShifts('dtq', kdlMa, dma, payload.khung_gio, client);
     await mediaHelper.appendProductMedia(priceStock, MEDIA, dma, uploaded, client);
     await model.insertStatus(dma, TT_CHUA_GUI, 'Tạo mới điểm tham quan', client);
-    return dma;
+    return { ma: dma, temp_id_map: synced.temp_id_map };
   });
-  return getDiemThamQuan(kdlMa, ma);
+  return { ...(await getDiemThamQuan(kdlMa, ma)), temp_id_map };
 }
 async function updateDiemThamQuan(kdlMa, ma, payload, files = null) {
   const prev = requireFound(await model.findDiemThamQuan(ma, kdlMa));
   await assertRefs(kdlMa, payload);
   const uploaded = mediaHelper.normalizeUploadedFiles(files);
-  await withTransaction(async (client) => {
+  const { temp_id_map } = await withTransaction(async (client) => {
     await model.updateDiemThamQuan(ma, payload, client);
-    await model.replaceKhungGio(ma, payload.kgpvkdl_ma, client);
+    const synced = await shiftSaver.syncProductShifts('dtq', kdlMa, ma, payload.khung_gio, client);
     await autoStock.syncIfMaxChanged('dtq', ma, prev.dtq_sovetoidatrongngay, payload.dtq_sovetoidatrongngay, client);
     await mediaHelper.appendProductMedia(priceStock, MEDIA, ma, uploaded, client);
     await model.insertStatus(ma, TT_CHUA_GUI, 'Cập nhật thông tin điểm tham quan', client);
+    return synced;
   });
-  return getDiemThamQuan(kdlMa, ma);
+  return { ...(await getDiemThamQuan(kdlMa, ma)), temp_id_map };
 }
 async function deleteDiemThamQuan(kdlMa, ma) {
   requireFound(await model.findDiemThamQuan(ma, kdlMa));
@@ -158,7 +159,10 @@ async function addTon(kdlMa, ma, payload) {
   }
   return { so_ngay: inserted.length, message: `Đã mở bán tồn vé cho ${inserted.length} ngày` };
 }
-const updateKhungGio = (kdlMa, ma, kgIds) => shiftSaver.saveShifts('dtq', kdlMa, ma, kgIds, model);
+const updateKhungGio = async (kdlMa, ma, shifts) => {
+  const { temp_id_map } = await shiftSaver.saveShifts('dtq', kdlMa, ma, shifts, model);
+  return { ...(await getDiemThamQuan(kdlMa, ma)), temp_id_map };
+};
 const updateSoVeToiDa = (kdlMa, ma, sovetoida) => autoStock.updateMaxStock('dtq', kdlMa, ma, sovetoida, model);
 const submitForReview = async (kdlMa, ma) => reviewSubmit.submit('dtq', kdlMa, requireFound(await model.findDiemThamQuan(ma, kdlMa)));
 

@@ -96,16 +96,32 @@ test('FIX.2 Tồn vé ngày: bảo toàn snapshot sovetoida cũ, chặn 422 nế
   );
 });
 
-test('FIX.3 Xóa khung giờ đã có giá/tồn vé (so_phat_sinh_khac > 0) → tự động chuyển ngừng phục vụ', async () => {
+test('FIX.3 Xóa khung giờ: chưa phát sinh lịch trình → xóa cứng; đã phát sinh lịch trình → chuyển ngừng phục vụ', async () => {
+  let deleted = false;
   let deactivated = false;
   await withPatches(
     [
-      [timeFeeModel, 'findKhungGio', async () => ({ kgpvkdl_ma: 'KGPV000009' })],
-      [timeFeeModel, 'countKhungGioUsage', async () => ({ so_dv: 0, so_dtq: 0, so_phat_sinh_khac: 2 })],
-      [timeFeeModel, 'deactivateKhungGio', async () => { deactivated = true; return { kgpvkdl_trangthai: false }; }],
+      [timeFeeModel, 'findKhungGio', async () => ({ kgpvkdl_ma: 'KGPV000009', kgpvkdl_trangthai: true, dvkdl_ma: 'DV000001' })],
+      [timeFeeModel, 'countOtherActiveShifts', async () => 1],
+      [timeFeeModel, 'countItineraryUsage', async () => ({ so_dv: 0, so_dtq: 0 })],
+      [timeFeeModel, 'deleteKhungGio', async () => { deleted = true; return 1; }],
     ],
     async () => {
       const res = await timeFeeService.deleteKhungGio('KDL000001', 'KGPV000009');
+      assert.equal(res.deactivated, false);
+    }
+  );
+  assert.equal(deleted, true);
+
+  await withPatches(
+    [
+      [timeFeeModel, 'findKhungGio', async () => ({ kgpvkdl_ma: 'KGPV000010', kgpvkdl_trangthai: true, dvkdl_ma: 'DV000001' })],
+      [timeFeeModel, 'countOtherActiveShifts', async () => 1],
+      [timeFeeModel, 'countItineraryUsage', async () => ({ so_dv: 1, so_dtq: 0 })],
+      [timeFeeModel, 'deactivateKhungGio', async () => { deactivated = true; return { kgpvkdl_trangthai: false }; }],
+    ],
+    async () => {
+      const res = await timeFeeService.deleteKhungGio('KDL000001', 'KGPV000010');
       assert.equal(res.deactivated, true);
     }
   );

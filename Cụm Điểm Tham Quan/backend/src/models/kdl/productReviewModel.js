@@ -71,9 +71,8 @@ const readyDv = (ma, client = db) =>
   one(
     `SELECT
        (SELECT COUNT(*)::int FROM hinhanhdvkdl h WHERE h.dvkdl_ma = $1) AS so_anh,
-       (SELECT COUNT(*)::int FROM khunggio_dvkdl g
-          JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
-          WHERE g.dvkdl_ma = $1 AND k.kgpvkdl_trangthai = TRUE) AS so_khung_gio,
+       (SELECT COUNT(*)::int FROM khunggiophucvu k
+          WHERE k.dvkdl_ma = $1 AND k.kgpvkdl_trangthai = TRUE) AS so_khung_gio,
        (SELECT COUNT(*)::int FROM gia_dvkdl g WHERE g.dvkdl_ma = $1) AS so_gia`,
     [ma],
     client
@@ -83,9 +82,8 @@ const readyDtq = (ma, client = db) =>
   one(
     `SELECT
        (SELECT COUNT(*)::int FROM hinhanhdtq h WHERE h.dtq_ma = $1) AS so_anh,
-       (SELECT COUNT(*)::int FROM khunggio_dtq g
-          JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
-          WHERE g.dtq_ma = $1 AND k.kgpvkdl_trangthai = TRUE) AS so_khung_gio,
+       (SELECT COUNT(*)::int FROM khunggiophucvu k
+          WHERE k.dtq_ma = $1 AND k.kgpvkdl_trangthai = TRUE) AS so_khung_gio,
        (SELECT COUNT(*)::int FROM giathamquan g WHERE g.dtq_ma = $1) AS so_gia`,
     [ma],
     client

@@ -1,8 +1,8 @@
 import { Clock, FileText, FolderTree, Image as ImageIcon } from 'lucide-react';
 import { CheckboxMultiSelect } from '../common/CheckboxMultiSelect';
 import { KdlProductMediaEditor } from './KdlProductMediaEditor';
+import { ProductInlineShiftsEditor } from './ProductInlineShiftsEditor';
 import { ProductQuickPriceGrid } from './ProductQuickPriceGrid';
-import { formatShiftRange } from '../../utils/priceScheduleUtils';
 
 const INPUT =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none';
@@ -39,10 +39,6 @@ export function ProductEditorForm({
   const isDv = kind === 'dv';
   const label = isDv ? 'dịch vụ' : 'điểm tham quan';
   const set = (key) => (e) => onFormChange({ ...form, [key]: e.target.value });
-  const shiftOpts = (options?.khung_gio || []).map((kg) => ({
-    ...kg,
-    label_with_time: `${kg.kgpvkdl_ten} (${formatShiftRange(kg.kgpvkdl_batdau, kg.kgpvkdl_ketthuc)})`,
-  }));
   const feeText = Number(feePct || 0).toFixed(2).replace(/\.00$/, '');
 
   return (
@@ -114,8 +110,11 @@ export function ProductEditorForm({
             </select>
           </Field>
         )}
-        <Field label="Khung giờ phục vụ (chọn ít nhất 1) *">
-          <CheckboxMultiSelect options={shiftOpts} value={form.kg} onChange={(kg) => onFormChange({ ...form, kg })} optionValue="kgpvkdl_ma" optionLabel="label_with_time" minSelected={1} />
+        <Field label="Khung giờ phục vụ riêng của sản phẩm (ít nhất 1 khung giờ hoạt động) *">
+          <ProductInlineShiftsEditor
+            shifts={form.khung_gio}
+            onChange={(khung_gio) => onFormChange({ ...form, khung_gio })}
+          />
         </Field>
       </Card>
 

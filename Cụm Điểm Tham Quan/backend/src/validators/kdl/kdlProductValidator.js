@@ -1,5 +1,6 @@
 const { throwIfErrors, reqStr, optStr, validateDateISO } = require('../common/rules');
 const { buildDateRange } = require('../../shared/utils/dateRange');
+const { parseShiftCore } = require('./kdlConfigValidator');
 
 const MONEY_RE = /^\d{1,12}(\.\d{1,2})?$/;
 
@@ -50,6 +51,49 @@ function parseIdList(val, field, label, errors) {
   return ids;
 }
 
+function parseInlineShifts(val, errors) {
+  let raw = [];
+  if (Array.isArray(val)) raw = val;
+  else if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (trimmed) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        raw = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        errors.push({ field: 'khung_gio', message: 'Danh sách khung giờ phục vụ không hợp lệ' });
+        return [];
+      }
+    }
+  }
+  if (!raw.length) {
+    errors.push({ field: 'khung_gio', message: 'Vui lòng cấu hình ít nhất 1 khung giờ phục vụ' });
+    return [];
+  }
+  if (raw.length > 20) {
+    errors.push({ field: 'khung_gio', message: 'Chỉ được cấu hình tối đa 20 khung giờ phục vụ' });
+  }
+  const seenIds = new Set();
+  const list = raw.map((item, idx) => {
+    const obj = item && typeof item === 'object' ? item : {};
+    const prefix = `khung_gio[${idx}]`;
+    const core = parseShiftCore(obj, errors, prefix);
+    const kgpvkdl_ma = optStr(obj.kgpvkdl_ma, `${prefix}.kgpvkdl_ma`, 'Mã khung giờ', 50, errors);
+    const temp_id = optStr(obj.temp_id, `${prefix}.temp_id`, 'Định danh tạm khung giờ', 80, errors);
+    if (kgpvkdl_ma) {
+      if (seenIds.has(kgpvkdl_ma)) {
+        errors.push({ field: `${prefix}.kgpvkdl_ma`, message: 'Trùng mã khung giờ trong cùng danh sách' });
+      }
+      seenIds.add(kgpvkdl_ma);
+    }
+    return { kgpvkdl_ma: kgpvkdl_ma || null, temp_id: temp_id || null, ...core };
+  });
+  if (list.length > 0 && !list.some((s) => s.kgpvkdl_trangthai === true)) {
+    errors.push({ field: 'khung_gio', message: 'Sản phẩm phải có ít nhất 1 khung giờ đang hoạt động' });
+  }
+  return list;
+}
+
 function moneyStr(val, field, label, errors) {
   const raw = String(val ?? '').trim();
   if (!MONEY_RE.test(raw)) {
@@ -73,9 +117,9 @@ function validateDichVu(body = {}) {
   const ndv_ma = reqId(body.ndv_ma, 'ndv_ma', 'Ngành dịch vụ', errors);
   const ldvkql_ma = optStr(body.ldvkql_ma, 'ldvkql_ma', 'Loại dịch vụ', 50, errors);
   const kdv_ma = parseIdList(body.kdv_ma, 'kdv_ma', 'Khu dịch vụ', errors);
-  const kgpvkdl_ma = parseIdList(body.kgpvkdl_ma, 'kgpvkdl_ma', 'Khung giờ phục vụ', errors);
+  const khung_gio = parseInlineShifts(body.khung_gio, errors);
   throwIfErrors(errors);
-  return { dvkdl_ten, dvkdl_mota, dvkdl_sovetoidatrongngay, dmdvkdl_ma, ldvkql_ma, ndv_ma, kdv_ma, kgpvkdl_ma };
+  return { dvkdl_ten, dvkdl_mota, dvkdl_sovetoidatrongngay, dmdvkdl_ma, ldvkql_ma, ndv_ma, kdv_ma, khung_gio };
 }
 
 function validateDiemThamQuan(body = {}) {
@@ -92,19 +136,16 @@ function validateDiemThamQuan(body = {}) {
   const kdv_ma = reqId(body.kdv_ma, 'kdv_ma', 'Khu dịch vụ', errors);
   const ldtq_ma = reqId(body.ldtq_ma, 'ldtq_ma', 'Loại điểm tham quan', errors);
   const ndv_ma = reqId(body.ndv_ma, 'ndv_ma', 'Ngành dịch vụ', errors);
-  const kgpvkdl_ma = parseIdList(body.kgpvkdl_ma, 'kgpvkdl_ma', 'Khung giờ phục vụ', errors);
+  const khung_gio = parseInlineShifts(body.khung_gio, errors);
   throwIfErrors(errors);
-  return { dtq_ten, dtq_mota, dtq_sovetoidatrongngay, dmdtq_ma, kdv_ma, ldtq_ma, ndv_ma, kgpvkdl_ma };
+  return { dtq_ten, dtq_mota, dtq_sovetoidatrongngay, dmdtq_ma, kdv_ma, ldtq_ma, ndv_ma, khung_gio };
 }
 
 function validateKhungGioAssignment(body = {}) {
   const errors = [];
-  const kgpvkdl_ma = parseIdList(body.kgpvkdl_ma, 'kgpvkdl_ma', 'Khung giờ phục vụ', errors);
-  if (kgpvkdl_ma.length > 20) {
-    errors.push({ field: 'kgpvkdl_ma', message: 'Chỉ được chọn tối đa 20 khung giờ phục vụ' });
-  }
+  const khung_gio = parseInlineShifts(body.khung_gio, errors);
   throwIfErrors(errors);
-  return { kgpvkdl_ma };
+  return { khung_gio };
 }
 
 function validateSoVeToiDa(body = {}) {

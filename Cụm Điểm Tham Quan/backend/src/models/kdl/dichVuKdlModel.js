@@ -1,5 +1,4 @@
 const db = require('../../config/db');
-const dvAutoStock = require('../common/dvAutoStockModel');
 
 const rows = async (sql, params, client = db) => (await client.query(sql, params)).rows;
 const one = async (sql, params, client = db) => (await rows(sql, params, client))[0] || null;
@@ -21,7 +20,7 @@ const DV_FROM = `FROM dichvu_kdl dv
 const DV_LIST_COLS = `dv.dvkdl_ma, dv.dvkdl_ten, dv.dvkdl_mota, dv.dvkdl_sovetoidatrongngay,
   dv.dmdvkdl_ma, dm.dmdvkdl_ten, dv.ldvkql_ma, l.ldvkql_ten, dv.ndv_ma, n.ndv_ten,
   (SELECT COUNT(*)::int FROM kdv_dichvu k WHERE k.dvkdl_ma = dv.dvkdl_ma) AS so_khu,
-  (SELECT COUNT(*)::int FROM khunggio_dvkdl g WHERE g.dvkdl_ma = dv.dvkdl_ma) AS so_khung_gio,
+  (SELECT COUNT(*)::int FROM khunggiophucvu g WHERE g.dvkdl_ma = dv.dvkdl_ma) AS so_khung_gio,
   (SELECT COUNT(*)::int FROM hinhanhdvkdl h WHERE h.dvkdl_ma = dv.dvkdl_ma) AS so_anh,
   t.ttduyet_ma, t.ttduyet_ten, t.ct_tt_duyet_dvkdl_thoidiem`;
 
@@ -52,8 +51,16 @@ const findDichVu = (ma, kdlMa, client = db) => one(
 const listKdvIds = (dvkdlMa, client = db) =>
   rows(`SELECT kdv_ma FROM kdv_dichvu WHERE dvkdl_ma = $1 ORDER BY kdv_ma ASC`, [dvkdlMa], client);
 
-const listKhungGioIds = (dvkdlMa, client = db) =>
-  rows(`SELECT kgpvkdl_ma FROM khunggio_dvkdl WHERE dvkdl_ma = $1 ORDER BY kgpvkdl_ma ASC`, [dvkdlMa], client);
+const listKhungGio = (dvkdlMa, client = db) =>
+  rows(
+    `SELECT k.kgpvkdl_ma, k.kgpvkdl_ten, k.kgpvkdl_batdau, k.kgpvkdl_ketthuc,
+            k.kgpvkdl_mota, k.kgpvkdl_trangthai,
+            EXISTS (SELECT 1 FROM chitietlichtrinh_dvkdl c WHERE c.kgpvkdl_ma = k.kgpvkdl_ma) AS da_phat_sinh_lich_trinh
+     FROM khunggiophucvu k
+     WHERE k.dvkdl_ma = $1
+     ORDER BY k.kgpvkdl_batdau ASC, k.kgpvkdl_ma ASC`,
+    [dvkdlMa], client
+  );
 
 const insertDichVu = (ma, data, client = db) => one(
   `INSERT INTO dichvu_kdl (dvkdl_ma, dvkdl_ten, dvkdl_mota, dvkdl_sovetoidatrongngay,
@@ -84,12 +91,6 @@ const replaceKdv = async (dvkdlMa, ids = [], client = db) => {
   await run(`INSERT INTO kdv_dichvu (dvkdl_ma, kdv_ma) SELECT $1, k FROM unnest($2::varchar[]) AS k`, [dvkdlMa, ids], client);
 };
 
-const replaceKhungGio = async (dvkdlMa, ids = [], client = db) => {
-  await run(`DELETE FROM khunggio_dvkdl WHERE dvkdl_ma = $1`, [dvkdlMa], client);
-  await run(`INSERT INTO khunggio_dvkdl (dvkdl_ma, kgpvkdl_ma) SELECT $1, k FROM unnest($2::varchar[]) AS k`, [dvkdlMa, ids], client);
-  await dvAutoStock.seedShiftsWindow(dvkdlMa, 90, client);
-};
-
 const insertStatus = (dvkdlMa, ttduyetMa, noidung, client = db) => run(
   `INSERT INTO chitiet_tt_duyet_dvkdl (ct_tt_duyet_dvkdl_thoidiem, ct_tt_duyet_dvkdl_noidung, dvkdl_ma, ttduyet_ma)
    VALUES (NOW(), $3, $1, $2)`,
@@ -97,6 +98,6 @@ const insertStatus = (dvkdlMa, ttduyetMa, noidung, client = db) => run(
 );
 
 module.exports = {
-  listDichVu, listDichVuPage, countDichVu, findDichVu, listKdvIds, listKhungGioIds,
-  insertDichVu, updateDichVu, deleteDichVu, replaceKdv, replaceKhungGio, insertStatus,
+  listDichVu, listDichVuPage, countDichVu, findDichVu, listKdvIds, listKhungGio,
+  insertDichVu, updateDichVu, deleteDichVu, replaceKdv, insertStatus,
 };

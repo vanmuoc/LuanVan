@@ -70,7 +70,11 @@ function dvWhere(f, params) {
   }
   if (f.kgpvkdl_ma) {
     params.push(f.kgpvkdl_ma);
-    parts.push(`EXISTS (SELECT 1 FROM khunggio_dvkdl kg WHERE kg.dvkdl_ma = dv.dvkdl_ma AND kg.kgpvkdl_ma = $${params.length})`);
+    if (/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(String(f.kgpvkdl_ma))) {
+      parts.push(`EXISTS (SELECT 1 FROM khunggiophucvu k WHERE k.dvkdl_ma = dv.dvkdl_ma AND k.kgpvkdl_trangthai = TRUE AND to_char(k.kgpvkdl_batdau, 'HH24:MI') || '-' || to_char(k.kgpvkdl_ketthuc, 'HH24:MI') = $${params.length})`);
+    } else {
+      parts.push(`EXISTS (SELECT 1 FROM khunggiophucvu k WHERE k.dvkdl_ma = dv.dvkdl_ma AND k.kgpvkdl_trangthai = TRUE AND k.kgpvkdl_ma = $${params.length})`);
+    }
   }
   if (f.ngay) {
     params.push(f.ngay);
@@ -78,11 +82,11 @@ function dvWhere(f, params) {
     parts.push(`(
       EXISTS (SELECT 1 FROM dvkdl_tonngay ton WHERE ton.dvkdl_ma = dv.dvkdl_ma AND ton.dvkdlton_ngay = ${p} AND ton.dvkdlton_soluongton > 0)
       OR (${p} >= (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND dv.dvkdl_sovetoidatrongngay > 0 AND EXISTS (
-        SELECT 1 FROM khunggio_dvkdl kg JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
-        JOIN gia_dvkdl g ON g.dvkdl_ma = kg.dvkdl_ma AND g.kgpvkdl_ma = kg.kgpvkdl_ma
-        WHERE kg.dvkdl_ma = dv.dvkdl_ma AND k.kgpvkdl_trangthai = TRUE
+        SELECT 1 FROM khunggiophucvu k
+        JOIN gia_dvkdl g ON g.dvkdl_ma = k.dvkdl_ma AND g.kgpvkdl_ma = k.kgpvkdl_ma
+        WHERE k.dvkdl_ma = dv.dvkdl_ma AND k.kgpvkdl_trangthai = TRUE
           AND (${p} > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date OR k.kgpvkdl_ketthuc > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::time)
-          AND NOT EXISTS (SELECT 1 FROM dvkdl_tonngay t0 WHERE t0.dvkdl_ma = dv.dvkdl_ma AND t0.dtv_ma = g.dtv_ma AND t0.kgpvkdl_ma = kg.kgpvkdl_ma AND t0.dvkdlton_ngay = ${p})
+          AND NOT EXISTS (SELECT 1 FROM dvkdl_tonngay t0 WHERE t0.dvkdl_ma = dv.dvkdl_ma AND t0.dtv_ma = g.dtv_ma AND t0.kgpvkdl_ma = k.kgpvkdl_ma AND t0.dvkdlton_ngay = ${p})
       ))
     )`);
   }

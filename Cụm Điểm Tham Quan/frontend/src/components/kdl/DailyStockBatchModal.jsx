@@ -13,8 +13,8 @@ export function DailyStockBatchModal({ open, detail, options, prefill = null, on
   const [error, setError] = useState('');
 
   const kgOptions = useMemo(
-    () => (options?.khung_gio || []).filter((x) => (detail?.kgpvkdl_ma || []).includes(x.kgpvkdl_ma)),
-    [options, detail]
+    () => (detail?.khung_gio || []).filter((x) => x.kgpvkdl_trangthai !== false),
+    [detail?.khung_gio]
   );
   const maxDefault = detail?.dvkdl_sovetoidatrongngay ?? detail?.dtq_sovetoidatrongngay ?? '';
 

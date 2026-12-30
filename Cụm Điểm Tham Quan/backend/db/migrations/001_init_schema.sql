@@ -495,31 +495,12 @@ CREATE TABLE videogioithieukdl (
     CONSTRAINT fk_videogioithieukdl_kdl_ma FOREIGN KEY (kdl_ma) REFERENCES khudulich (kdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
--- @table: khunggiophucvu (KhungGioPhucVu)
--- @desc: Các ca/suất phục vụ linh hoạt trong ngày của từng KDL (vd: Ca sáng, Ca chiều, Suất tối, Cả ngày)
--- @owner: KDL (mỗi KDL tự quản lý riêng theo kdl_ma)
--- @access: PUBLIC=READ (ưu tiên kgpvkdl_trangthai=TRUE) | KDL=CRUD(self) | SAN=READ
--- @rules: Khung giờ gắn cho dịch vụ, điểm tham quan, bảng giá, tồn ngày và chi tiết lịch trình phải thuộc cùng kdl_ma. CẤM ca phục vụ qua đêm (bắt buộc kgpvkdl_ketthuc > kgpvkdl_batdau trong cùng 1 ngày).
--- @forbid: Không xóa cứng khi đã phát sinh lịch sử trong chitietlichtrinh_*; dùng kgpvkdl_trangthai = FALSE để tạm ngừng.
-CREATE TABLE khunggiophucvu (
-    kgpvkdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
-    kgpvkdl_ten VARCHAR(100) NOT NULL,
-    kgpvkdl_batdau TIME NOT NULL, -- Giờ bắt đầu phục vụ (giờ địa phương VN)
-    kgpvkdl_ketthuc TIME NOT NULL, -- Giờ kết thúc phục vụ (> kgpvkdl_batdau)
-    kgpvkdl_mota TEXT,
-    kgpvkdl_trangthai BOOLEAN NOT NULL, -- [DEFAULT=TRUE] Cờ bật/tắt ca phục vụ (không xóa cứng khi đã có đơn)
-    kdl_ma VARCHAR(50) NOT NULL,
-    CONSTRAINT pk_khunggiophucvu PRIMARY KEY (kgpvkdl_ma),
-    CONSTRAINT ck_khunggiophucvu_ketthuc_gt_batdau CHECK (kgpvkdl_ketthuc > kgpvkdl_batdau),
-    CONSTRAINT fk_khunggiophucvu_kdl_ma FOREIGN KEY (kdl_ma) REFERENCES khudulich (kdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT
-);
-
 -- @table: dichvu_kdl (DichVu_KDL)
 -- @desc: Dịch vụ do KDL cung cấp (vd: ăn uống, nghỉ dưỡng, vé show, ...)
 -- @owner: KDL (xác định qua danhmucdv_kdl.kdl_ma)
 -- @access: PUBLIC=READ (chỉ trạng thái duyệt='Đã Duyệt') | KDL=CRUD(self) | SAN=READ
 -- @lifecycle: Khi tạo: điền đủ thông tin trừ mã (tự sinh); luotxem/luotthich/luotmua = 0; phải chọn danhmucdv_kdl, nganhdichvu (nút lá), loaidichvukdl (tùy chọn NULL); tạo bản ghi chitiet_tt_duyet_dvkdl đầu tiên ở trạng thái 'Chưa gửi duyệt'.
--- @rules: Khung giờ phục vụ quản lý linh hoạt qua khunggiophucvu và khunggio_dvkdl. Khi tạo chọn được nhiều khu dịch vụ (kdv_dichvu) nhưng chỉ được chọn khu dịch vụ của chính KDL đang tạo.
+-- @rules: Khung giờ phục vụ thuộc riêng từng dịch vụ qua khunggiophucvu.dvkdl_ma. Khi tạo chọn được nhiều khu dịch vụ (kdv_dichvu) nhưng chỉ được chọn khu dịch vụ của chính KDL đang tạo.
 -- @triggers: Khi KH đặt đơn dịch vụ -> tăng dvkdl_luotmua; Khi KH xem chi tiết dịch vụ 30s -> tăng dvkdl_luotxem; Khi KH thích dịch vụ -> tăng dvkdl_luotthich (đồng bộ từ thich_dvkdl).
 CREATE TABLE dichvu_kdl (
     dvkdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
@@ -542,26 +523,12 @@ CREATE TABLE dichvu_kdl (
     CONSTRAINT fk_dichvu_kdl_ndv_ma FOREIGN KEY (ndv_ma) REFERENCES nganhdichvu (ndv_ma) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
--- @table: khunggio_dvkdl (Khung giờ hoạt động của dịch vụ)
--- @desc: Bảng nối n-n xác định dịch vụ hoạt động ở những khung giờ nào
--- @owner: KDL
--- @access: PUBLIC=READ | KDL=CRUD(self) | SAN=READ
--- @rules: dichvu_kdl và khunggiophucvu phải thuộc cùng một kdl_ma.
--- @triggers: Khi KDL tạo/cập nhật dịch vụ -> tự động tạo/cập nhật bản ghi khunggio_dvkdl. Khi KDL xóa dịch vụ -> tự động xóa bản ghi khunggio_dvkdl.
-CREATE TABLE khunggio_dvkdl (
-    dvkdl_ma VARCHAR(50) NOT NULL,
-    kgpvkdl_ma VARCHAR(50) NOT NULL,
-    CONSTRAINT pk_khunggio_dvkdl PRIMARY KEY (dvkdl_ma, kgpvkdl_ma),
-    CONSTRAINT fk_khunggio_dvkdl_dvkdl_ma FOREIGN KEY (dvkdl_ma) REFERENCES dichvu_kdl (dvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE,
-    CONSTRAINT fk_khunggio_dvkdl_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
-);
-
 -- @table: diem_tham_quan (DIEM_THAM_QUAN)
 -- @desc: Điểm tham quan thuộc KDL
 -- @owner: KDL (xác định qua danhmucdiemthamquan.kdl_ma)
 -- @access: PUBLIC=READ (chỉ trạng thái duyệt='Đã Duyệt') | KDL=CRUD(self) | SAN=READ
 -- @lifecycle: Tương tự dichvu_kdl — khi tạo: mã tự sinh; luotxem/luotthich/luotmua = 0; phải chọn danhmucdiemthamquan, khudichvu (của chính KDL mình), loaidiemthamquan, nganhdichvu (nút lá).
--- @rules: Khung giờ phục vụ quản lý linh hoạt qua khunggiophucvu và khunggio_dtq. Chỉ chọn khudichvu thuộc chính KDL đang tạo điểm tham quan.
+-- @rules: Khung giờ phục vụ thuộc riêng từng điểm tham quan qua khunggiophucvu.dtq_ma. Chỉ chọn khudichvu thuộc chính KDL đang tạo điểm tham quan.
 -- @triggers: Khi KH đặt đơn điểm tham quan -> tăng dtq_luotmua; Khi KH xem chi tiết điểm tham quan 30s -> tăng dtq_luotxem; Khi KH thích điểm tham quan -> tăng dtq_luotthich (đồng bộ từ thich_dtq).
 CREATE TABLE diem_tham_quan (
     dtq_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
@@ -586,18 +553,28 @@ CREATE TABLE diem_tham_quan (
     CONSTRAINT fk_diem_tham_quan_ndv_ma FOREIGN KEY (ndv_ma) REFERENCES nganhdichvu (ndv_ma) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
--- @table: khunggio_dtq (Khung giờ hoạt động của điểm tham quan)
--- @desc: Bảng nối n-n xác định điểm tham quan mở ở những khung giờ nào
--- @owner: KDL
--- @access: PUBLIC=READ | KDL=CRUD(self) | SAN=READ
--- @rules: diem_tham_quan và khunggiophucvu phải thuộc cùng một kdl_ma.
--- @triggers: Khi KDL tạo/cập nhật điểm tham quan -> tự động tạo/cập nhật bản ghi khunggio_dtq. Khi KDL xóa điểm tham quan -> tự động xóa bản ghi khunggio_dtq.
-CREATE TABLE khunggio_dtq (
-    dtq_ma VARCHAR(50) NOT NULL,
-    kgpvkdl_ma VARCHAR(50) NOT NULL,
-    CONSTRAINT pk_khunggio_dtq PRIMARY KEY (dtq_ma, kgpvkdl_ma),
-    CONSTRAINT fk_khunggio_dtq_dtq_ma FOREIGN KEY (dtq_ma) REFERENCES diem_tham_quan (dtq_ma) ON UPDATE CASCADE ON DELETE CASCADE,
-    CONSTRAINT fk_khunggio_dtq_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
+-- @table: khunggiophucvu (KhungGioPhucVu)
+-- @desc: Các ca/suất phục vụ riêng biệt của từng Dịch vụ hoặc từng Điểm tham quan trong KDL
+-- @owner: KDL (mỗi khung giờ thuộc riêng đúng 1 dichvu_kdl HOẶC đúng 1 diem_tham_quan cùng kdl_ma)
+-- @access: PUBLIC=READ (ưu tiên kgpvkdl_trangthai=TRUE) | KDL=CRUD(self) | SAN=READ
+-- @rules: Bắt buộc (dvkdl_ma IS NOT NULL XOR dtq_ma IS NOT NULL). CẤM ca phục vụ qua đêm (kgpvkdl_ketthuc > kgpvkdl_batdau).
+-- @forbid: Không xóa cứng và không đổi giờ bắt đầu/kết thúc khi đã phát sinh lịch sử trong chitietlichtrinh_*; dùng kgpvkdl_trangthai = FALSE để tạm ngừng.
+CREATE TABLE khunggiophucvu (
+    kgpvkdl_ma VARCHAR(50) NOT NULL, -- [AUTO] Ẩn trên UI, không cho sửa
+    kgpvkdl_ten VARCHAR(100) NOT NULL,
+    kgpvkdl_batdau TIME NOT NULL, -- Giờ bắt đầu phục vụ (giờ địa phương VN)
+    kgpvkdl_ketthuc TIME NOT NULL, -- Giờ kết thúc phục vụ (> kgpvkdl_batdau)
+    kgpvkdl_mota TEXT,
+    kgpvkdl_trangthai BOOLEAN NOT NULL, -- [DEFAULT=TRUE] Cờ bật/tắt ca phục vụ (không xóa cứng khi đã có đơn)
+    kdl_ma VARCHAR(50) NOT NULL,
+    dvkdl_ma VARCHAR(50),
+    dtq_ma VARCHAR(50),
+    CONSTRAINT pk_khunggiophucvu PRIMARY KEY (kgpvkdl_ma),
+    CONSTRAINT ck_khunggiophucvu_ketthuc_gt_batdau CHECK (kgpvkdl_ketthuc > kgpvkdl_batdau),
+    CONSTRAINT ck_khunggiophucvu_chusohuu_xor CHECK ((dvkdl_ma IS NOT NULL AND dtq_ma IS NULL) OR (dvkdl_ma IS NULL AND dtq_ma IS NOT NULL)),
+    CONSTRAINT fk_khunggiophucvu_kdl_ma FOREIGN KEY (kdl_ma) REFERENCES khudulich (kdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_khunggiophucvu_dvkdl_ma FOREIGN KEY (dvkdl_ma) REFERENCES dichvu_kdl (dvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_khunggiophucvu_dtq_ma FOREIGN KEY (dtq_ma) REFERENCES diem_tham_quan (dtq_ma) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- @table: lichtrinh (LichTrinh)
@@ -802,7 +779,7 @@ CREATE TABLE dvkdl_tonngay (
     CONSTRAINT ck_dvkdl_tonngay_dvkdlton_sovetoidatrongngay CHECK (dvkdlton_sovetoidatrongngay >= 0),
     CONSTRAINT fk_dvkdl_tonngay_dtv_ma FOREIGN KEY (dtv_ma) REFERENCES doi_tuong_ve (dtv_ma) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_dvkdl_tonngay_dvkdl_ma FOREIGN KEY (dvkdl_ma) REFERENCES dichvu_kdl (dvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE,
-    CONSTRAINT fk_dvkdl_tonngay_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT
+    CONSTRAINT fk_dvkdl_tonngay_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- @table: gia_dvkdl (Gia_DVKDL)
@@ -820,7 +797,7 @@ CREATE TABLE gia_dvkdl (
     CONSTRAINT ck_gia_dvkdl_gdvkdl_gia CHECK (gdvkdl_gia >= 0),
     CONSTRAINT fk_gia_dvkdl_dtv_ma FOREIGN KEY (dtv_ma) REFERENCES doi_tuong_ve (dtv_ma) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_gia_dvkdl_dvkdl_ma FOREIGN KEY (dvkdl_ma) REFERENCES dichvu_kdl (dvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE,
-    CONSTRAINT fk_gia_dvkdl_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT
+    CONSTRAINT fk_gia_dvkdl_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- @table: hinhanhdvkdl (HinhAnhDVKDL)
@@ -913,7 +890,7 @@ CREATE TABLE dtq_tonngay (
     CONSTRAINT ck_dtq_tonngay_dtqton_soluongton CHECK (dtqton_soluongton >= 0),
     CONSTRAINT fk_dtq_tonngay_dtq_ma FOREIGN KEY (dtq_ma) REFERENCES diem_tham_quan (dtq_ma) ON UPDATE CASCADE ON DELETE CASCADE,
     CONSTRAINT fk_dtq_tonngay_dtv_ma FOREIGN KEY (dtv_ma) REFERENCES doi_tuong_ve (dtv_ma) ON UPDATE CASCADE ON DELETE RESTRICT,
-    CONSTRAINT fk_dtq_tonngay_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT
+    CONSTRAINT fk_dtq_tonngay_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- @table: giathamquan (GiaThamQuan)
@@ -931,7 +908,7 @@ CREATE TABLE giathamquan (
     CONSTRAINT ck_giathamquan_gtq_gia CHECK (gtq_gia >= 0),
     CONSTRAINT fk_giathamquan_dtq_ma FOREIGN KEY (dtq_ma) REFERENCES diem_tham_quan (dtq_ma) ON UPDATE CASCADE ON DELETE CASCADE,
     CONSTRAINT fk_giathamquan_dtv_ma FOREIGN KEY (dtv_ma) REFERENCES doi_tuong_ve (dtv_ma) ON UPDATE CASCADE ON DELETE RESTRICT,
-    CONSTRAINT fk_giathamquan_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE RESTRICT
+    CONSTRAINT fk_giathamquan_kgpvkdl_ma FOREIGN KEY (kgpvkdl_ma) REFERENCES khunggiophucvu (kgpvkdl_ma) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
 -- @table: hinhanhdtq (HinhAnhDTQ)
@@ -1437,8 +1414,8 @@ CREATE INDEX idx_thongbao_san_stmdtdl_ma ON thongbao_san (stmdtdl_ma);
 CREATE INDEX idx_thongbao_san_file_tbs_ma ON thongbao_san_file (tbs_ma);
 CREATE INDEX idx_thongbao_san_hinh_anh_tbs_ma ON thongbao_san_hinh_anh (tbs_ma);
 CREATE INDEX idx_khunggiophucvu_kdl_ma ON khunggiophucvu (kdl_ma);
-CREATE INDEX idx_khunggio_dvkdl_kgpvkdl_ma ON khunggio_dvkdl (kgpvkdl_ma);
-CREATE INDEX idx_khunggio_dtq_kgpvkdl_ma ON khunggio_dtq (kgpvkdl_ma);
+CREATE INDEX idx_khunggiophucvu_dvkdl_ma ON khunggiophucvu (dvkdl_ma);
+CREATE INDEX idx_khunggiophucvu_dtq_ma ON khunggiophucvu (dtq_ma);
 CREATE INDEX idx_dvkdl_tonngay_kgpvkdl_ma ON dvkdl_tonngay (kgpvkdl_ma);
 CREATE INDEX idx_gia_dvkdl_kgpvkdl_ma ON gia_dvkdl (kgpvkdl_ma);
 CREATE INDEX idx_dtq_tonngay_kgpvkdl_ma ON dtq_tonngay (kgpvkdl_ma);

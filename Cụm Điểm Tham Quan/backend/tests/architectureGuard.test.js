@@ -159,7 +159,7 @@ test('Guard 2: Ranh giới phụ thuộc 1 chiều & Cô lập Component giữa 
 
 test('Guard 3: Đối chiếu tự động Tên Bảng & Bẫy Tên Cột SQL với 001_init_schema.sql (NO-FAB)', () => {
   const { validTables, validColumns } = parseSchemaIdentifiers();
-  assert.equal(validTables.size, 75, 'Schema chuẩn phải có đúng 75 bảng');
+  assert.equal(validTables.size, 73, 'Schema chuẩn phải có đúng 73 bảng');
 
   const SQL_FUNC_WHITELIST = new Set([
     'unnest', 'generate_series', 'values', 'lateral', 'only', 'json_to_recordset', 'jsonb_to_recordset',
@@ -229,7 +229,7 @@ test('Guard 3: Đối chiếu tự động Tên Bảng & Bẫy Tên Cột SQL v�
 
         assert.ok(
           validTables.has(tbl),
-          `${rel}: Bảng SQL "${tbl}" không tồn tại trong 001_init_schema.sql (75 bảng chuẩn)`
+          `${rel}: Bảng SQL "${tbl}" không tồn tại trong 001_init_schema.sql (73 bảng chuẩn)`
         );
       }
 

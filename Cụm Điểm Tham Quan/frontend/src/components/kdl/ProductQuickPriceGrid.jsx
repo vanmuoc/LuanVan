@@ -1,5 +1,6 @@
 import { Tags } from 'lucide-react';
 import { formatCurrencyVND } from '../../utils/formatters';
+import { getShiftKey } from '../../utils/kdlProductForm';
 import { calcCommissionBreakdown, formatShiftRange } from '../../utils/priceScheduleUtils';
 
 const INPUT =
@@ -45,14 +46,17 @@ export function ProductQuickPriceGrid({
             <thead className="bg-slate-50 text-slate-700">
               <tr>
                 <th className="px-3 py-2 text-left font-bold whitespace-nowrap">Đối tượng vé</th>
-                {selectedShifts.map((kg) => (
-                  <th key={kg.kgpvkdl_ma} className="px-3 py-2 text-left whitespace-nowrap">
-                    <p className="font-bold text-slate-800 text-xs">{kg.kgpvkdl_ten}</p>
-                    <p className="text-[11px] font-normal text-slate-500">
-                      {formatShiftRange(kg.kgpvkdl_batdau, kg.kgpvkdl_ketthuc)}
-                    </p>
-                  </th>
-                ))}
+                {selectedShifts.map((kg) => {
+                  const sk = kg.shift_key || getShiftKey(kg);
+                  return (
+                    <th key={sk} className="px-3 py-2 text-left whitespace-nowrap">
+                      <p className="font-bold text-slate-800 text-xs">{kg.kgpvkdl_ten || 'Khung giờ mới'}</p>
+                      <p className="text-[11px] font-normal text-slate-500">
+                        {formatShiftRange(kg.kgpvkdl_batdau, kg.kgpvkdl_ketthuc)}
+                      </p>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -62,7 +66,8 @@ export function ProductQuickPriceGrid({
                     {dtv.dtv_ten}
                   </td>
                   {selectedShifts.map((kg) => {
-                    const k = `${dtv.dtv_ma}|${kg.kgpvkdl_ma}`;
+                    const sk = kg.shift_key || getShiftKey(kg);
+                    const k = `${dtv.dtv_ma}|${sk}`;
                     const val = values[k] ?? '';
                     const bd = calcCommissionBreakdown(val, feePct);
                     const changed = String(val).trim() !== '' && String(val).trim() !== (baseline[k] ?? '');

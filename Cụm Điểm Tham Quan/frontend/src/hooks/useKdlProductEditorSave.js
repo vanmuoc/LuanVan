@@ -1,37 +1,33 @@
 import { useMemo } from 'react';
 import { toApiError } from '../config/http';
-import { buildBaselinePrices, buildProductPayload } from '../utils/kdlProductForm';
+import { buildBaselinePrices, buildProductForm, buildProductPayload, getShiftKey, serializeKhungGioPayload, validateShiftsClient } from '../utils/kdlProductForm';
 
-const stripOps = (form) => JSON.stringify({ ...form, kg: [], sove: '' });
-const normKg = (ids = []) => [...ids].sort().join('|');
+const stripOps = (f) => JSON.stringify({ ...f, khung_gio: [], sove: '' });
+const normShifts = (list = []) => JSON.stringify(serializeKhungGioPayload(list));
 const normInt = (val) => String(val ?? '').trim();
-const pickActive = (ids, active) => (active ? ids.filter((x) => active.includes(x)) : ids);
 
-/** Điều phối lưu sản phẩm: nội dung đi luồng duyệt; khung giờ, số vé tối đa và giá lưu ngay. */
 export function useKdlProductEditorSave({
   kind, api, id, item, form, setForm, setItem, formSnapshotRef,
   priceValues, setPriceValues, priceBaseline, setPriceBaseline,
   pendingImages, pendingVideos, setPendingImages, setPendingVideos,
-  activeShiftIds, toast, navigate, listRoute, editBase, label, isDv,
-  setSavingMode, setConfirmInfoOpen,
+  toast, navigate, listRoute, editBase, label, isDv, setSavingMode, setConfirmInfoOpen,
 }) {
   const baseForm = JSON.parse(formSnapshotRef.current || '{}');
   const contentDirty = stripOps(form) !== stripOps(baseForm);
-  const shiftDirty = normKg(form.kg) !== normKg(baseForm.kg);
+  const shiftDirty = normShifts(form.khung_gio) !== normShifts(baseForm.khung_gio);
   const maxDirty = normInt(form.sove) !== normInt(baseForm.sove);
   const infoDirty = contentDirty || shiftDirty || maxDirty;
-  const shiftIds = () => pickActive(form.kg, activeShiftIds);
-
+  const activeKeys = useMemo(() => new Set((form.khung_gio || []).filter((s) => s.kgpvkdl_trangthai !== false).map(getShiftKey)), [form.khung_gio]);
   const changedPrices = useMemo(() => Object.entries(priceValues).filter(([k, v]) => {
     const clean = String(v ?? '').trim();
-    const [dtvMa, kgMa] = k.split('|');
-    return dtvMa && form.kg.includes(kgMa) && clean !== '' && clean !== (priceBaseline[k] ?? '');
-  }), [priceValues, priceBaseline, form.kg]);
+    const [dtvMa, kgKey] = k.split('|');
+    return dtvMa && activeKeys.has(kgKey) && clean !== '' && clean !== (priceBaseline[k] ?? '');
+  }), [priceValues, priceBaseline, activeKeys]);
 
-  const applyPriceChanges = async (ma) => {
+  const applyPriceChanges = async (ma, tempIdMap = {}) => {
     for (const [k, v] of changedPrices) {
-      const [dtv_ma, kgpvkdl_ma] = k.split('|');
-      await api.addGia(ma, { dtv_ma, kgpvkdl_ma, gia: String(v).trim() });
+      const [dtv_ma, rawKg] = k.split('|');
+      await api.addGia(ma, { dtv_ma, kgpvkdl_ma: tempIdMap?.[rawKg] || rawKg, gia: String(v).trim() });
     }
     if (!changedPrices.length) return;
     const refreshed = await api.loadDetail(ma);
@@ -42,20 +38,21 @@ export function useKdlProductEditorSave({
   const saveOpsOnly = async (ma) => {
     let nextBase = { ...JSON.parse(formSnapshotRef.current || '{}') };
     let updated = item;
+    let tempIdMap = {};
     if (shiftDirty) {
-      const kgIds = shiftIds();
-      if (!kgIds.length) { toast.error('Vui lòng chọn ít nhất 1 khung giờ đang hoạt động'); return null; }
-      updated = await api.updateKhungGio(ma, kgIds);
-      nextBase = { ...nextBase, kg: kgIds };
-      setForm((prev) => ({ ...prev, kg: kgIds }));
+      const errMsg = validateShiftsClient(form.khung_gio);
+      if (errMsg) { toast.error(errMsg); return null; }
+      updated = await api.updateKhungGio(ma, serializeKhungGioPayload(form.khung_gio));
+      tempIdMap = updated?.temp_id_map || {};
+      const syncedShifts = buildProductForm(kind, updated).khung_gio;
+      nextBase = { ...nextBase, khung_gio: syncedShifts }; setForm((prev) => ({ ...prev, khung_gio: syncedShifts }));
     }
     if (maxDirty) {
       updated = await api.updateSoVeToiDa(ma, normInt(form.sove));
       nextBase = { ...nextBase, sove: normInt(form.sove) };
     }
-    formSnapshotRef.current = JSON.stringify(nextBase);
-    setItem(updated);
-    return updated;
+    formSnapshotRef.current = JSON.stringify(nextBase); setItem(updated);
+    return { updated, tempIdMap };
   };
 
   const handleSavePrices = async () => {
@@ -63,52 +60,56 @@ export function useKdlProductEditorSave({
     if (!changedPrices.length) { toast.error('Chưa có mức giá nào thay đổi'); return; }
     setSavingMode('price');
     try {
-      if ((shiftDirty || maxDirty) && !contentDirty && !(await saveOpsOnly(id))) return;
-      await applyPriceChanges(id);
+      let tempIdMap = {};
+      if (shiftDirty || (maxDirty && !contentDirty)) {
+        const ops = await saveOpsOnly(id);
+        if (!ops) return;
+        tempIdMap = ops.tempIdMap;
+      }
+      await applyPriceChanges(id, tempIdMap);
       toast.success('Đã cập nhật giá & khởi tạo tồn mặc định — khách thấy ngay, không cần duyệt lại');
-    } catch (err) { toast.error(toApiError(err).message); }
-    finally { setSavingMode(''); }
+    } catch (err) { toast.error(toApiError(err).message); } finally { setSavingMode(''); }
   };
 
   const handleSave = async (submitAfter = false) => {
     const formEl = document.getElementById('kdl-product-editor-form');
     if (formEl && !formEl.reportValidity()) return;
-    const payload = { ...buildProductPayload(kind, form), kgpvkdl_ma: shiftIds() };
+    const shiftErr = validateShiftsClient(form.khung_gio);
+    if (shiftErr) { toast.error(shiftErr); return; }
+    const payload = buildProductPayload(kind, form);
     setSavingMode(submitAfter ? 'submit' : 'draft');
     let savedMa = id || null;
+    let tempIdMap = {};
     try {
       if (!savedMa) {
         const created = await api.create({ ...payload, images: pendingImages, videos: pendingVideos });
         savedMa = created?.[isDv ? 'dvkdl_ma' : 'dtq_ma'];
-        setItem(created); setPendingImages([]); setPendingVideos([]);
-        formSnapshotRef.current = JSON.stringify(form);
+        tempIdMap = created?.temp_id_map || {};
+        const synced = buildProductForm(kind, created);
+        setItem(created); setForm(synced); setPendingImages([]); setPendingVideos([]); formSnapshotRef.current = JSON.stringify(synced);
       } else if (contentDirty) {
         const updated = await api.update(savedMa, payload);
-        setItem(updated); formSnapshotRef.current = JSON.stringify(form);
-      } else if ((shiftDirty || maxDirty) && !(await saveOpsOnly(savedMa))) {
-        return;
+        tempIdMap = updated?.temp_id_map || {};
+        const synced = buildProductForm(kind, updated);
+        setItem(updated); setForm(synced); formSnapshotRef.current = JSON.stringify(synced);
+      } else if (shiftDirty || maxDirty) {
+        const ops = await saveOpsOnly(savedMa);
+        if (!ops) return;
+        tempIdMap = ops.tempIdMap;
       }
-      await applyPriceChanges(savedMa);
+      await applyPriceChanges(savedMa, tempIdMap);
       if (!submitAfter) {
         const opsOnly = Boolean(id) && !contentDirty && (shiftDirty || maxDirty);
-        const onlyPrice = Boolean(id) && !infoDirty;
-        const msg = onlyPrice ? 'Đã cập nhật giá — khách thấy ngay, không cần duyệt lại'
-          : opsOnly && maxDirty && !shiftDirty ? 'Đã cập nhật số vé tối đa — tồn vé từ nay về sau đã đồng bộ theo mức mới, không cần duyệt lại'
-            : opsOnly && shiftDirty && !maxDirty ? 'Đã cập nhật khung giờ — khách thấy ngay, không cần duyệt lại'
-              : opsOnly ? 'Đã cập nhật khung giờ & số vé tối đa — áp dụng ngay, không cần duyệt lại' : `Đã lưu thay đổi ${label}`;
-        toast.success(msg);
+        toast.success(opsOnly ? 'Đã cập nhật cấu hình vận hành — áp dụng ngay, không cần duyệt lại' : `Đã lưu thay đổi ${label}`);
         if (!opsOnly) navigate(listRoute);
         return;
       }
-      try {
-        const res = await api.submitForReview(savedMa);
-        toast.success(res?.message || `Đã gửi duyệt ${label}`); navigate(listRoute);
-      } catch (submitErr) {
-        toast.error(toApiError(submitErr).message);
-        if (!id && savedMa) navigate(`${editBase}/${encodeURIComponent(savedMa)}/chinh-sua`, { replace: true });
-      }
-    } catch (err) { toast.error(toApiError(err).message); }
-    finally { setSavingMode(''); }
+      const res = await api.submitForReview(savedMa);
+      toast.success(res?.message || `Đã gửi duyệt ${label}`); navigate(listRoute);
+    } catch (err) {
+      toast.error(toApiError(err).message);
+      if (submitAfter && !id && savedMa) navigate(`${editBase}/${encodeURIComponent(savedMa)}/chinh-sua`, { replace: true });
+    } finally { setSavingMode(''); }
   };
 
   const requestSaveInfo = () => (item?.ttduyet_ma === 'DA_DUYET' && contentDirty ? setConfirmInfoOpen(true) : handleSave(false));

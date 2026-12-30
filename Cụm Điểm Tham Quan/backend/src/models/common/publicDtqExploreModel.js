@@ -71,7 +71,11 @@ function dtqWhere(f, params) {
   }
   if (f.kgpvkdl_ma) {
     params.push(f.kgpvkdl_ma);
-    parts.push(`EXISTS (SELECT 1 FROM khunggio_dtq kg WHERE kg.dtq_ma = dtq.dtq_ma AND kg.kgpvkdl_ma = $${params.length})`);
+    if (/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(String(f.kgpvkdl_ma))) {
+      parts.push(`EXISTS (SELECT 1 FROM khunggiophucvu k WHERE k.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE AND to_char(k.kgpvkdl_batdau, 'HH24:MI') || '-' || to_char(k.kgpvkdl_ketthuc, 'HH24:MI') = $${params.length})`);
+    } else {
+      parts.push(`EXISTS (SELECT 1 FROM khunggiophucvu k WHERE k.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE AND k.kgpvkdl_ma = $${params.length})`);
+    }
   }
   if (f.ngay) {
     params.push(f.ngay);
@@ -79,11 +83,11 @@ function dtqWhere(f, params) {
     parts.push(`(
       EXISTS (SELECT 1 FROM dtq_tonngay ton WHERE ton.dtq_ma = dtq.dtq_ma AND ton.dtqton_ngay = ${p} AND ton.dtqton_soluongton > 0)
       OR (${p} >= (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND dtq.dtq_sovetoidatrongngay > 0 AND EXISTS (
-        SELECT 1 FROM khunggio_dtq kg JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
-        JOIN giathamquan g ON g.dtq_ma = kg.dtq_ma AND g.kgpvkdl_ma = kg.kgpvkdl_ma
-        WHERE kg.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE
+        SELECT 1 FROM khunggiophucvu k
+        JOIN giathamquan g ON g.dtq_ma = k.dtq_ma AND g.kgpvkdl_ma = k.kgpvkdl_ma
+        WHERE k.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE
           AND (${p} > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date OR k.kgpvkdl_ketthuc > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::time)
-          AND NOT EXISTS (SELECT 1 FROM dtq_tonngay t0 WHERE t0.dtq_ma = dtq.dtq_ma AND t0.dtv_ma = g.dtv_ma AND t0.kgpvkdl_ma = kg.kgpvkdl_ma AND t0.dtqton_ngay = ${p})
+          AND NOT EXISTS (SELECT 1 FROM dtq_tonngay t0 WHERE t0.dtq_ma = dtq.dtq_ma AND t0.dtv_ma = g.dtv_ma AND t0.kgpvkdl_ma = k.kgpvkdl_ma AND t0.dtqton_ngay = ${p})
       ))
     )`);
   }

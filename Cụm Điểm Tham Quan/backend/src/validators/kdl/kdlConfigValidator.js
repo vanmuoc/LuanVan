@@ -36,28 +36,55 @@ function normalizeTime(val) {
   return s.length === 5 ? `${s}:00` : s;
 }
 
-function validateKhungGio(body = {}) {
-  const errors = [];
-  const kgpvkdl_ten = reqStr(body.kgpvkdl_ten, 'kgpvkdl_ten', 'Tên khung giờ', 100, errors);
+function parseShiftCore(body = {}, errors = [], fieldPrefix = '') {
+  const f = (name) => (fieldPrefix ? `${fieldPrefix}.${name}` : name);
+  const kgpvkdl_ten = reqStr(body.kgpvkdl_ten, f('kgpvkdl_ten'), 'Tên khung giờ', 100, errors);
   const kgpvkdl_batdau = normalizeTime(body.kgpvkdl_batdau);
   const kgpvkdl_ketthuc = normalizeTime(body.kgpvkdl_ketthuc);
   if (!kgpvkdl_batdau) {
-    errors.push({ field: 'kgpvkdl_batdau', message: 'Giờ bắt đầu phải có định dạng HH:mm' });
+    errors.push({ field: f('kgpvkdl_batdau'), message: 'Giờ bắt đầu phải có định dạng HH:mm' });
   }
   if (!kgpvkdl_ketthuc) {
-    errors.push({ field: 'kgpvkdl_ketthuc', message: 'Giờ kết thúc phải có định dạng HH:mm' });
+    errors.push({ field: f('kgpvkdl_ketthuc'), message: 'Giờ kết thúc phải có định dạng HH:mm' });
   }
   if (kgpvkdl_batdau && kgpvkdl_ketthuc && kgpvkdl_ketthuc <= kgpvkdl_batdau) {
     errors.push({
-      field: 'kgpvkdl_ketthuc',
+      field: f('kgpvkdl_ketthuc'),
       message: 'Giờ kết thúc phải lớn hơn giờ bắt đầu trong cùng một ngày',
     });
   }
-  const kgpvkdl_mota = optStr(body.kgpvkdl_mota, 'kgpvkdl_mota', 'Mô tả', 2000, errors);
+  const kgpvkdl_mota = optStr(body.kgpvkdl_mota, f('kgpvkdl_mota'), 'Mô tả', 2000, errors);
   const parsed = parseOptionalBoolean(body.kgpvkdl_trangthai);
   const kgpvkdl_trangthai = parsed === null ? true : parsed;
-  throwIfErrors(errors);
   return { kgpvkdl_ten, kgpvkdl_batdau, kgpvkdl_ketthuc, kgpvkdl_mota, kgpvkdl_trangthai };
+}
+
+function validateKhungGio(body = {}) {
+  const errors = [];
+  const core = parseShiftCore(body, errors);
+  throwIfErrors(errors);
+  return core;
+}
+
+function validateCreateKhungGio(body = {}) {
+  const errors = [];
+  const core = parseShiftCore(body, errors);
+  let dvkdl_ma = optStr(body.dvkdl_ma, 'dvkdl_ma', 'Dịch vụ áp dụng', 50, errors);
+  let dtq_ma = optStr(body.dtq_ma, 'dtq_ma', 'Điểm tham quan áp dụng', 50, errors);
+  const loai = String(body.loai ?? '').trim();
+  const spMa = optStr(body.san_pham_ma, 'san_pham_ma', 'Sản phẩm áp dụng', 50, errors);
+  if (!dvkdl_ma && !dtq_ma && spMa) {
+    if (loai === 'dich-vu' || loai === 'dv') dvkdl_ma = spMa;
+    else if (loai === 'diem-tham-quan' || loai === 'dtq') dtq_ma = spMa;
+  }
+  if ((dvkdl_ma && dtq_ma) || (!dvkdl_ma && !dtq_ma)) {
+    errors.push({
+      field: 'san_pham_ma',
+      message: 'Vui lòng chọn đúng 1 dịch vụ hoặc 1 điểm tham quan áp dụng khung giờ',
+    });
+  }
+  throwIfErrors(errors);
+  return { ...core, dvkdl_ma: dvkdl_ma || null, dtq_ma: dtq_ma || null };
 }
 
 function validatePhiHuy(body = {}) {
@@ -106,10 +133,13 @@ function validateDeXuatDanhMuc(body = {}) {
 
 module.exports = {
   LOAI_DE_XUAT,
+  normalizeTime,
+  parseShiftCore,
   validateKhuDichVu,
   validateDanhMucDv,
   validateDanhMucDtq,
   validateKhungGio,
+  validateCreateKhungGio,
   validatePhiHuy,
   validateDeXuatDanhMuc,
 };

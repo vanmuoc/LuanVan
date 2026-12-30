@@ -188,7 +188,7 @@ test('3A.7 SQL danh sách chỉ lấy trạng thái duyệt mới nhất DA_DUYE
     async () => {
       await dvModel.listDichVu({ sort: 'gia_tang' }, 5, 0);
       await dtqModel.listDiemThamQuan({ ngay: '2026-12-25' }, 5, 0);
-      await dvModel.countDichVu({});
+      await dvModel.countDichVu({ kgpvkdl_ma: '08:00-12:00' });
       await dtqModel.countDiemThamQuan({ kgpvkdl_ma: 'KG000001' });
     }
   );
@@ -201,7 +201,8 @@ test('3A.7 SQL danh sách chỉ lấy trạng thái duyệt mới nhất DA_DUYE
   assert.match(dtqSql, /'DA_DUYET'/);
   assert.match(dtqSql, /dtqton_soluongton > 0/);
   assert.match(captured[2], /COUNT\(\*\)/);
-  assert.match(captured[3], /khunggio_dtq/);
+  assert.match(captured[2], /to_char\(k\.kgpvkdl_batdau, 'HH24:MI'\)/);
+  assert.match(captured[3], /khunggiophucvu/);
 });
 
 test('3A.8 HTTP: các route khám phá công khai trả đúng shape, route san-pham không bị nuốt', async () => {

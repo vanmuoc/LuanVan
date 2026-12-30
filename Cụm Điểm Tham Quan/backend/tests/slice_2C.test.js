@@ -31,6 +31,10 @@ async function withPatches(patches, fn) {
   }
 }
 
+const SAMPLE_KHUNG_GIO = [
+  { kgpvkdl_ten: 'Ca sáng', kgpvkdl_batdau: '08:00', kgpvkdl_ketthuc: '12:00', kgpvkdl_trangthai: true },
+];
+
 const DV_BODY = {
   dvkdl_ten: 'Vé cáp treo',
   dvkdl_mota: 'Bao gồm khứ hồi',
@@ -39,7 +43,7 @@ const DV_BODY = {
   ndv_ma: 'NDV000001',
   ldvkql_ma: 'LDVQ000001',
   kdv_ma: ['KDV000001'],
-  kgpvkdl_ma: ['KGPV000001'],
+  khung_gio: SAMPLE_KHUNG_GIO,
 };
 
 const DTQ_BODY = {
@@ -50,7 +54,7 @@ const DTQ_BODY = {
   kdv_ma: 'KDV000001',
   ldtq_ma: 'LDTQ000001',
   ndv_ma: 'NDV000001',
-  kgpvkdl_ma: ['KGPV000001'],
+  khung_gio: SAMPLE_KHUNG_GIO,
 };
 
 test('2C.1 Validator dịch vụ: chuẩn hóa và chặn dữ liệu sai (422)', () => {
@@ -58,7 +62,8 @@ test('2C.1 Validator dịch vụ: chuẩn hóa và chặn dữ liệu sai (422)'
   assert.equal(ok.dvkdl_ten, 'Vé cáp treo');
   assert.equal(ok.dvkdl_sovetoidatrongngay, 150);
   assert.deepEqual(ok.kdv_ma, ['KDV000001']);
-  assert.deepEqual(ok.kgpvkdl_ma, ['KGPV000001']);
+  assert.equal(ok.khung_gio.length, 1);
+  assert.equal(ok.khung_gio[0].kgpvkdl_batdau, '08:00:00');
 
   const reject = (body) =>
     assert.throws(() => v.validateDichVu(body), (err) => err.status === 422 && err.code === 'VALIDATION_ERROR');
@@ -67,7 +72,7 @@ test('2C.1 Validator dịch vụ: chuẩn hóa và chặn dữ liệu sai (422)'
   reject({ ...DV_BODY, dvkdl_sovetoidatrongngay: 0 });
   reject({ ...DV_BODY, dvkdl_sovetoidatrongngay: '2.5' });
   reject({ ...DV_BODY, kdv_ma: [] });
-  reject({ ...DV_BODY, kgpvkdl_ma: [] });
+  reject({ ...DV_BODY, khung_gio: [] });
   reject({ ...DV_BODY, dmdvkdl_ma: '' });
 });
 
@@ -75,6 +80,7 @@ test('2C.2 Validator điểm tham quan: chuẩn hóa và chặn dữ liệu sai 
   const ok = v.validateDiemThamQuan({ ...DTQ_BODY, dtq_sovetoidatrongngay: '90' });
   assert.equal(ok.dtq_sovetoidatrongngay, 90);
   assert.equal(ok.kdv_ma, 'KDV000001');
+  assert.equal(ok.khung_gio.length, 1);
 
   const reject = (body) =>
     assert.throws(() => v.validateDiemThamQuan(body), (err) => err.status === 422 && err.code === 'VALIDATION_ERROR');
@@ -82,7 +88,7 @@ test('2C.2 Validator điểm tham quan: chuẩn hóa và chặn dữ liệu sai 
   reject({ ...DTQ_BODY, dtq_ten: '' });
   reject({ ...DTQ_BODY, dtq_sovetoidatrongngay: -5 });
   reject({ ...DTQ_BODY, ldtq_ma: '' });
-  reject({ ...DTQ_BODY, kgpvkdl_ma: [] });
+  reject({ ...DTQ_BODY, khung_gio: [] });
 });
 
 test('2C.3 Validator giá: NUMERIC 2 chữ số thập phân, chặn số âm và ký tự lạ (422)', () => {

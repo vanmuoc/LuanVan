@@ -36,8 +36,7 @@ const seedPairWindow = (dtqMa, dtvMa, kgMa, days = 90, client = db) => run(
    SELECT ngay::date, dtq.dtq_sovetoidatrongngay, dtq.dtq_sovetoidatrongngay,
           dtq.dtq_ma, dtv.dtv_ma, k.kgpvkdl_ma
    FROM diem_tham_quan dtq
-   JOIN khunggio_dtq kg ON kg.dtq_ma = dtq.dtq_ma AND kg.kgpvkdl_ma = $3
-   JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
+   JOIN khunggiophucvu k ON k.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_ma = $3
    JOIN doi_tuong_ve dtv ON dtv.dtv_ma = $2
    CROSS JOIN generate_series(
      (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
@@ -62,8 +61,7 @@ const seedShiftsWindow = (dtqMa, days = 90, client = db) => run(
    SELECT ngay::date, dtq.dtq_sovetoidatrongngay, dtq.dtq_sovetoidatrongngay,
           dtq.dtq_ma, dtv.dtv_ma, k.kgpvkdl_ma
    FROM diem_tham_quan dtq
-   JOIN khunggio_dtq kg ON kg.dtq_ma = dtq.dtq_ma
-   JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
+   JOIN khunggiophucvu k ON k.dtq_ma = dtq.dtq_ma
    JOIN (
      SELECT DISTINCT g.dtv_ma FROM giathamquan g WHERE g.dtq_ma = $1
      UNION
@@ -93,11 +91,10 @@ const ensureRange = (dtqMa, tuNgay, denNgay, client = db) => run(
    SELECT ngay::date, dtq.dtq_sovetoidatrongngay, dtq.dtq_sovetoidatrongngay,
           dtq.dtq_ma, dtv.dtv_ma, k.kgpvkdl_ma
    FROM diem_tham_quan dtq
-   JOIN khunggio_dtq kg ON kg.dtq_ma = dtq.dtq_ma
-   JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
+   JOIN khunggiophucvu k ON k.dtq_ma = dtq.dtq_ma
    JOIN (
      SELECT DISTINCT g.dtv_ma, g.kgpvkdl_ma FROM giathamquan g WHERE g.dtq_ma = $1
-   ) priced ON priced.kgpvkdl_ma = kg.kgpvkdl_ma
+   ) priced ON priced.kgpvkdl_ma = k.kgpvkdl_ma
    JOIN doi_tuong_ve dtv ON dtv.dtv_ma = priced.dtv_ma
    CROSS JOIN generate_series(
      GREATEST($2::date, (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date),
@@ -122,8 +119,7 @@ const ensureSingle = (dtqMa, dtvMa, kgMa, ngay, client = db) => run(
    SELECT $4::date, dtq.dtq_sovetoidatrongngay, dtq.dtq_sovetoidatrongngay,
           dtq.dtq_ma, dtv.dtv_ma, k.kgpvkdl_ma
    FROM diem_tham_quan dtq
-   JOIN khunggio_dtq kg ON kg.dtq_ma = dtq.dtq_ma AND kg.kgpvkdl_ma = $3
-   JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
+   JOIN khunggiophucvu k ON k.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_ma = $3
    JOIN doi_tuong_ve dtv ON dtv.dtv_ma = $2
    WHERE dtq.dtq_ma = $1 AND k.kgpvkdl_trangthai = TRUE
      AND EXISTS (SELECT 1 FROM giathamquan g WHERE g.dtq_ma = dtq.dtq_ma AND g.dtv_ma = $2 AND g.kgpvkdl_ma = $3)

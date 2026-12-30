@@ -14,7 +14,7 @@ import { ProductEditorForm } from '../../components/kdl/ProductEditorForm';
 import { ProductEditorActionBar } from '../../components/kdl/ProductEditorActionBar';
 import { ProductLivePreview } from '../../components/kdl/ProductLivePreview';
 import { useKdlProductEditorSave } from '../../hooks/useKdlProductEditorSave';
-import { buildBaselinePrices, buildProductForm } from '../../utils/kdlProductForm';
+import { buildBaselinePrices, buildProductForm, getShiftKey } from '../../utils/kdlProductForm';
 
 function useFileUrls(files) {
   const [urls, setUrls] = useState([]);
@@ -90,8 +90,11 @@ function KdlProductEditorShell({ kind, api }) {
   }, [api.options?.nganh, form.nganh]);
 
   const selectedShifts = useMemo(
-    () => (api.options?.khung_gio || []).filter((kg) => form.kg.includes(kg.kgpvkdl_ma)),
-    [api.options?.khung_gio, form.kg]
+    () =>
+      (form.khung_gio || [])
+        .filter((kg) => kg.kgpvkdl_trangthai !== false)
+        .map((kg) => ({ ...kg, shift_key: getShiftKey(kg) })),
+    [form.khung_gio]
   );
 
   const handleSetPendingCover = (idx) => {
@@ -114,16 +117,12 @@ function KdlProductEditorShell({ kind, api }) {
     toast.success(msg || 'Đã xóa media');
   };
 
-  const activeShiftIds = useMemo(
-    () => (api.options?.khung_gio ? api.options.khung_gio.map((kg) => kg.kgpvkdl_ma) : null),
-    [api.options?.khung_gio]
-  );
   const { contentDirty, shiftDirty, maxDirty, infoDirty, changedPrices, handleSavePrices, handleSave, requestSaveInfo } =
     useKdlProductEditorSave({
       kind, api, id, item, form, setForm, setItem, formSnapshotRef,
       priceValues, setPriceValues, priceBaseline, setPriceBaseline,
       pendingImages, pendingVideos, setPendingImages, setPendingVideos,
-      activeShiftIds, toast, navigate, listRoute, editBase, label, isDv,
+      toast, navigate, listRoute, editBase, label, isDv,
       setSavingMode, setConfirmInfoOpen,
     });
   const canSubmit = !id || ['CHUA_GUI_DUYET', 'DA_TU_CHOI'].includes(item?.ttduyet_ma);

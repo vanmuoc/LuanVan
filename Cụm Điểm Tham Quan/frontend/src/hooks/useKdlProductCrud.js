@@ -20,14 +20,12 @@ export function useKdlProductCrud({ service, catalogKey, getLoai, skipList = fal
   const loadOptions = useCallback(async () => {
     setOptionsLoading(true);
     try {
-      const [danhMuc, kdv, khungGio, loai, nganh, dtv] = await Promise.all([
+      const [danhMuc, kdv, loai, nganh, dtv] = await Promise.all([
         kdlConfigService.listCatalog(catalogKey), kdlConfigService.listCatalog('khu-dich-vu'),
-        kdlConfigService.listKhungGio(), getLoai(),
-        danhMucChungService.getNganhDichVu(), danhMucChungService.getDoiTuongVe(),
+        getLoai(), danhMucChungService.getNganhDichVu(), danhMucChungService.getDoiTuongVe(),
       ]);
       setOptions({
         danh_muc: danhMuc || [], kdv: (kdv || []).filter((x) => x.kdv_trangthai !== false),
-        khung_gio: (khungGio || []).filter((x) => x.kgpvkdl_trangthai !== false),
         loai: loai || [], nganh: (nganh || []).filter((x) => !x.so_con), dtv: dtv || [],
       });
     } finally { setOptionsLoading(false); }

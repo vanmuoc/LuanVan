@@ -1,5 +1,4 @@
 const db = require('../../config/db');
-const dtqAutoStock = require('../common/dtqAutoStockModel');
 
 const rows = async (sql, params, client = db) => (await client.query(sql, params)).rows;
 const one = async (sql, params, client = db) => (await rows(sql, params, client))[0] || null;
@@ -22,7 +21,7 @@ const DTQ_FROM = `FROM diem_tham_quan dtq
 const DTQ_LIST_COLS = `dtq.dtq_ma, dtq.dtq_ten, dtq.dtq_mota, dtq.dtq_sovetoidatrongngay,
   dtq.dmdtq_ma, dm.dmdtq_ten, dtq.kdv_ma, kdv.kdv_ten,
   dtq.ldtq_ma, l.ldtq_ten, dtq.ndv_ma, n.ndv_ten,
-  (SELECT COUNT(*)::int FROM khunggio_dtq g WHERE g.dtq_ma = dtq.dtq_ma) AS so_khung_gio,
+  (SELECT COUNT(*)::int FROM khunggiophucvu g WHERE g.dtq_ma = dtq.dtq_ma) AS so_khung_gio,
   (SELECT COUNT(*)::int FROM hinhanhdtq h WHERE h.dtq_ma = dtq.dtq_ma) AS so_anh,
   t.ttduyet_ma, t.ttduyet_ten, t.ctd_dtq_thoidiem`;
 
@@ -51,8 +50,16 @@ const findDiemThamQuan = (ma, kdlMa, client = db) => one(
   [ma, kdlMa], client
 );
 
-const listKhungGioIds = (dtqMa, client = db) =>
-  rows(`SELECT kgpvkdl_ma FROM khunggio_dtq WHERE dtq_ma = $1 ORDER BY kgpvkdl_ma ASC`, [dtqMa], client);
+const listKhungGio = (dtqMa, client = db) =>
+  rows(
+    `SELECT k.kgpvkdl_ma, k.kgpvkdl_ten, k.kgpvkdl_batdau, k.kgpvkdl_ketthuc,
+            k.kgpvkdl_mota, k.kgpvkdl_trangthai,
+            EXISTS (SELECT 1 FROM chitietlichtrinh_dtq c WHERE c.kgpvkdl_ma = k.kgpvkdl_ma) AS da_phat_sinh_lich_trinh
+     FROM khunggiophucvu k
+     WHERE k.dtq_ma = $1
+     ORDER BY k.kgpvkdl_batdau ASC, k.kgpvkdl_ma ASC`,
+    [dtqMa], client
+  );
 
 const insertDiemThamQuan = (ma, data, client = db) => one(
   `INSERT INTO diem_tham_quan (dtq_ma, dtq_ten, dtq_mota, dtq_sovetoidatrongngay,
@@ -78,12 +85,6 @@ const deleteDiemThamQuan = (ma, kdlMa, client = db) => run(
   [ma, kdlMa], client
 );
 
-const replaceKhungGio = async (dtqMa, ids = [], client = db) => {
-  await run(`DELETE FROM khunggio_dtq WHERE dtq_ma = $1`, [dtqMa], client);
-  await run(`INSERT INTO khunggio_dtq (dtq_ma, kgpvkdl_ma) SELECT $1, k FROM unnest($2::varchar[]) AS k`, [dtqMa, ids], client);
-  await dtqAutoStock.seedShiftsWindow(dtqMa, 90, client);
-};
-
 const insertStatus = (dtqMa, ttduyetMa, noidung, client = db) => run(
   `INSERT INTO chitiet_ttd_dtq (ctd_dtq_thoidiem, ctd_dtq_noidung, dtq_ma, ttduyet_ma)
    VALUES (NOW(), $3, $1, $2)`,
@@ -92,5 +93,5 @@ const insertStatus = (dtqMa, ttduyetMa, noidung, client = db) => run(
 
 module.exports = {
   listDiemThamQuan, listDiemThamQuanPage, countDiemThamQuan, findDiemThamQuan,
-  listKhungGioIds, insertDiemThamQuan, updateDiemThamQuan, deleteDiemThamQuan, replaceKhungGio, insertStatus,
+  listKhungGio, insertDiemThamQuan, updateDiemThamQuan, deleteDiemThamQuan, insertStatus,
 };

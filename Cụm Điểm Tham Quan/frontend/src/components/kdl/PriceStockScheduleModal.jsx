@@ -33,10 +33,9 @@ export function PriceStockScheduleModal({
     }
   }, [open, dtvList, selectedDtv]);
 
-  const kgIds = detail?.kgpvkdl_ma || [];
   const shifts = useMemo(
-    () => (options?.khung_gio || []).filter((x) => kgIds.includes(x.kgpvkdl_ma)),
-    [options, kgIds.join('|')]
+    () => (detail?.khung_gio || []).filter((x) => x.kgpvkdl_trangthai !== false),
+    [detail?.khung_gio]
   );
   const feePct = useMemo(() => {
     const found = (options?.nganh || []).find((n) => n.ndv_ma === detail?.ndv_ma);

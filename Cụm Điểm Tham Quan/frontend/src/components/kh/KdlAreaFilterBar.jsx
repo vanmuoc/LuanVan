@@ -76,7 +76,7 @@ export function KdlAreaFilterBar({ tab, data, options, filters, onChange, onRese
           <option value="">Tất cả khung giờ</option>
           {(data?.khung_gio || []).map((kg) => (
             <option key={kg.kgpvkdl_ma} value={kg.kgpvkdl_ma}>
-              {kg.kgpvkdl_ten} ({String(kg.kgpvkdl_batdau).slice(0, 5)}–{String(kg.kgpvkdl_ketthuc).slice(0, 5)})
+              {String(kg.kgpvkdl_batdau).slice(0, 5)} – {String(kg.kgpvkdl_ketthuc).slice(0, 5)}
             </option>
           ))}
         </select>

@@ -77,9 +77,9 @@ test('2B.3 Xóa khung giờ đã phát sinh → ngừng phục vụ thay vì xó
   let hardDeleted = false;
   await withPatches(
     [
-      [timeFeeModel, 'findKhungGio', async () => ({ kgpvkdl_ma: 'KGPV000001', kgpvkdl_trangthai: true })],
-      [timeFeeModel, 'countKhungGioUsage', async () => ({ so_dv: 1, so_dtq: 0 })],
-      [timeFeeModel, 'findProductsLosingLastShift', async () => []],
+      [timeFeeModel, 'findKhungGio', async () => ({ kgpvkdl_ma: 'KGPV000001', kgpvkdl_trangthai: true, dvkdl_ma: 'DV000001' })],
+      [timeFeeModel, 'countOtherActiveShifts', async () => 1],
+      [timeFeeModel, 'countItineraryUsage', async () => ({ so_dv: 1, so_dtq: 0 })],
       [timeFeeModel, 'deactivateKhungGio', async (ma, kdlMa) => {
         deactivated = [ma, kdlMa];
         return { kgpvkdl_ma: ma, kgpvkdl_trangthai: false };
@@ -106,8 +106,9 @@ test('2B.4 Xóa khung giờ chưa phát sinh → cho xóa cứng', async () => {
   let deleted = null;
   await withPatches(
     [
-      [timeFeeModel, 'findKhungGio', async () => ({ kgpvkdl_ma: 'KGPV000002' })],
-      [timeFeeModel, 'countKhungGioUsage', async () => ({ so_dv: 0, so_dtq: 0 })],
+      [timeFeeModel, 'findKhungGio', async () => ({ kgpvkdl_ma: 'KGPV000002', kgpvkdl_trangthai: true, dvkdl_ma: 'DV000001' })],
+      [timeFeeModel, 'countOtherActiveShifts', async () => 1],
+      [timeFeeModel, 'countItineraryUsage', async () => ({ so_dv: 0, so_dtq: 0 })],
       [timeFeeModel, 'deleteKhungGio', async (ma, kdlMa) => {
         deleted = [ma, kdlMa];
         return 1;

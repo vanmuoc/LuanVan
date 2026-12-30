@@ -41,8 +41,8 @@ const DV_DETAIL = `SELECT dv.dvkdl_ma, dv.dvkdl_ten, dv.dvkdl_mota, dv.dvkdl_sov
        (SELECT COALESCE(json_agg(json_build_object('ma', v.vdvkdl_ma, 'ten', v.vdvkdl_ten, 'link', v.vdvkdl_link, 'thutu', v.vdvkdl_thuthu) ORDER BY v.vdvkdl_thuthu), '[]'::json)
           FROM videodvkdl v WHERE v.dvkdl_ma = dv.dvkdl_ma) AS video,
        (SELECT COALESCE(json_agg(json_build_object('ma', k.kgpvkdl_ma, 'ten', k.kgpvkdl_ten, 'batdau', k.kgpvkdl_batdau, 'ketthuc', k.kgpvkdl_ketthuc) ORDER BY k.kgpvkdl_batdau), '[]'::json)
-          FROM khunggio_dvkdl g JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
-          WHERE g.dvkdl_ma = dv.dvkdl_ma AND k.kgpvkdl_trangthai = TRUE) AS khung_gio,
+          FROM khunggiophucvu k
+          WHERE k.dvkdl_ma = dv.dvkdl_ma AND k.kgpvkdl_trangthai = TRUE) AS khung_gio,
        (SELECT COALESCE(json_agg(json_build_object('dtv_ma', x.dtv_ma, 'dtv_ten', x.dtv_ten, 'kgpvkdl_ma', x.kgpvkdl_ma, 'kgpvkdl_ten', x.kgpvkdl_ten, 'gia', x.gia, 'thoidiem', x.thoidiem) ORDER BY x.dtv_ma), '[]'::json)
           FROM (SELECT DISTINCT ON (g.dtv_ma, g.kgpvkdl_ma) g.dtv_ma, d.dtv_ten, g.kgpvkdl_ma, k.kgpvkdl_ten, g.gdvkdl_gia AS gia, g.gdvkdl_thoidiem AS thoidiem
                 FROM gia_dvkdl g JOIN doi_tuong_ve d ON d.dtv_ma = g.dtv_ma JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
@@ -52,13 +52,13 @@ const DV_DETAIL = `SELECT dv.dvkdl_ma, dv.dvkdl_ten, dv.dvkdl_mota, dv.dvkdl_sov
             SELECT t1.dtv_ma, t1.kgpvkdl_ma, t1.dvkdlton_ngay AS ngay, t1.dvkdlton_soluongton AS soluongton, t1.dvkdlton_sovetoidatrongngay AS sovetoida
             FROM dvkdl_tonngay t1 WHERE t1.dvkdl_ma = dv.dvkdl_ma AND t1.dvkdlton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13
             UNION ALL
-            SELECT pr.dtv_ma, kg.kgpvkdl_ma, gs::date AS ngay, dv.dvkdl_sovetoidatrongngay AS soluongton, dv.dvkdl_sovetoidatrongngay AS sovetoida
-            FROM khunggio_dvkdl kg JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
-            JOIN (SELECT DISTINCT g.dtv_ma, g.kgpvkdl_ma FROM gia_dvkdl g WHERE g.dvkdl_ma = dv.dvkdl_ma) pr ON pr.kgpvkdl_ma = kg.kgpvkdl_ma
+            SELECT pr.dtv_ma, k.kgpvkdl_ma, gs::date AS ngay, dv.dvkdl_sovetoidatrongngay AS soluongton, dv.dvkdl_sovetoidatrongngay AS sovetoida
+            FROM khunggiophucvu k
+            JOIN (SELECT DISTINCT g.dtv_ma, g.kgpvkdl_ma FROM gia_dvkdl g WHERE g.dvkdl_ma = dv.dvkdl_ma) pr ON pr.kgpvkdl_ma = k.kgpvkdl_ma
             CROSS JOIN generate_series((NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13, INTERVAL '1 day') AS gs
-            WHERE kg.dvkdl_ma = dv.dvkdl_ma AND k.kgpvkdl_trangthai = TRUE
+            WHERE k.dvkdl_ma = dv.dvkdl_ma AND k.kgpvkdl_trangthai = TRUE
               AND (gs::date > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date OR k.kgpvkdl_ketthuc > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::time)
-              AND NOT EXISTS (SELECT 1 FROM dvkdl_tonngay t2 WHERE t2.dvkdl_ma = dv.dvkdl_ma AND t2.dtv_ma = pr.dtv_ma AND t2.kgpvkdl_ma = kg.kgpvkdl_ma AND t2.dvkdlton_ngay = gs::date)
+              AND NOT EXISTS (SELECT 1 FROM dvkdl_tonngay t2 WHERE t2.dvkdl_ma = dv.dvkdl_ma AND t2.dtv_ma = pr.dtv_ma AND t2.kgpvkdl_ma = k.kgpvkdl_ma AND t2.dvkdlton_ngay = gs::date)
           ) tn) AS ton_ngay,
        pphd.chinh_sach_huy
 FROM dichvu_kdl dv
@@ -87,8 +87,8 @@ const DTQ_DETAIL = `SELECT dtq.dtq_ma, dtq.dtq_ten, dtq.dtq_mota, dtq.dtq_soveto
        (SELECT COALESCE(json_agg(json_build_object('ma', v.vdtq_ma, 'ten', v.vdtq_ten, 'link', v.vdtq_link, 'thutu', v.vdtq_thutu) ORDER BY v.vdtq_thutu), '[]'::json)
           FROM videodtq v WHERE v.dtq_ma = dtq.dtq_ma) AS video,
        (SELECT COALESCE(json_agg(json_build_object('ma', k.kgpvkdl_ma, 'ten', k.kgpvkdl_ten, 'batdau', k.kgpvkdl_batdau, 'ketthuc', k.kgpvkdl_ketthuc) ORDER BY k.kgpvkdl_batdau), '[]'::json)
-          FROM khunggio_dtq g JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
-          WHERE g.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE) AS khung_gio,
+          FROM khunggiophucvu k
+          WHERE k.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE) AS khung_gio,
        (SELECT COALESCE(json_agg(json_build_object('dtv_ma', x.dtv_ma, 'dtv_ten', x.dtv_ten, 'kgpvkdl_ma', x.kgpvkdl_ma, 'kgpvkdl_ten', x.kgpvkdl_ten, 'gia', x.gia, 'thoidiem', x.thoidiem) ORDER BY x.dtv_ma), '[]'::json)
           FROM (SELECT DISTINCT ON (g.dtv_ma, g.kgpvkdl_ma) g.dtv_ma, d.dtv_ten, g.kgpvkdl_ma, k.kgpvkdl_ten, g.gtq_gia AS gia, g.gtq_thoidiem AS thoidiem
                 FROM giathamquan g JOIN doi_tuong_ve d ON d.dtv_ma = g.dtv_ma JOIN khunggiophucvu k ON k.kgpvkdl_ma = g.kgpvkdl_ma
@@ -98,13 +98,13 @@ const DTQ_DETAIL = `SELECT dtq.dtq_ma, dtq.dtq_ten, dtq.dtq_mota, dtq.dtq_soveto
             SELECT t1.dtv_ma, t1.kgpvkdl_ma, t1.dtqton_ngay AS ngay, t1.dtqton_soluongton AS soluongton, t1.dtqton_sovetoida AS sovetoida
             FROM dtq_tonngay t1 WHERE t1.dtq_ma = dtq.dtq_ma AND t1.dtqton_ngay BETWEEN (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13
             UNION ALL
-            SELECT pr.dtv_ma, kg.kgpvkdl_ma, gs::date AS ngay, dtq.dtq_sovetoidatrongngay AS soluongton, dtq.dtq_sovetoidatrongngay AS sovetoida
-            FROM khunggio_dtq kg JOIN khunggiophucvu k ON k.kgpvkdl_ma = kg.kgpvkdl_ma
-            JOIN (SELECT DISTINCT g.dtv_ma, g.kgpvkdl_ma FROM giathamquan g WHERE g.dtq_ma = dtq.dtq_ma) pr ON pr.kgpvkdl_ma = kg.kgpvkdl_ma
+            SELECT pr.dtv_ma, k.kgpvkdl_ma, gs::date AS ngay, dtq.dtq_sovetoidatrongngay AS soluongton, dtq.dtq_sovetoidatrongngay AS sovetoida
+            FROM khunggiophucvu k
+            JOIN (SELECT DISTINCT g.dtv_ma, g.kgpvkdl_ma FROM giathamquan g WHERE g.dtq_ma = dtq.dtq_ma) pr ON pr.kgpvkdl_ma = k.kgpvkdl_ma
             CROSS JOIN generate_series((NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 13, INTERVAL '1 day') AS gs
-            WHERE kg.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE
+            WHERE k.dtq_ma = dtq.dtq_ma AND k.kgpvkdl_trangthai = TRUE
               AND (gs::date > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date OR k.kgpvkdl_ketthuc > (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::time)
-              AND NOT EXISTS (SELECT 1 FROM dtq_tonngay t2 WHERE t2.dtq_ma = dtq.dtq_ma AND t2.dtv_ma = pr.dtv_ma AND t2.kgpvkdl_ma = kg.kgpvkdl_ma AND t2.dtqton_ngay = gs::date)
+              AND NOT EXISTS (SELECT 1 FROM dtq_tonngay t2 WHERE t2.dtq_ma = dtq.dtq_ma AND t2.dtv_ma = pr.dtv_ma AND t2.kgpvkdl_ma = k.kgpvkdl_ma AND t2.dtqton_ngay = gs::date)
           ) tn) AS ton_ngay,
        pphd.chinh_sach_huy
 FROM diem_tham_quan dtq
