@@ -422,7 +422,7 @@ CREATE TABLE phuphihuydonkdl (
     pphd_kdl_mota TEXT,
     pphd_kdl_thoigian TIMESTAMPTZ NOT NULL, -- Mốc thời gian bắt đầu áp dụng chính sách phí hủy
     pphd_kdl_phantram NUMERIC(5,2) NOT NULL, -- Phần trăm phí hủy (0..100)
-    pphd_kdl_thoigiandoi INTEGER, -- Khoảng thời gian còn được phép hủy (tính bằng GIỜ từ lúc đã thanh toán; vd: 24, 48, 72); quá mốc không được hủy
+    pphd_kdl_thoigiandoi INTEGER, -- Số giờ ngừng cho phép hủy TRƯỚC giờ nhận vé dự kiến (vd: 24 nghĩa là từ 24 giờ trước giờ nhận vé trở đi không được hủy; NULL = không giới hạn miễn trước giờ nhận vé; 0 = hủy được đến sát giờ nhận vé)
     kdl_ma VARCHAR(50) NOT NULL,
     CONSTRAINT pk_phuphihuydonkdl PRIMARY KEY (pphd_kdl_ma),
     CONSTRAINT ck_phuphihuydonkdl_pphd_kdl_phantram CHECK (pphd_kdl_phantram BETWEEN 0 AND 100),

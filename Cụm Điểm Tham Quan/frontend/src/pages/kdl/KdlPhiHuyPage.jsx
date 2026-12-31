@@ -12,6 +12,18 @@ const EMPTY = { pphd_kdl_ten: '', pphd_kdl_phantram: '', pphd_kdl_thoigiandoi: '
 const INPUT_CLS =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none';
 
+function formatCutoffLabel(value) {
+  if (value === null || value === undefined) return 'Không giới hạn (chỉ cần trước giờ nhận vé)';
+  if (Number(value) === 0) return 'Được hủy đến sát giờ nhận vé';
+  return `Ngừng cho hủy từ ${Number(value)} giờ trước giờ nhận vé`;
+}
+
+function formatCutoffShort(value) {
+  if (value === null || value === undefined) return 'Không giới hạn';
+  if (Number(value) === 0) return 'Đến sát giờ nhận vé';
+  return `Trước giờ nhận vé ${Number(value)} giờ`;
+}
+
 export default function KdlPhiHuyPage() {
   const { items, current, loading, error, reload, create } = useKdlPhiHuy();
   const toast = useToast();
@@ -91,17 +103,15 @@ export default function KdlPhiHuyPage() {
               </span>
             </p>
             <p>
-              Thời hạn cho phép hủy sau thanh toán:{' '}
+              Thời điểm ngừng cho phép hủy:{' '}
               <span className="font-semibold text-slate-800">
-                {current.pphd_kdl_thoigiandoi === null || current.pphd_kdl_thoigiandoi === undefined
-                  ? 'Không giới hạn giờ (trước giờ khởi hành)'
-                  : `Trong vòng ${current.pphd_kdl_thoigiandoi} giờ từ lúc thanh toán`}
+                {formatCutoffLabel(current.pphd_kdl_thoigiandoi)}
               </span>
             </p>
             <p>Áp dụng từ: {formatDateTimeVN(current.pphd_kdl_thoigian)}</p>
           </div>
           <p className="text-xs text-slate-500">
-            * Đơn đang Chờ thanh toán luôn được hủy miễn phí (0đ). Đơn Đã thanh toán chỉ được hủy trong thời hạn trên, trước giờ khởi hành dự kiến và chưa check-in vé nào.
+            * Đơn đang Chờ thanh toán luôn được hủy miễn phí (0đ). Đơn Đã thanh toán chỉ được hủy trước mốc thời gian trên, trước giờ nhận vé dự kiến và chưa check-in vé nào. Đơn thanh toán khi đã nằm trong khoảng thời gian này sẽ không thể hủy.
           </p>
           {current.pphd_kdl_mota && <p className="text-sm text-slate-500">{current.pphd_kdl_mota}</p>}
         </div>
@@ -124,7 +134,7 @@ export default function KdlPhiHuyPage() {
                   <th className="px-4 py-3 text-left font-semibold">Thời điểm</th>
                   <th className="px-4 py-3 text-left font-semibold">Tên chính sách</th>
                   <th className="px-4 py-3 text-left font-semibold">% Phí hủy</th>
-                  <th className="px-4 py-3 text-left font-semibold">Thời hạn hủy sau thanh toán</th>
+                  <th className="px-4 py-3 text-left font-semibold">Thời hạn hủy trước giờ nhận vé</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,9 +146,7 @@ export default function KdlPhiHuyPage() {
                       {Number(row.pphd_kdl_phantram).toFixed(2)}%
                     </td>
                     <td className="px-4 py-3 text-slate-700">
-                      {row.pphd_kdl_thoigiandoi === null || row.pphd_kdl_thoigiandoi === undefined
-                        ? 'Không giới hạn giờ'
-                        : `Trong vòng ${row.pphd_kdl_thoigiandoi} giờ`}
+                      {formatCutoffShort(row.pphd_kdl_thoigiandoi)}
                     </td>
                   </tr>
                 ))}
@@ -158,7 +166,7 @@ export default function KdlPhiHuyPage() {
               maxLength={100}
               value={form.pphd_kdl_ten}
               onChange={(e) => setForm((f) => ({ ...f, pphd_kdl_ten: e.target.value }))}
-              placeholder="Ví dụ: Hủy trong vòng 24 giờ sau thanh toán"
+              placeholder="Ví dụ: Hủy trước giờ nhận vé 24 giờ"
               className={INPUT_CLS}
             />
           </div>
@@ -178,7 +186,7 @@ export default function KdlPhiHuyPage() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">
-                Số giờ tối đa sau thanh toán còn được hủy
+                Số giờ ngừng cho hủy trước giờ nhận vé
               </label>
               <input
                 type="number"
@@ -186,9 +194,12 @@ export default function KdlPhiHuyPage() {
                 step="1"
                 value={form.pphd_kdl_thoigiandoi}
                 onChange={(e) => setForm((f) => ({ ...f, pphd_kdl_thoigiandoi: e.target.value }))}
-                placeholder="Ví dụ: 24"
+                placeholder="Ví dụ: 24 (để trống = không giới hạn)"
                 className={INPUT_CLS}
               />
+              <p className="mt-1 text-xs text-slate-500">
+                Để trống: hủy miễn trước giờ nhận vé. Nhập 0: hủy đến sát giờ. Nhập 24: từ 24 giờ trước giờ nhận vé trở đi sẽ không được hủy.
+              </p>
             </div>
           </div>
           <div>

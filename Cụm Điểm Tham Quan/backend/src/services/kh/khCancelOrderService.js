@@ -26,8 +26,9 @@ async function loadState(hdMa, khMa, client, forUpdate) {
   const parentStatus = await model.getParentStatus(hdMa, client);
   const checkedIn = await model.countCheckedIn(hdMa, client);
   const minAt = await model.minScheduleTime(hdMa, client);
+  const minAtByKdl = await model.minScheduleTimeByKdl(hdMa, client);
   const policies = await model.listFeePolicies(subs.map((sub) => sub.kdl_ma), client);
-  return { order, ctx: { subs, statuses, parentStatus, checkedIn, minAt, policies, now: Date.now() } };
+  return { order, ctx: { subs, statuses, parentStatus, checkedIn, minAt, minAtByKdl, policies, now: Date.now() } };
 }
 
 async function preview(khMa, hdToken) {

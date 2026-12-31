@@ -64,18 +64,24 @@ function policy(over = {}) {
 }
 
 function baseState(over = {}) {
+  const minAt = over.minAt === undefined ? new Date(Date.now() + 48 * HOUR) : over.minAt;
+  const subs = over.subs || [paidSub()];
+  const minAtByKdl = over.minAtByKdl === undefined
+    ? (minAt ? subs.map((sub) => ({ kdl_ma: sub.kdl_ma, thoidiem: minAt })) : [])
+    : over.minAtByKdl;
   return {
     order: {
       hd_kdl_ma: 'HD000001', kh_ma: 'KH000001', lt_ma: 'LT000001', mgg_san_ma: null,
       hd_kdl_thoidiemlap: new Date(Date.now() - 2 * HOUR), ...over.order,
     },
-    subs: over.subs || [paidSub()],
+    subs,
     statuses: over.statuses || [
       { kdl_ma: 'KDL000001', trang_thai: 'DA_THANH_TOAN', thoidiem: new Date(Date.now() - HOUR) },
     ],
     parentStatus: over.parentStatus || { trang_thai: 'DA_THANH_TOAN' },
     checkedIn: over.checkedIn ?? 0,
-    minAt: over.minAt === undefined ? new Date(Date.now() + 48 * HOUR) : over.minAt,
+    minAt,
+    minAtByKdl,
     policies: over.policies || [policy()],
   };
 }
@@ -92,6 +98,7 @@ function baseMocks(state, captured, overrides = []) {
     [cancelModel, 'getParentStatus', async () => state.parentStatus],
     [cancelModel, 'countCheckedIn', async () => state.checkedIn],
     [cancelModel, 'minScheduleTime', async () => state.minAt],
+    [cancelModel, 'minScheduleTimeByKdl', async () => state.minAtByKdl],
     [cancelModel, 'listFeePolicies', async () => state.policies],
     [cancelModel, 'listStockLines', async () => [
       { loai: 'dich-vu', ma: 'DVKDL000001', dtv_ma: 'DTV000001', kgpvkdl_ma: 'KGPVKDL000001', ngay: '2026-12-20', soluong: 2 },
@@ -135,9 +142,10 @@ function newCaptured() {
 
 const token = (ma = 'HD000001') => encodeEntitySlug('Chuyến miền Tây', ma);
 
-test('5A.1 Xem trước phí hủy: tính đúng %G, giữ chuỗi tiền, không lộ *_ma', async () => {
+test('5A.1 Xem trước phí hủy: tính đúng %G, trả hạn hủy trước giờ nhận vé, không lộ *_ma', async () => {
   const captured = newCaptured();
-  const dto = await withPatches(baseMocks(baseState(), captured), () => cancelService.preview('KH000001', token()));
+  const minAt = new Date(Date.now() + 48 * HOUR);
+  const dto = await withPatches(baseMocks(baseState({ minAt }), captured), () => cancelService.preview('KH000001', token()));
 
   assert.equal(dto.trang_thai, 'DA_THANH_TOAN');
   assert.equal(dto.co_the_huy, true);
@@ -150,6 +158,8 @@ test('5A.1 Xem trước phí hủy: tính đúng %G, giữ chuỗi tiền, khôn
     [sub.thanh_toan, sub.phi_huy, sub.tien_hoan, sub.phan_tram, sub.thoi_gian_doi],
     ['187000.00', '110000.00', '77000.00', '50.00', 3]
   );
+  assert.equal(sub.gio_nhan_ve, minAt.toISOString());
+  assert.equal(sub.han_huy_den, new Date(minAt.getTime() - 3 * HOUR).toISOString());
   assert.equal(sub.kdl_ten, 'Làng Du lịch Mỹ Khánh');
   assert.equal(decodeEntitySlug(sub.kdl_slug), 'KDL000001');
   const keys = Object.keys(sub);
@@ -157,11 +167,11 @@ test('5A.1 Xem trước phí hủy: tính đúng %G, giữ chuỗi tiền, khôn
   assert.ok(!JSON.stringify(dto).includes('KDL000001'));
 });
 
-test('5A.2 Ba điều kiện hủy đơn đã trả: check-in / quá giờ đối / tới giờ sử dụng', async () => {
+test('5A.2 Ba điều kiện hủy đơn đã trả: check-in / sát giờ nhận vé / tới giờ nhận vé', async () => {
   const cases = [
     [{ checkedIn: 2 }, /check-in/],
-    [{ statuses: [{ kdl_ma: 'KDL000001', trang_thai: 'DA_THANH_TOAN', thoidiem: new Date(Date.now() - 5 * HOUR) }] }, /quá 3 giờ/],
-    [{ minAt: new Date(Date.now() - 1000) }, /thời điểm sử dụng/],
+    [{ minAt: new Date(Date.now() + 2 * HOUR) }, /trong vòng 3 giờ trước giờ nhận vé/],
+    [{ minAt: new Date(Date.now() - 1000) }, /nhận vé\/sử dụng dịch vụ/],
     [{ policies: [] }, /chính sách phí hủy/],
   ];
   for (const [over, pattern] of cases) {
@@ -175,6 +185,13 @@ test('5A.2 Ba điều kiện hủy đơn đã trả: check-in / quá giờ đố
     assert.equal(captured.fees.length, 0);
     assert.equal(captured.parentStatus.length, 0);
   }
+  // Khi đã quá giờ nhận vé với H > 0 chỉ báo 1 lý do, không lặp thừa thông báo "trong vòng 3 giờ".
+  const lateDto = await withPatches(
+    baseMocks(baseState({ minAt: new Date(Date.now() - 1000) }), newCaptured()),
+    () => cancelService.preview('KH000001', token())
+  );
+  assert.equal(lateDto.don_con[0].ly_do.length, 1);
+  assert.match(lateDto.don_con[0].ly_do[0], /nhận vé\/sử dụng dịch vụ/);
 });
 
 test('5A.3 Đơn chưa thanh toán: hủy 0đ, hoàn tồn + lượt voucher KDL/Sàn, không nhân bản', async () => {
@@ -374,5 +391,113 @@ test('5A.10 Đơn đã hủy/hoàn thành: chặn hủy lần 2 với 409 và kh
     });
     assert.equal(captured.parentStatus.length, 0);
     assert.equal(captured.restore.length, 0);
+  }
+});
+
+test('5A.11 Biên đúng hạn 24h, NULL và 0 của pphd_kdl_thoigiandoi', async () => {
+  const fixedNow = Date.parse('2026-12-31T10:00:00.000Z');
+  const origNow = Date.now;
+  Date.now = () => fixedNow;
+  try {
+    // Đúng mốc 24h trước giờ nhận vé: chặn hủy.
+    const exact = await withPatches(
+      baseMocks(baseState({
+        minAt: new Date(fixedNow + 24 * HOUR),
+        policies: [policy({ pphd_kdl_thoigiandoi: 24 })],
+      }), newCaptured()),
+      () => cancelService.preview('KH000001', token())
+    );
+    assert.equal(exact.co_the_huy, false);
+    assert.match(exact.don_con[0].ly_do[0], /trong vòng 24 giờ trước giờ nhận vé/);
+
+    // Còn hơn 24h dù chỉ 1 giây: được phép hủy.
+    const before = await withPatches(
+      baseMocks(baseState({
+        minAt: new Date(fixedNow + 24 * HOUR + 1000),
+        policies: [policy({ pphd_kdl_thoigiandoi: 24 })],
+      }), newCaptured()),
+      () => cancelService.preview('KH000001', token())
+    );
+    assert.equal(before.co_the_huy, true);
+
+    // NULL và 0: đều cho hủy đến sát giờ nhận vé, han_huy_den = gio_nhan_ve.
+    for (const val of [null, 0]) {
+      const future = new Date(fixedNow + 15 * 60 * 1000);
+      const ok = await withPatches(
+        baseMocks(baseState({
+          minAt: future,
+          policies: [policy({ pphd_kdl_thoigiandoi: val })],
+        }), newCaptured()),
+        () => cancelService.preview('KH000001', token())
+      );
+      assert.equal(ok.co_the_huy, true);
+      assert.equal(ok.don_con[0].han_huy_den, future.toISOString());
+
+      const blocked = await withPatches(
+        baseMocks(baseState({
+          minAt: new Date(fixedNow),
+          policies: [policy({ pphd_kdl_thoigiandoi: val })],
+        }), newCaptured()),
+        () => cancelService.preview('KH000001', token())
+      );
+      assert.equal(blocked.co_the_huy, false);
+      assert.match(blocked.don_con[0].ly_do[0], /nhận vé\/sử dụng dịch vụ/);
+    }
+  } finally {
+    Date.now = origNow;
+  }
+});
+
+test('5A.12 Đơn đa KDL: đối chiếu đúng giờ nhận vé riêng từng KDL và giữ lưới an toàn toàn đơn', async () => {
+  const fixedNow = Date.parse('2026-12-31T10:00:00.000Z');
+  const origNow = Date.now;
+  Date.now = () => fixedNow;
+  try {
+    const kdlATime = new Date(fixedNow + 48 * HOUR);
+    const kdlBTime = new Date(fixedNow + 10 * HOUR);
+    const multiState = baseState({
+      subs: [paidSub(), pendingSub()],
+      statuses: [
+        { kdl_ma: 'KDL000001', trang_thai: 'DA_THANH_TOAN', thoidiem: new Date(fixedNow - HOUR) },
+        { kdl_ma: 'KDL000002', trang_thai: 'DA_THANH_TOAN', thoidiem: new Date(fixedNow - HOUR) },
+      ],
+      minAt: kdlBTime,
+      minAtByKdl: [
+        { kdl_ma: 'KDL000001', thoidiem: kdlATime },
+        { kdl_ma: 'KDL000002', thoidiem: kdlBTime },
+      ],
+      policies: [
+        policy({ kdl_ma: 'KDL000001', pphd_kdl_thoigiandoi: 24 }),
+        policy({ kdl_ma: 'KDL000002', pphd_kdl_thoigiandoi: 24 }),
+      ],
+    });
+    const dto = await withPatches(baseMocks(multiState, newCaptured()), () => cancelService.preview('KH000001', token()));
+    assert.equal(dto.co_the_huy, false);
+    assert.deepEqual(dto.don_con[0].ly_do, []);
+    assert.match(dto.don_con[1].ly_do[0], /trong vòng 24 giờ trước giờ nhận vé/);
+    assert.equal(dto.ly_do.length, 1);
+    assert.match(dto.ly_do[0], /Cồn Sơn/);
+
+    // KDL A còn 48h (DA_THANH_TOAN), KDL B quá giờ (CHO_THANH_TOAN): lưới an toàn vẫn chặn, không đổ lỗi KDL A.
+    const unpaidLateState = baseState({
+      subs: [paidSub(), pendingSub()],
+      statuses: [
+        { kdl_ma: 'KDL000001', trang_thai: 'DA_THANH_TOAN', thoidiem: new Date(fixedNow - HOUR) },
+        { kdl_ma: 'KDL000002', trang_thai: 'CHO_THANH_TOAN', thoidiem: new Date(fixedNow - HOUR) },
+      ],
+      minAt: new Date(fixedNow - HOUR),
+      minAtByKdl: [
+        { kdl_ma: 'KDL000001', thoidiem: kdlATime },
+        { kdl_ma: 'KDL000002', thoidiem: new Date(fixedNow - HOUR) },
+      ],
+      policies: [policy({ kdl_ma: 'KDL000001', pphd_kdl_thoigiandoi: 24 })],
+    });
+    const dto2 = await withPatches(baseMocks(unpaidLateState, newCaptured()), () => cancelService.preview('KH000001', token()));
+    assert.equal(dto2.co_the_huy, false);
+    assert.deepEqual(dto2.don_con[0].ly_do, []);
+    assert.equal(dto2.don_con[1].han_huy_den, null);
+    assert.match(dto2.ly_do[0], /Đơn hàng có mục đã tới thời điểm nhận vé/);
+  } finally {
+    Date.now = origNow;
   }
 });

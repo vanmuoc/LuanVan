@@ -1,6 +1,12 @@
 import { EntityNewTabLink } from '../common/EntityNewTabLink';
-import { formatCurrencyVND } from '../../utils/formatters';
+import { formatCurrencyVND, formatDateTimeVN } from '../../utils/formatters';
 import { ORDER_STATUS_STYLE, orderStatusLabel } from '../../utils/orderStatus';
+
+function policyCutoffText(hours) {
+  if (hours === null || hours === undefined) return 'không giới hạn trước giờ nhận vé';
+  if (Number(hours) === 0) return 'được hủy đến sát giờ nhận vé';
+  return `phải hủy trước giờ nhận vé trên ${Number(hours)} giờ`;
+}
 
 /** Dòng xem trước phí hủy của 1 Khu du lịch trong đơn. */
 export function CancelSubRow({ sub }) {
@@ -22,7 +28,15 @@ export function CancelSubRow({ sub }) {
       </div>
       {sub.phan_tram != null && sub.trang_thai !== 'CHO_THANH_TOAN' && (
         <p className="text-[11px] text-slate-500">
-          Chính sách phí hủy {sub.phan_tram}% · còn được hủy trong {sub.thoi_gian_doi} giờ sau thanh toán
+          Chính sách phí hủy {sub.phan_tram}% · {policyCutoffText(sub.thoi_gian_doi)}
+        </p>
+      )}
+      {sub.gio_nhan_ve && (
+        <p className="text-[11px] text-slate-500 tabular-nums">
+          Giờ nhận vé sớm nhất: <b className="text-slate-700">{formatDateTimeVN(sub.gio_nhan_ve)}</b>
+          {sub.han_huy_den && (
+            <> · Hạn hủy đến: <b className="text-slate-700">{formatDateTimeVN(sub.han_huy_den)}</b></>
+          )}
         </p>
       )}
       {sub.ly_do.map((text) => (

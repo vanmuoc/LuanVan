@@ -108,7 +108,7 @@ function validatePhiHuy(body = {}) {
     if (!Number.isInteger(gio) || gio < 0) {
       errors.push({
         field: 'pphd_kdl_thoigiandoi',
-        message: 'Số giờ còn được phép hủy phải là số nguyên không âm',
+        message: 'Số giờ ngừng cho phép hủy trước giờ nhận vé phải là số nguyên không âm',
       });
     } else {
       pphd_kdl_thoigiandoi = gio;

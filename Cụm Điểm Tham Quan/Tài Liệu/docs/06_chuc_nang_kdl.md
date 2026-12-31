@@ -182,7 +182,7 @@
 - **Vị trí giao diện:** `Sidebar > 2. Cấu hình KDL > Chính sách phí hủy (/kdl/phi-huy)`
 - **Bảng đọc (`READ`):** `phuphihuydonkdl`
 - **Bảng ghi (`WRITE`):** `phuphihuydonkdl` (`INSERT`)
-- **Giao diện / Đầu vào:** Nhập tên chính sách, mô tả, mốc hiệu lực (`pphd_kdl_thoigian`), phần trăm phí hủy (`0..100`) và số giờ còn được phép hủy sau khi thanh toán (`pphd_kdl_thoigiandoi`).
+- **Giao diện / Đầu vào:** Nhập tên chính sách, mô tả, mốc hiệu lực (`pphd_kdl_thoigian`), phần trăm phí hủy (`0..100`) và số giờ ngừng cho phép hủy trước giờ nhận vé (`pphd_kdl_thoigiandoi`; để trống = không giới hạn miễn trước giờ nhận vé, `0` = hủy được đến sát giờ nhận vé).
 - **Điều kiện chặn (Validate):** `phantram` trong `0..100`, `thoigiandoi >= 0`.
 - **Xử lý chính:** Chỉ `INSERT` thêm bản ghi mốc chính sách mới (không xóa/ghi đè mốc cũ vì hệ thống tra theo mốc gần nhất trước thời điểm hủy).
 - **Hệ quả kéo theo:** Áp dụng cho các lượt hủy đơn phát sinh từ sau `pphd_kdl_thoigian`.

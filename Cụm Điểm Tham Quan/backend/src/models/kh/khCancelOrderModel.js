@@ -60,6 +60,27 @@ const minScheduleTime = async (hdMa, client = db) => (await q(
   [hdMa], client
 )).rows[0]?.thoidiem || null;
 
+// Giờ nhận vé sớm nhất của từng KDL trong đơn để đối chiếu pphd_kdl_thoigiandoi riêng từng KDL.
+const minScheduleTimeByKdl = async (hdMa, client = db) => (await q(
+  `SELECT t.kdl_ma, MIN(t.thoidiem) AS thoidiem FROM (
+     SELECT dm.kdl_ma, c.ctlt_dvkdl_thoidiemdukien AS thoidiem
+     FROM chitietlichtrinh_dvkdl c
+     JOIN hoadonkhudulich h ON h.lt_ma = c.lt_ma
+     JOIN dichvu_kdl dv ON dv.dvkdl_ma = c.dvkdl_ma
+     JOIN danhmucdv_kdl dm ON dm.dmdvkdl_ma = dv.dmdvkdl_ma
+     WHERE h.hd_kdl_ma = $1
+     UNION ALL
+     SELECT dm.kdl_ma, c.ctlt_dtq_thoidiemdukien AS thoidiem
+     FROM chitietlichtrinh_dtq c
+     JOIN hoadonkhudulich h ON h.lt_ma = c.lt_ma
+     JOIN diem_tham_quan dtq ON dtq.dtq_ma = c.dtq_ma
+     JOIN danhmucdiemthamquan dm ON dm.dmdtq_ma = dtq.dmdtq_ma
+     WHERE h.hd_kdl_ma = $1
+   ) t
+   GROUP BY t.kdl_ma`,
+  [hdMa], client
+)).rows;
+
 // Chính sách phí hủy đang áp dụng: mốc pphd_kdl_thoigian <= NOW() gần nhất của từng KDL.
 const listFeePolicies = async (kdlMas, client = db) => (await q(
   `SELECT DISTINCT ON (p.kdl_ma) p.kdl_ma, p.pphd_kdl_ten, p.pphd_kdl_phantram,
@@ -120,6 +141,7 @@ module.exports = {
   getParentStatus,
   countCheckedIn,
   minScheduleTime,
+  minScheduleTimeByKdl,
   listFeePolicies,
   listStockLines,
   listOverdueUnpaidOrders,

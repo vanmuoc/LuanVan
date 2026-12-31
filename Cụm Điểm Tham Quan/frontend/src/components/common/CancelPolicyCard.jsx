@@ -59,10 +59,10 @@ export function CancelPolicyCard({ policy, kdlTen, kdlSlug }) {
     ? 'Miễn phí hủy'
     : `Phí hủy ${formatPercent(percent)}% giá trị dịch vụ/điểm tham quan của KDL trong đơn`;
   const windowText = !hasHours
-    ? 'Không giới hạn số giờ sau thanh toán'
+    ? 'Không giới hạn số giờ trước giờ nhận vé'
     : isZeroHours
-      ? 'Không hỗ trợ hủy sau khi đã thanh toán'
-      : `Trong vòng ${Number(hours)} giờ kể từ lúc thanh toán`;
+      ? 'Được hủy đến sát giờ nhận vé'
+      : `Phải hủy trước giờ nhận vé trên ${Number(hours)} giờ`;
 
   return (
     <section
@@ -101,9 +101,15 @@ export function CancelPolicyCard({ policy, kdlTen, kdlSlug }) {
         </p>
         <p>
           <span className="text-slate-500">Điều kiện: </span>
-          <span>Chưa check-in vé nào và trước thời điểm sử dụng sớm nhất trong đơn.</span>
+          <span>Chưa check-in vé nào và trước giờ nhận vé sớm nhất trong đơn.</span>
         </p>
       </div>
+
+      {hasHours && !isZeroHours && (
+        <p className="text-xs leading-relaxed text-amber-700">
+          Lưu ý: Đơn thanh toán khi còn từ {Number(hours)} giờ trở xuống trước giờ nhận vé sẽ không thể hủy.
+        </p>
+      )}
 
       {!isFree && (
         <p className="text-xs leading-relaxed text-slate-500">
