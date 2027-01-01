@@ -2,14 +2,21 @@ const fs = require('fs');
 const multer = require('multer');
 const { AppError } = require('../shared/errors/AppError');
 const { ERROR_CODES } = require('../shared/errors/codes');
+const { removeSupabaseObjects } = require('../config/supabase');
 
 function cleanupUploadedFiles(req) {
   const files = req?._uploadedFiles;
-  if (!Array.isArray(files) || !files.length) return;
-  for (const filePath of files) {
-    fs.unlink(filePath, () => {});
+  if (Array.isArray(files) && files.length) {
+    for (const filePath of files) {
+      fs.unlink(filePath, () => {});
+    }
+    req._uploadedFiles = [];
   }
-  req._uploadedFiles = [];
+  const storagePaths = req?._uploadedStoragePaths;
+  if (Array.isArray(storagePaths) && storagePaths.length) {
+    removeSupabaseObjects(storagePaths);
+    req._uploadedStoragePaths = [];
+  }
 }
 
 function notFoundHandler(_req, _res, next) {

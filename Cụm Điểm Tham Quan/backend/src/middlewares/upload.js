@@ -2,6 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const env = require('../config/env');
+const {
+  isSupabaseStorageEnabled,
+  uploadBufferToSupabase,
+  removeSupabaseObjects,
+} = require('../config/supabase');
 const { AppError } = require('../shared/errors/AppError');
 const { ERROR_CODES } = require('../shared/errors/codes');
 const { UPLOAD_LIMITS } = require('../shared/constants');
@@ -55,6 +60,9 @@ function isAllowedDoc(file) {
 }
 
 function buildStorage(subDir, { keepDocOriginalName = false } = {}) {
+  if (isSupabaseStorageEnabled()) {
+    return multer.memoryStorage();
+  }
   return multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, ensureSubDir(subDir)),
     filename: (req, file, cb) => {
@@ -69,6 +77,68 @@ function buildStorage(subDir, { keepDocOriginalName = false } = {}) {
       cb(null, filename);
     },
   });
+}
+
+async function persistToSupabase(req, subDir, { keepDocOriginalName = false } = {}) {
+  const files = collectFiles(req);
+  if (!files.length) return;
+  if (!req._uploadedStoragePaths) req._uploadedStoragePaths = [];
+  const uploadedNow = [];
+
+  try {
+    for (const file of files) {
+      const ext = getExt(file) || '.bin';
+      const isDoc = keepDocOriginalName && !IMAGE_EXTS.has(ext) && !VIDEO_EXTS.has(ext);
+      const filename = buildStoredFilename(file.originalname, ext, isDoc);
+      const { objectPath, publicUrl } = await uploadBufferToSupabase({
+        buffer: file.buffer,
+        contentType: file.mimetype || 'application/octet-stream',
+        subDir,
+        filename,
+      });
+      uploadedNow.push(objectPath);
+      req._uploadedStoragePaths.push(objectPath);
+      file._storagePath = objectPath;
+      file._publicUrl = publicUrl;
+      file._decodedName = decodeOriginalName(file.originalname) || filename;
+      // Giải phóng buffer sớm để tiết kiệm RAM trên Render Free
+      file.buffer = undefined;
+    }
+  } catch (err) {
+    if (uploadedNow.length) {
+      await removeSupabaseObjects(uploadedNow);
+      req._uploadedStoragePaths = req._uploadedStoragePaths.filter((p) => !uploadedNow.includes(p));
+    }
+    throw err;
+  }
+}
+
+function wrapUploader(instance, subDir, options = {}) {
+  if (!isSupabaseStorageEnabled()) return instance;
+  const wrap = (method) => (...args) => {
+    const multerMw = instance[method](...args);
+    return (req, res, next) => {
+      multerMw(req, res, (err) => {
+        if (err) return next(err);
+        enforceTypedSizeLimits(req, res, (sizeErr) => {
+          if (sizeErr) return next(sizeErr);
+          persistToSupabase(req, subDir, options)
+            .then(() => next())
+            .catch((upErr) => {
+              console.error('[SUPABASE STORAGE] Upload error:', upErr?.message);
+              next(new AppError(ERROR_CODES.INTERNAL_ERROR, 502, 'Không thể tải tệp lên kho lưu trữ, vui lòng thử lại'));
+            });
+        });
+      });
+    };
+  };
+  return {
+    single: wrap('single'),
+    array: wrap('array'),
+    fields: wrap('fields'),
+    any: wrap('any'),
+    none: wrap('none'),
+  };
 }
 
 function collectFiles(req) {
@@ -100,7 +170,7 @@ function invalidFile(msg) {
 }
 
 function createImageUploader(subDir) {
-  return multer({
+  const instance = multer({
     storage: buildStorage(subDir),
     limits: { fileSize: UPLOAD_LIMITS.IMAGE_MAX_BYTES },
     fileFilter: (_req, file, cb) =>
@@ -108,10 +178,11 @@ function createImageUploader(subDir) {
         ? cb(null, true)
         : cb(invalidFile('Chỉ chấp nhận file hình ảnh (JPG, PNG, WEBP, GIF)')),
   });
+  return wrapUploader(instance, subDir);
 }
 
 function createMixedUploader(subDir, fieldRules, { keepDocOriginalName = false, maxBytes = UPLOAD_LIMITS.VIDEO_MAX_BYTES } = {}) {
-  return multer({
+  const instance = multer({
     storage: buildStorage(subDir, { keepDocOriginalName }),
     limits: { fileSize: maxBytes },
     fileFilter: (_req, file, cb) => {
@@ -131,6 +202,7 @@ function createMixedUploader(subDir, fieldRules, { keepDocOriginalName = false, 
         : cb(invalidFile('Chỉ chấp nhận file hình ảnh (JPG, PNG, WEBP, GIF)'));
     },
   });
+  return wrapUploader(instance, subDir, { keepDocOriginalName });
 }
 
 function createKdlMediaUploader(subDir = 'kdl') {

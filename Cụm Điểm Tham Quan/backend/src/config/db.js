@@ -6,9 +6,10 @@ types.setTypeParser(1082, (val) => val);
 
 const pool = new Pool({
   connectionString: env.DATABASE_URL,
-  max: 20,
+  max: env.DB_POOL_MAX,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
+  connectionTimeoutMillis: env.DB_CONNECT_TIMEOUT_MS,
+  ...(env.DATABASE_SSL ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
 module.exports = {

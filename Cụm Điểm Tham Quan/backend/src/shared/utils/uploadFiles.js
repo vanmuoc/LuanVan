@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const env = require('../../config/env');
+const { extractSupabaseObjectPath, removeSupabaseObjects } = require('../../config/supabase');
 
 const SAFE_UPLOAD_PREFIX = '/uploads/';
 
@@ -65,8 +66,14 @@ function resolveLocalUploadPath(publicUrl) {
 
 function unlinkLocalUpload(publicUrl) {
   const fullPath = resolveLocalUploadPath(publicUrl);
-  if (!fullPath) return;
-  fs.unlink(fullPath, () => {});
+  if (fullPath) {
+    fs.unlink(fullPath, () => {});
+    return;
+  }
+  const objectPath = extractSupabaseObjectPath(publicUrl);
+  if (objectPath) {
+    removeSupabaseObjects([objectPath]);
+  }
 }
 
 function unlinkLocalUploads(urls = []) {

@@ -4,15 +4,20 @@
   "description": "Backend API - Sàn TMĐT Du lịch Cụm Điểm Tham Quan (Express 5 + PostgreSQL)",
   "type": "commonjs",
   "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",
     "test": "node --test",
     "db:seed": "node db/seeds/seed.js",
     "db:seed:demo": "node db/seeds/seed.js --demo",
-    "db:reset:data": "node db/maintenance/resetBusinessData.js"
+    "db:reset:data": "node db/maintenance/resetBusinessData.js",
+    "storage:migrate": "node db/maintenance/migrateUploadsToSupabase.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "express": "^5.1.0",
